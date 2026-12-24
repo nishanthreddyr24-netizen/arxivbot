@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { Code, type LineKind } from "@/components/Code";
 import { Prose } from "@/components/TeX";
+import example from "@/lib/example.json";
 import { audit, type Audit as Result, type Finding, type Spec } from "@/lib/api";
 
 import type { Show } from "./Panel";
@@ -74,6 +75,11 @@ export function Audit({ spec, show }: { spec: Spec; show: Show }) {
               onChange={(e) => void e.target.files?.[0]?.text().then(setCode)}
             />
           </label>
+          {spec.arxiv_id.startsWith(example.paper) ? (
+            <button type="button" className="btn btn-line" onClick={() => { setCode(example.code); setPart(""); }}>
+              Try code with two mistakes in it
+            </button>
+          ) : null}
           <select value={part} onChange={(e) => setPart(e.target.value)} aria-label="Part to check" className="field !w-auto max-w-[260px]">
             <option value="">Check every part</option>
             {spec.components.map((c) => (

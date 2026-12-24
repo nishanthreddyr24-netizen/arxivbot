@@ -255,6 +255,15 @@ def _work(job: Job, request: ExtractRequest) -> None:
         job.state, job.error = "error", f"{type(exc).__name__}: {exc}"
 
 
+def holds_readings() -> bool:
+    """Whether what is read here is really being kept, not just asked to be."""
+    from arxivbot.storage import BlobStore
+    from arxivbot.storage import store as backend
+
+    live = backend()
+    return isinstance(getattr(live, "front", live), BlobStore)
+
+
 @app.get("/api/health")
 def health() -> dict:
     config = LLMConfig.from_env()
@@ -262,7 +271,7 @@ def health() -> dict:
         "ok": True,
         "model": config.identity if config.api_key else None,
         "key": bool(config.api_key),
-        "store": os.environ.get("ARXIVBOT_STORE", "disk"),
+        "store": "blob" if holds_readings() else os.environ.get("ARXIVBOT_STORE", "disk"),
         "demo": DEMO,
         "frameworks": list(FRAMEWORKS),
     }

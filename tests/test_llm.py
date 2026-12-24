@@ -237,3 +237,28 @@ def test_a_stream_that_stalls_before_its_first_word_is_started_again(monkeypatch
     config = llm.LLMConfig(api_key="k", use_cache=False)
     assert "".join(llm.stream("stall", config=config)) == "hello"
     assert tries[0] < tries[1]
+
+
+def test_a_reply_that_never_ends_is_asked_for_again_with_some_chance_in_it(monkeypatch):
+    """Word for word, the same question gets the same loop back every time."""
+    from pydantic import BaseModel
+
+    import arxivbot.llm as llm
+
+    class Reply(BaseModel):
+        text: str
+
+    asked = []
+
+    def complete(prompt, *, system, schema, config):
+        asked.append(config.temperature)
+        return '{"text": "\\\\tilde\\\\tilde\\\\tilde' if len(asked) == 1 else '{"text": "fine"}'
+
+    monkeypatch.setattr(llm, "complete", complete)
+    config = llm.LLMConfig(api_key="k")
+    assert llm.complete_json("q", Reply, config=config).text == "fine"
+    assert asked[0] == 0 < asked[1] and config.temperature == 0
+
+    monkeypatch.setattr(llm, "complete", lambda *a, **k: "not json")
+    with pytest.raises(llm.LLMError, match="Reply validation failed"):
+        llm.complete_json("q", Reply, config=config)

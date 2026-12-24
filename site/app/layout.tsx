@@ -18,10 +18,15 @@ const spline = Spline_Sans_Mono({
   display: "swap",
 });
 
+const title = `${NAME}: implement papers without guessing`;
+const description =
+  "Reads a paper's own LaTeX, shows the sentence behind every value, marks what the paper never says, and writes code with your decisions in it.";
+
 export const metadata: Metadata = {
-  title: { default: `${NAME}: implement papers without guessing`, template: `%s | ${NAME}` },
-  description:
-    "Reads a paper's own LaTeX, shows the sentence behind every value, marks what the paper never says, and writes code with your decisions in it.",
+  title: { default: title, template: `%s | ${NAME}` },
+  description,
+  openGraph: { title, description, siteName: NAME, type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

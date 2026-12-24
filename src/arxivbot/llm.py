@@ -30,7 +30,7 @@ import os
 import random
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -610,20 +610,33 @@ def complete_json(
         if config.provider == "gemini"
         else model_type.model_json_schema()
     )
-    raw = complete(prompt, system=system, schema=schema, config=config)
-    try:
+    problem = ""
+    # At temperature zero a model that has started repeating itself never
+    # stops, and asking again word for word gets the same reply back, from the
+    # cache or from the model. A little chance is what breaks the loop.
+    for temperature in (config.temperature, max(config.temperature, 0.4)):
+        raw = complete(
+            prompt, system=system, schema=schema, config=replace(config, temperature=temperature)
+        )
         try:
-            data = parse_json(raw)
-        except ValueError:
-            # A long list cut off at the output limit is a good list with a
-            # torn last entry. Losing forty values over the forty-first is the
-            # worse outcome, so the whole entries are kept.
-            data = parse_json(raw[: raw.rindex("},") + 1] + "]}")
-        return model_type.model_validate(_repair(data))
-    except ValueError as exc:
-        raise LLMError(
-            f"{model_type.__name__} validation failed: {str(exc)[:400]}"
-        ) from exc
+            return model_type.model_validate(_repair(_whole_or_torn(raw)))
+        except ValueError as exc:
+            problem = str(exc)[:400]
+    raise LLMError(f"{model_type.__name__} validation failed: {problem}")
+
+
+def _whole_or_torn(raw: str) -> Any:
+    """The reply as JSON, less its last entry if it was cut off mid-way.
+
+    A long list cut off at the output limit is a good list with a torn last
+    entry. Losing forty values over the forty-first is the worse outcome.
+    """
+    try:
+        return parse_json(raw)
+    except ValueError:
+        if (end := raw.rfind("},")) == -1:
+            raise
+        return parse_json(raw[: end + 1] + "]}")
 
 
 def stream(

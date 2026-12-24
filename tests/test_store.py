@@ -254,3 +254,15 @@ def test_readings_outlive_the_instance_and_nothing_else_leaves_it(tmp_path, monk
     sync.put_blob = sync.get_blob = down
     first.put_text("spec", "c.json", "still works")
     assert first.get_text("spec", "c.json") == "still works" and second.get("spec", "c.json") is None
+
+
+def test_a_missing_storage_package_costs_only_the_storage(monkeypatch):
+    import sys
+
+    from arxivbot import storage
+
+    monkeypatch.setenv("ARXIVBOT_STORE", "blob")
+    monkeypatch.setitem(sys.modules, "vercel.blob", None)
+    monkeypatch.setitem(sys.modules, "vercel", None)
+    storage.use(None)
+    assert isinstance(storage.store(), storage.DiskStore)

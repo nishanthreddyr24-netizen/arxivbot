@@ -332,7 +332,10 @@ def store() -> Store:
         else:
             _store = DiskStore()
         if os.environ.get("ARXIVBOT_STORE", "").lower() == "blob":
-            _store = BlobStore(_store)
+            try:
+                _store = BlobStore(_store)
+            except ImportError:
+                log.warning("vercel-blob is not installed, so readings will not outlive this instance")
         if seed := os.environ.get("ARXIVBOT_SEED"):
             _store = SeededStore(_store, Path(seed))
     return _store

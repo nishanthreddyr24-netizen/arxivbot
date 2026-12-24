@@ -5,6 +5,7 @@ code, so the site opens with papers in it, and with ARXIVBOT_DEMO set (or no
 key) that is all it will ever answer from.
 
     python eval/seed_demo.py           # every paper in eval/results.json
+    python eval/seed_demo.py --warm-all   # and the code and answers for each
     python eval/seed_demo.py --no-model   # readings only, no model calls
 
 The readings themselves cost nothing to pack. For the few papers in WARM, the
@@ -25,7 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from arxivbot import storage, store  # noqa: E402
 from arxivbot.ingest import build_document, load  # noqa: E402
-from arxivbot.inquire import ask  # noqa: E402
+from arxivbot.inquire import ask, audit  # noqa: E402
 from arxivbot.llm import LLMConfig, LLMError, QuotaSpent  # noqa: E402
 from arxivbot.select import pick  # noqa: E402
 from arxivbot.synthesize import generate  # noqa: E402
@@ -100,6 +101,11 @@ def warm_all(arxiv_id: str, config: LLMConfig) -> None:
         except LLMError as exc:
             found = f"failed: {str(exc)[:70]}"
         print(f"  {question[:36]:36} {found}", flush=True)
+    # The file the Audit tab offers to try, kept where the page reads it from.
+    example = json.loads((ROOT / "site" / "lib" / "example.json").read_text(encoding="utf-8"))
+    if example["paper"] == arxiv_id:
+        counts = audit(hit.spec, example["code"], parts=[], config=config)["counts"]
+        print(f"  {'the example audit':36} {counts}", flush=True)
 
 
 def pack(papers: list[str], replies: set[str]) -> None:
@@ -127,17 +133,20 @@ def pack(papers: list[str], replies: set[str]) -> None:
 def main() -> None:
     watched = Watched(storage.store())
     storage.use(watched)
+    results = json.loads((ROOT / "eval" / "results.json").read_text(encoding="utf-8"))
+    papers = list(results["breadth"])
     if "--no-model" not in sys.argv:
         config = LLMConfig.from_env()
         if not config.api_key:
             raise SystemExit("no API key: set GEMINI_API_KEY in .env, or pass --no-model")
         try:
-            for arxiv_id in WARM:
+            # The best known first, in case the quota runs out.
+            rest = [p for p in papers if p not in WARM] if "--warm-all" in sys.argv else []
+            for arxiv_id in (*WARM, *rest):
                 warm_all(arxiv_id, config)
         except QuotaSpent as exc:
             print(f"stopped: {exc}\npacking what there is; run it again later for the rest")
-    results = json.loads((ROOT / "eval" / "results.json").read_text(encoding="utf-8"))
-    pack(list(results["breadth"]), watched.used)
+    pack(papers, watched.used)
 
 
 if __name__ == "__main__":
