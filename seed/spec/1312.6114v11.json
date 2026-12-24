@@ -1,0 +1,467 @@
+{
+  "arxiv_id": "1312.6114v11",
+  "title": "Auto-Encoding Variational Bayes",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:59.579280Z"
+  },
+  "summary": "How can we perform efficient inference and learning in directed probabilistic models, in the presence of continuous latent variables with intractable posterior distributions, and large datasets? We introduce a stochastic variational inference and learning algorithm that scales to large datasets and, under some mild differentiability conditions, even works in the intractable case. Our contributions are two-fold. First, we show that a reparameterization of the variational lower bound yields a lower bound estimator that can be straightforwardly optimized using standard stochastic gradient methods. Second, we show that for i.i.d. datasets with continuous latent variables per datapoint, posterior inference can be made especially efficient by fitting an approximate inference model (also called a recognition model) to the intractable posterior using the proposed lower bound estimator. Theoretical advantages are reflected in experimental results.",
+  "components": [
+    {
+      "name": "SGVB estimator",
+      "kind": "loss",
+      "role": "Estimates the variational lower bound and its derivatives w.r.t. parameters using Monte Carlo sampling on reparameterized latent variables.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\LBT{A}{\\bxi}\n&= \\frac{1}{L} \\sum_{l=1}^L \n\\log \\pT(\\bxi, \\bzil) - \\log \\qPhi(\\bzil|\\bxi) \\\\\n\\text{where \\quad} \\bzil &= \\gPhi(\\bepsil,\\bxi)\n\\text{\\quad and \\quad} \\bepsl \\sim p(\\beps)",
+          "description": "Generic Stochastic Gradient Variational Bayes (SGVB) estimator.",
+          "provenance": {
+            "section": "The SGVB estimator and AEVB algorithm",
+            "quote": "\\LBT{A}{\\bxi} &= \\frac{1}{L} \\sum_{l=1}^L \\log \\pT(\\bxi, \\bzil) - \\log \\qPhi(\\bzil|\\bxi) \\\\ \\text{where \\quad} \\bzil &= \\gPhi(\\bepsil,\\bxi) \\text{\\quad and \\quad} \\bepsl \\sim p(\\beps)",
+            "char_start": 15822,
+            "char_end": 16006
+          },
+          "implements": "SGVB estimator"
+        },
+        {
+          "latex": "\\LBT{B}{\\bxi}\n&= - D_{KL}(\\qPhi(\\bz|\\bxi) || \\pT(\\bz))\n+ \\frac{1}{L} \\sum_{l=1}^L (\\log \\pT(\\bxi|\\bzil)) \\\\\n\\text{where \\quad} \\bzil &= \\gPhi(\\bepsil,\\bxi)\n\\text{\\quad and \\quad} \\bepsl \\sim p(\\beps)",
+          "description": "Second version of the SGVB estimator, which typically has less variance than the generic estimator.",
+          "provenance": {
+            "section": "The SGVB estimator and AEVB algorithm",
+            "quote": "\\LBT{B}{\\bxi} &= - D_{KL}(\\qPhi(\\bz|\\bxi) || \\pT(\\bz)) + \\frac{1}{L} \\sum_{l=1}^L (\\log \\pT(\\bxi|\\bzil)) \\\\ \\text{where \\quad} \\bzil &= \\gPhi(\\bepsil,\\bxi) \\text{\\quad and \\quad} \\bepsl \\sim p(\\beps)",
+            "char_start": 16695,
+            "char_end": 16894
+          },
+          "implements": "SGVB estimator"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "The SGVB estimator and AEVB algorithm",
+        "quote": "We apply this technique to the variational lower bound (eq.~\\eqref{eq:lowerbound}), yielding our generic Stochastic Gradient Variational Bayes (SGVB) estimator $\\LBT{A}{\\bxi} \\simeq \\LB{}{\\bxi}$:",
+        "char_start": 15611,
+        "char_end": 15806
+      }
+    },
+    {
+      "name": "AEVB algorithm",
+      "kind": "procedure",
+      "role": "Jointly optimizes the recognition model and generative model parameters by computing stochastic gradients of the minibatch variational lower bound estimator.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "SGVB estimator"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Introduction",
+        "quote": "For the case of an i.i.d. dataset and continuous latent variables per datapoint, we propose the Auto-Encoding VB (AEVB) algorithm.",
+        "char_start": 5968,
+        "char_end": 6098
+      }
+    },
+    {
+      "name": "probabilistic encoder",
+      "kind": "module",
+      "role": "Computes a distribution over the possible values of the code given a datapoint.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Problem scenario",
+        "quote": "In this paper we will therefore also refer to the recognition model $\\qPhi(\\bz|\\bx)$ as a probabilistic \\emph{encoder}, since given a datapoint $\\bx$ it produces a distribution (e.g. a Gaussian) over the possible values of the code $\\bz$ from which the datapoint $\\bx$ could have been generated.",
+        "char_start": 12148,
+        "char_end": 12443
+      }
+    },
+    {
+      "name": "probabilistic decoder",
+      "kind": "module",
+      "role": "Produces a distribution over the possible corresponding values of the data given a code.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "unspecified",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Problem scenario",
+        "quote": "In a similar vein we will refer to $\\pT(\\bx|\\bz)$ as a probabilistic \\emph{decoder}, since given a code $\\bz$ it produces a distribution over the possible corresponding values of $\\bx$.",
+        "char_start": 12444,
+        "char_end": 12629
+      }
+    },
+    {
+      "name": "Bernoulli MLP as decoder",
+      "kind": "module",
+      "role": "Computes multivariate Bernoulli probabilities for the decoder using a fully-connected neural network with a single hidden layer.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\log p(\\bx|\\bz)\n&= \\sum_{i=1}^D x_i \\log y_i + (1-x_i) \\cdot \\log(1-y_i) \\\\\n\\text{where\\,\\,}\n\\by &= f_\\sigma(\\bW_2 \\tanh(\\bW_1 \\bz + \\bbb_1) + \\bbb_2)",
+          "description": "Computes multivariate Bernoulli probabilities for the decoder using a fully-connected neural network with a single hidden layer.",
+          "provenance": {
+            "section": "Bernoulli MLP as decoder",
+            "quote": "&= \\sum_{i=1}^D x_i \\log y_i + (1-x_i) \\cdot \\log(1-y_i) \\\\",
+            "char_start": 40691,
+            "char_end": 40750
+          },
+          "implements": "Bernoulli MLP as decoder"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "probabilistic decoder"
+      ],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "unspecified",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Bernoulli MLP as decoder",
+        "quote": "In this case let $\\pT(\\bx|\\bz)$ be a multivariate Bernoulli whose probabilities are computed from $\\bz$ with a fully-connected neural network with a single hidden layer",
+        "char_start": 40490,
+        "char_end": 40658
+      }
+    },
+    {
+      "name": "Gaussian MLP as encoder or decoder",
+      "kind": "module",
+      "role": "Computes a multivariate Gaussian with a diagonal covariance structure using neural network layers.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\log p(\\bx|\\bz)\n&= \\log \\mathcal{N}(\\bx; \\bmu, \\bsigma^2 \\bI)\n\\\\\n\\text{where\\,\\,}\n\\bmu &= \\bW_4 \\bh  +\\bbb_4 \\\\\n\\log \\bsigma^2 &= \\bW_5 \\bh + \\bbb_5 \\\\\n\\bh &= \\tanh(\\bW_3 \\bz + \\bbb_3)",
+          "description": "Computes a multivariate Gaussian with a diagonal covariance structure using neural network layers.",
+          "implements": "Gaussian MLP as encoder or decoder"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "Does the probabilistic encoder MLP have bias terms in its linear projections",
+          "value": "Yes, bias terms (denoted as b) are present in the linear projections.",
+          "confidence": "derived",
+          "provenance": {
+            "section": "Gaussian MLP as encoder or decoder",
+            "quote": "where $\\{\\bW_3, \\bW_4, \\bW_5, \\bbb_3, \\bbb_4, \\bbb_5 \\}$ are the weights and biases of the MLP and part of $\\bT$ when used as decoder.",
+            "char_start": 41374,
+            "char_end": 41508
+          },
+          "notes": "found while checking a suspected gap"
+        }
+      ],
+      "depends_on": [
+        "probabilistic encoder",
+        "probabilistic decoder"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "unspecified",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Gaussian MLP as encoder or decoder",
+        "quote": "In this case let encoder or decoder be a multivariate Gaussian with a diagonal covariance structure",
+        "char_start": 41053,
+        "char_end": 41152
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "number of hidden units",
+      "value": "500",
+      "applies_to": "MNIST",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Likelihood lower bound",
+        "quote": "We trained generative models (decoders) and corresponding encoders (a.k.a. recognition models) having $500$ hidden units in case of MNIST, and $200$ hidden units in case of the Frey Face dataset (to prevent overfitting, since it is a considerably smaller dataset).",
+        "char_start": 33051,
+        "char_end": 33315
+      }
+    },
+    {
+      "name": "number of hidden units",
+      "value": "200",
+      "applies_to": "Frey Face dataset",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Likelihood lower bound",
+        "quote": "We trained generative models (decoders) and corresponding encoders (a.k.a. recognition models) having $500$ hidden units in case of MNIST, and $200$ hidden units in case of the Frey Face dataset (to prevent overfitting, since it is a considerably smaller dataset).",
+        "char_start": 33051,
+        "char_end": 33315
+      }
+    },
+    {
+      "name": "number of hidden units",
+      "value": "100",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Marginal likelihood",
+        "quote": "For the encoder and decoder we again used neural networks, this time with 100 hidden units, and 3 latent variables; for higher dimensional latent space the estimates became unreliable.",
+        "char_start": 34460,
+        "char_end": 34644
+      }
+    },
+    {
+      "name": "number of latent variables",
+      "value": "3",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Marginal likelihood",
+        "quote": "For the encoder and decoder we again used neural networks, this time with 100 hidden units, and 3 latent variables; for higher dimensional latent space the estimates became unreliable.",
+        "char_start": 34460,
+        "char_end": 34644
+      }
+    },
+    {
+      "name": "number of datapoints",
+      "value": "1000",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Monte Carlo EM",
+        "quote": "The marginal likelihood was estimated with the first 1000 datapoints from the train and test sets, for each datapoint sampling 50 values from the posterior of the latent variables using Hybrid Monte Carlo with 4 leapfrog steps.",
+        "char_start": 43878,
+        "char_end": 44105
+      }
+    },
+    {
+      "name": "number of samples",
+      "value": "50",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Monte Carlo EM",
+        "quote": "The marginal likelihood was estimated with the first 1000 datapoints from the train and test sets, for each datapoint sampling 50 values from the posterior of the latent variables using Hybrid Monte Carlo with 4 leapfrog steps.",
+        "char_start": 43878,
+        "char_end": 44105
+      }
+    },
+    {
+      "name": "number of HMC leapfrog steps",
+      "value": "4",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Monte Carlo EM",
+        "quote": "The marginal likelihood was estimated with the first 1000 datapoints from the train and test sets, for each datapoint sampling 50 values from the posterior of the latent variables using Hybrid Monte Carlo with 4 leapfrog steps.",
+        "char_start": 43878,
+        "char_end": 44105
+      }
+    },
+    {
+      "name": "How is data preprocessed, tokenised, normalised or augmented",
+      "value": "The means of the decoder for continuous Frey Face data were constrained to the interval (0,1) using a sigmoidal activation function.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiments",
+        "quote": "Since the Frey Face data are continuous, we used a decoder with Gaussian outputs, identical to the encoder, except that the means were constrained to the interval $(0,1)$ using a sigmoidal activation function at the decoder output.",
+        "char_start": 31553,
+        "char_end": 31784
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "estimated average variational lower bound per datapoint",
+    "optimizer": "Adagrad",
+    "hyperparameters": [
+      {
+        "name": "number of samples per datapoint",
+        "symbol": "L",
+        "value": "1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "The SGVB estimator and AEVB algorithm",
+          "quote": "In our experiments we found that the number of samples $L$ per datapoint can be set to $1$ as long as the minibatch size $M$ was large enough, e.g. $M=100$.",
+          "char_start": 17391,
+          "char_end": 17547
+        }
+      },
+      {
+        "name": "minibatch size",
+        "symbol": "M",
+        "value": "100",
+        "confidence": "stated",
+        "provenance": {
+          "section": "The SGVB estimator and AEVB algorithm",
+          "quote": "In our experiments we found that the number of samples $L$ per datapoint can be set to $1$ as long as the minibatch size $M$ was large enough, e.g. $M=100$.",
+          "char_start": 17391,
+          "char_end": 17547
+        }
+      },
+      {
+        "name": "initialization distribution",
+        "value": "N(0,0.01)",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "All parameters, both variational and generative, were initialized by random sampling from $\\mathcal{N}(0,0.01)$, and were jointly stochastically optimized using the MAP criterion.",
+          "char_start": 32553,
+          "char_end": 32732
+        }
+      },
+      {
+        "name": "Adagrad global stepsize parameters",
+        "value": "0.01",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "the Adagrad global stepsize parameters were chosen from \\{0.01, 0.02, 0.1\\} based on performance on the training set in the first few iterations.",
+          "char_start": 32795,
+          "char_end": 32940
+        }
+      },
+      {
+        "name": "Adagrad global stepsize parameters",
+        "value": "0.02",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "the Adagrad global stepsize parameters were chosen from \\{0.01, 0.02, 0.1\\} based on performance on the training set in the first few iterations.",
+          "char_start": 32795,
+          "char_end": 32940
+        }
+      },
+      {
+        "name": "Adagrad global stepsize parameters",
+        "value": "0.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "the Adagrad global stepsize parameters were chosen from \\{0.01, 0.02, 0.1\\} based on performance on the training set in the first few iterations.",
+          "char_start": 32795,
+          "char_end": 32940
+        }
+      },
+      {
+        "name": "number of HMC leapfrog steps",
+        "value": "10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Monte Carlo EM",
+          "quote": "The Monte Carlo EM procedure consists of 10 HMC leapfrog steps with an automatically tuned stepsize such that the acceptance rate was 90\\%, followed by 5 weight updates steps using the acquired sample.",
+          "char_start": 43560,
+          "char_end": 43761
+        }
+      },
+      {
+        "name": "acceptance rate",
+        "value": "90%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Monte Carlo EM",
+          "quote": "The Monte Carlo EM procedure consists of 10 HMC leapfrog steps with an automatically tuned stepsize such that the acceptance rate was 90\\%, followed by 5 weight updates steps using the acquired sample.",
+          "char_start": 43560,
+          "char_end": 43761
+        }
+      },
+      {
+        "name": "number of weight update steps",
+        "value": "5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Monte Carlo EM",
+          "quote": "The Monte Carlo EM procedure consists of 10 HMC leapfrog steps with an automatically tuned stepsize such that the acceptance rate was 90\\%, followed by 5 weight updates steps using the acquired sample.",
+          "char_start": 43560,
+          "char_end": 43761
+        }
+      },
+      {
+        "name": "prior distribution",
+        "value": "N(0,I)",
+        "confidence": "guess"
+      }
+    ],
+    "datasets": [
+      "MNIST",
+      "Frey Face"
+    ],
+    "hardware": "Intel Xeon CPU running at an effective 40 GFLOPS",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What activation function is used in the hidden layer of the MLP?",
+      "why_it_matters": "Different activation functions (ReLU, tanh, sigmoid) change the gradient dynamics and representational capacity of the neural network.",
+      "severity": "significant",
+      "searched": [
+        "Gaussian MLP as encoder or decoder",
+        "Solution of $- D_KL(qPhi(bz) || pT(bz))$, Gaussian case",
+        "Experiments",
+        "Example: Variational Auto-Encoder",
+        "Problem scenario"
+      ],
+      "conventional_default": "tanh",
+      "applies_to": "Gaussian MLP as encoder or decoder",
+      "phase": "build"
+    },
+    {
+      "question": "What are the learning rate, its warmup and its decay for the optimiser?",
+      "why_it_matters": "Without learning rate settings or schedules, the model will either fail to converge or diverge.",
+      "severity": "significant",
+      "searched": [
+        "Experiments",
+        "Conclusion",
+        "Auto-Encoding Variational Bayes",
+        "Related work"
+      ],
+      "conventional_default": "Adagrad global stepsize parameters were chosen from {0.01, 0.02, 0.1} based on performance on the training set in the first few iterations.",
+      "phase": "run"
+    },
+    {
+      "question": "How is the final checkpoint chosen or early stopping performed?",
+      "why_it_matters": "Stopping at an arbitrary step can yield an undertrained or overfitted model.",
+      "severity": "minor",
+      "searched": [
+        "Auto-Encoding Variational Bayes",
+        "Future work",
+        "The SGVB estimator and AEVB algorithm",
+        "Experiments"
+      ],
+      "conventional_default": "early stopping by validation performance",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true
+}

@@ -1,0 +1,872 @@
+{
+  "arxiv_id": "1706.02216v4",
+  "title": "Inductive Representation Learning on Large Graphs",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:11:41.409548Z"
+  },
+  "summary": "Low-dimensional embeddings of nodes in large graphs have proved extremely useful in a variety of prediction tasks, from content recommendation to identifying protein functions. However, most existing approaches require that all nodes in the graph are present during training of the embeddings; these previous approaches are inherently transductive and do not naturally generalize to unseen nodes. Here we present GraphSAGE, a general, inductive framework that leverages node feature information (e.g., text attributes) to efficiently generate node embeddings for previously unseen data. Instead of training individual embeddings for each node, we learn a function that generates embeddings by sampling and aggregating features from a node's local neighborhood. Our algorithm outperforms strong baselines on three inductive node-classification benchmarks: we classify the category of unseen nodes in evolving information graphs based on citation and Reddit post data, and we show that our algorithm generalizes to completely unseen graphs using a multi-graph dataset of protein-protein interactions.",
+  "components": [
+    {
+      "name": "GraphSAGE embedding generation algorithm",
+      "kind": "procedure",
+      "role": "Generates vector representations for nodes by iteratively aggregating neighborhood information across search depths.",
+      "procedure": [
+        {
+          "text": "$\\mb{h}^0_v \\leftarrow \\mb{x}_v, \\forall v \\in \\V$"
+        },
+        {
+          "text": "  $\\mb{h}^{k}_{\\mathcal{N}(v)} \\leftarrow \\textsc{aggregate}_k(\\{\\mb{h}_u^{k-1}, \\forall u \\in \\mathcal{N}(v)\\})$",
+          "provenance": {
+            "section": "Embedding generation (i.e., forward propagation) algorithm",
+            "quote": "$\\mb{h}^{k}_{\\mathcal{N}(v)} \\leftarrow \\textsc{aggregate}_k(\\{\\mb{h}_u^{k-1}, \\forall u \\in \\mathcal{N}(v)\\})$\\;",
+            "char_start": 15800,
+            "char_end": 15913
+          }
+        },
+        {
+          "text": "  $\\mb{h}^k_v \\leftarrow \\sigma\\left(\\mb{W}^{k}\\cdot\\textsc{concat}(\\mb{h}_v^{k-1}, \\mb{h}^{k}_{\\mathcal{N}(v)})\\right)$",
+          "provenance": {
+            "section": "Embedding generation (i.e., forward propagation) algorithm",
+            "quote": "$\\mb{h}^k_v \\leftarrow \\sigma\\left(\\mb{W}^{k}\\cdot\\textsc{concat}(\\mb{h}_v^{k-1}, \\mb{h}^{k}_{\\mathcal{N}(v)})\\right)$",
+            "char_start": 15923,
+            "char_end": 16041
+          }
+        },
+        {
+          "text": "$\\mb{h}^{k}_v\\leftarrow \\mb{h}^{k}_v/ \\|\\mb{h}^{k}_v\\|_2, \\forall v \\in \\V$",
+          "provenance": {
+            "section": "Embedding generation (i.e., forward propagation) algorithm",
+            "quote": "$\\mb{h}^{k}_v\\leftarrow \\mb{h}^{k}_v/ \\|\\mb{h}^{k}_v\\|_2, \\forall v \\in \\V$",
+            "char_start": 16058,
+            "char_end": 16133
+          }
+        },
+        {
+          "text": "$\\mb{z}_v\\leftarrow \\mb{h}^{K}_v, \\forall v \\in \\V$"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of iterations",
+          "symbol": "K",
+          "value": "4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Theoretical analysis",
+            "quote": "such that after $K=4$ iterations",
+            "char_start": 43192,
+            "char_end": 43224
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "GraphSAGE minibatch forward propagation algorithm",
+      "kind": "procedure",
+      "role": "Performs neighborhood sampling and localized forward propagation for minibatches of nodes.",
+      "procedure": [
+        {
+          "text": "$\\mathcal{B}^K \\leftarrow \\mathcal{B}$"
+        },
+        {
+          "text": "$B^{k-1} \\leftarrow \\mathcal{B}^{k}$"
+        },
+        {
+          "text": "$\\mathcal{B}^{k-1} \\leftarrow \\mathcal{B}^{k-1} \\cup \\mathcal{N}_k(u)$",
+          "provenance": {
+            "section": "Minibatch pseudocode",
+            "quote": "$\\mathcal{B}^{k-1} \\leftarrow \\mathcal{B}^{k-1} \\cup \\mathcal{N}_k(u)$\\;",
+            "char_start": 47467,
+            "char_end": 47539
+          }
+        },
+        {
+          "text": "$\\mb{h}^0_u \\leftarrow \\mb{x}_v, \\forall v \\in \\mathcal{B}^0$"
+        },
+        {
+          "text": "$\\mb{h}^{k}_{\\mathcal{N}(u)} \\leftarrow \\textsc{aggregate}_k(\\{\\mb{h}_{u'}^{k-1}, \\forall u' \\in \\mathcal{N}_k(u)\\})$",
+          "provenance": {
+            "section": "Minibatch pseudocode",
+            "quote": "h}^{k}_{\\mathcal{N}(u)} \\leftarrow \\textsc{aggregate}_k(\\{\\mb{h}_{u'}^{k-1}, \\forall u' \\in \\mathcal{N}_k(u)\\})$\\;",
+            "char_start": 47718,
+            "char_end": 47852
+          }
+        },
+        {
+          "text": "$\\mb{h}^k_u \\leftarrow \\sigma\\left(\\mb{W}^{k}\\cdot\\textsc{concat}(\\mb{h}_u^{k-1}, \\mb{h}^{k}_{\\mathcal{N}(u)})\\right)$",
+          "provenance": {
+            "section": "Minibatch pseudocode",
+            "quote": "h}^k_u \\leftarrow \\sigma\\left(\\mb{W}^{k}\\cdot\\textsc{concat}(\\mb{h}_u^{k-1}, \\mb{h}^{k}_{\\mathcal{N}(u)})\\right)",
+            "char_start": 47871,
+            "char_end": 47983
+          }
+        },
+        {
+          "text": "$\\mb{h}^{k}_u\\leftarrow \\mb{h}^{k}_u/ \\|\\mb{h}^{k}_u\\|_2$",
+          "provenance": {
+            "section": "Minibatch pseudocode",
+            "quote": "$\\mb{h}^{k}_u\\leftarrow \\mb{h}^{k}_u/ \\|\\mb{h}^{k}_u\\|_2$\\",
+            "char_start": 48001,
+            "char_end": 48059
+          }
+        },
+        {
+          "text": "$\\mb{z}_u\\leftarrow \\mb{h}^{K}_u, \\forall v \\in \\mathcal{B}$"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Minibatch pseudocode",
+        "quote": "Algorithm 2 gives the pseudocode for the minibatch approach.",
+        "char_start": 46569,
+        "char_end": 46629
+      }
+    },
+    {
+      "name": "Unsupervised graph-based loss function",
+      "kind": "loss",
+      "role": "Encourages nearby nodes to have similar representations while enforcing that disparate nodes are distinct.",
+      "procedure": [],
+      "inputs": [
+        {
+          "name": "u",
+          "shape": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "J_G(z_u)",
+          "shape": []
+        }
+      ],
+      "equations": [
+        {
+          "latex": "J_{\\G}(\\mb{z}_u) = -\\log\\left(\\sigma(\\mb{z}^_u\\mb{z}_{v}) \\right) - Q\\cdot\\mathbb{E}_{v_{n} \\sim P_n(v)}\\log\\left(\\sigma(-\\mb{z}^_u\\mb{z}_{v_{n}})\\right)",
+          "description": "The graph-based loss function encourages nearby nodes to have similar representations, while enforcing that the representations of disparate nodes are highly distinct.",
+          "provenance": {
+            "section": "Learning the parameters of name",
+            "quote": "J_{\\G}(\\mb{z}_u) = -\\log\\left(\\sigma(\\mb{z}^\\top_u\\mb{z}_{v}) \\right) - Q\\cdot\\mathbb{E}_{v_{n} \\sim P_n(v)}\\log\\left(\\sigma(-\\mb{z}^\\top_u\\mb{z}_{v_{n}})\\right)",
+            "char_start": 23480,
+            "char_end": 23641
+          },
+          "implements": "Unsupervised graph-based loss function"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Learning the parameters of name",
+        "quote": "The graph-based loss function encourages nearby nodes to have similar representations, while enforcing that the representations of disparate nodes are highly distinct",
+        "char_start": 23281,
+        "char_end": 23447
+      }
+    },
+    {
+      "name": "Mean aggregator",
+      "kind": "module",
+      "role": "Takes the elementwise mean of neighborhood vectors as an inductive variant of the GCN propagation rule.",
+      "procedure": [
+        {
+          "text": "Takes the elementwise mean of the vectors in {h_u^{k-1}, \\forall u \\in \\mathcal{N}(v)}.",
+          "provenance": {
+            "section": "Aggregator Architectures",
+            "quote": "Our first candidate aggregator function is the mean operator, where we simply take the elementwise mean of the vectors in $\\{\\mb{h}_u^{k-1}, \\forall u \\in \\mathcal{N}(v)\\}$.",
+            "char_start": 25239,
+            "char_end": 25412
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "h_u^{k-1}",
+          "shape": [
+            "u",
+            "d_model"
+          ],
+          "description": "neighborhood vectors"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "h_{N(v)}^{k-1}",
+          "shape": [
+            "d_model"
+          ],
+          "description": "elementwise mean of neighborhood vectors"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "LSTM aggregator",
+      "kind": "module",
+      "role": "Applies an LSTM architecture to a random permutation of node neighbors to aggregate neighborhood features.",
+      "procedure": [
+        {
+          "text": "Applying the LSTMs to a random permutation of the node's neighbors.",
+          "provenance": {
+            "section": "Aggregator Architectures",
+            "quote": "We adapt LSTMs to operate on an unordered set by simply applying the LSTMs to a random permutation of the node's neighbors.",
+            "char_start": 27167,
+            "char_end": 27290
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "node neighbors",
+          "shape": [
+            "u",
+            "d_model"
+          ],
+          "description": "neighborhood features"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "aggregated neighborhood features",
+          "shape": [
+            "d_model"
+          ]
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "hidden dimension",
+          "value": "256",
+          "applies_to": "big model",
+          "confidence": "guess"
+        },
+        {
+          "name": "hidden dimension",
+          "value": "128",
+          "applies_to": "small model",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Aggregator Architectures",
+        "quote": "We also examined a more complex aggregator based on an LSTM architecture \\cite{hochreiter1997long}.",
+        "char_start": 26802,
+        "char_end": 26901
+      }
+    },
+    {
+      "name": "Pooling aggregator",
+      "kind": "module",
+      "role": "Applies a fully-connected neural network independently to each neighbor vector followed by an elementwise max-pooling operation.",
+      "procedure": [
+        {
+          "text": "each neighbor's vector is independently fed through a fully-connected neural network",
+          "provenance": {
+            "section": "Aggregator Architectures",
+            "quote": "In this {\\em pooling} approach, each neighbor's vector is independently fed through a fully-connected neural network; following this transformation, an elementwise max-pooling operation is applied to aggregate information across the neighbor set:",
+            "char_start": 27384,
+            "char_end": 27630
+          }
+        },
+        {
+          "text": "an elementwise max-pooling operation is applied to aggregate information across the neighbor set",
+          "provenance": {
+            "section": "Aggregator Architectures",
+            "quote": "In this {\\em pooling} approach, each neighbor's vector is independently fed through a fully-connected neural network; following this transformation, an elementwise max-pooling operation is applied to aggregate information across the neighbor set:",
+            "char_start": 27384,
+            "char_end": 27630
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "h_{u_i}^k",
+          "shape": [
+            "u_i",
+            "d_model"
+          ],
+          "description": "neighbor vector"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "\\textsc{aggregate}_k^{\\textrm{pool}}",
+          "shape": [
+            "d_model"
+          ],
+          "description": "aggregated information across the neighbor set"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\textsc{aggregate}_k^{\\textrm{pool}} = \\max(\\{\\sigma\\left(\\mb{W}_{\\textrm{pool}}\\mb{h}^k_{u_i} + \\mb{b}\\right), \\forall u_i \\in \\mathcal{N}(v)\\}),",
+          "description": "Computes pooling aggregator by applying a fully-connected neural network independently to each neighbor vector followed by an elementwise max-pooling operation.",
+          "provenance": {
+            "section": "Aggregator Architectures",
+            "quote": "\\textsc{aggregate}_k^{\\textrm{pool}} = \\max(\\{\\sigma\\left(\\mb{W}_{\\textrm{pool}}\\mb{h}^k_{u_i} + \\mb{b}\\right), \\forall u_i \\in \\mathcal{N}(v)\\}),",
+            "char_start": 27663,
+            "char_end": 27809
+          },
+          "implements": "Pooling aggregator"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "number of hidden layers",
+          "value": "2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Proof of Theorem 1",
+            "quote": "where this pooling aggregator has $\\geq 2$ hidden layers with rectified non-linear units, such that",
+            "char_start": 70260,
+            "char_end": 70359
+          }
+        },
+        {
+          "name": "depth",
+          "symbol": "k",
+          "value": "1",
+          "confidence": "derived",
+          "provenance": {
+            "section": "Proof of Theorem 1",
+            "quote": "where this pooling aggregator has $\\geq 2$ hidden layers with rectified non-linear units, such that",
+            "char_start": 70260,
+            "char_end": 70359
+          }
+        },
+        {
+          "name": "pooling dimension",
+          "value": "1024",
+          "applies_to": "big model",
+          "confidence": "guess"
+        },
+        {
+          "name": "pooling dimension",
+          "value": "512",
+          "applies_to": "small model",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "number of search depths",
+      "symbol": "K",
+      "value": "2",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Embedding generation (i.e., forward propagation) algorithm",
+        "quote": "Practically speaking we found that our approach could achieve high performance with $K=2$ and $S_1\\cdot S_2 \\leq 500$ (see Section~\\ref{sec:sensitivity} for details).",
+        "char_start": 22711,
+        "char_end": 22877
+      }
+    },
+    {
+      "name": "output dimension",
+      "symbol": "h^k_i",
+      "value": "256",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Hyperparameter selection",
+        "quote": "In all experiments and for all models we specify the output dimension of the $\\mb{h}^k_i$ vectors at every depth $k$ of the recursion to be $256$.",
+        "char_start": 54970,
+        "char_end": 55116
+      }
+    },
+    {
+      "name": "activation function",
+      "value": "rectified linear units",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Hyperparameter selection",
+        "quote": "All models use rectified linear units as a non-linear activation function.",
+        "char_start": 55118,
+        "char_end": 55192
+      }
+    },
+    {
+      "name": "maximum sampled neighbors",
+      "value": "25",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Notes on neighborhood sampling",
+        "quote": "Since we only sample at most $25$ neighbors per node, this is a reasonable tradeoff.",
+        "char_start": 58860,
+        "char_end": 58944
+      }
+    },
+    {
+      "name": "chosen error tolerance",
+      "symbol": "\\epsilon",
+      "value": "0.5",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Proof of Theorem 1",
+        "quote": "where $\\epsilon < 0.5$ is a chosen error tolerance.",
+        "char_start": 67372,
+        "char_end": 67423
+      }
+    }
+  ],
+  "training": {
+    "objective": "-log(sigma(z_u^T z_v)) - Q * E_{v_n ~ P_n(v)} [log(sigma(-z_u^T z_{v_n}))]",
+    "optimizer": "Adam",
+    "hyperparameters": [
+      {
+        "name": "number of negative samples",
+        "symbol": "Q",
+        "value": "Q",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Learning the parameters of name",
+          "quote": "J_{\\G}(\\mb{z}_u) = -\\log\\left(\\sigma(\\mb{z}^\\top_u\\mb{z}_{v}) \\right) - Q\\cdot\\mathbb{E}_{v_{n} \\sim P_n(v)}\\log\\left(\\sigma(-\\mb{z}^\\top_u\\mb{z}_{v_{n}})\\right),",
+          "char_start": 23480,
+          "char_end": 23642
+        }
+      },
+      {
+        "name": "number of random walks",
+        "value": "50",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Random walks for the unsupervised objective",
+          "quote": "For all settings, we ran 50 random walks of length 5 from each node in order to obtain the pairs needed for the unsupervised loss (Equation \\ref{eq:neg}).",
+          "char_start": 53133,
+          "char_end": 53287
+        }
+      },
+      {
+        "name": "random walk length",
+        "value": "5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Random walks for the unsupervised objective",
+          "quote": "For all settings, we ran 50 random walks of length 5 from each node in order to obtain the pairs needed for the unsupervised loss (Equation \\ref{eq:neg}).",
+          "char_start": 53133,
+          "char_end": 53287
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "0.01",
+        "applies_to": "supervised models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "With the exception of DeepWalk, we performed a parameter sweep on initial learning rates $\\{0.01, 0.001, 0.0001\\}$ for the supervised models and $\\{2\\times10^{-6}, 2\\times10^{-7}, 2\\times10^{-8}\\}$ for the unsupervised models.",
+          "char_start": 53993,
+          "char_end": 54219
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "0.001",
+        "applies_to": "supervised models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "With the exception of DeepWalk, we performed a parameter sweep on initial learning rates $\\{0.01, 0.001, 0.0001\\}$ for the supervised models and $\\{2\\times10^{-6}, 2\\times10^{-7}, 2\\times10^{-8}\\}$ for the unsupervised models.",
+          "char_start": 53993,
+          "char_end": 54219
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "0.0001",
+        "applies_to": "supervised models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "With the exception of DeepWalk, we performed a parameter sweep on initial learning rates $\\{0.01, 0.001, 0.0001\\}$ for the supervised models and $\\{2\\times10^{-6}, 2\\times10^{-7}, 2\\times10^{-8}\\}$ for the unsupervised models.",
+          "char_start": 53993,
+          "char_end": 54219
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "2\\times10^{-6}",
+        "applies_to": "unsupervised models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "With the exception of DeepWalk, we performed a parameter sweep on initial learning rates $\\{0.01, 0.001, 0.0001\\}$ for the supervised models and $\\{2\\times10^{-6}, 2\\times10^{-7}, 2\\times10^{-8}\\}$ for the unsupervised models.",
+          "char_start": 53993,
+          "char_end": 54219
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "2\\times10^{-7}",
+        "applies_to": "unsupervised models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "With the exception of DeepWalk, we performed a parameter sweep on initial learning rates $\\{0.01, 0.001, 0.0001\\}$ for the supervised models and $\\{2\\times10^{-6}, 2\\times10^{-7}, 2\\times10^{-8}\\}$ for the unsupervised models.",
+          "char_start": 53993,
+          "char_end": 54219
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "2\\times10^{-8}",
+        "applies_to": "unsupervised models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "With the exception of DeepWalk, we performed a parameter sweep on initial learning rates $\\{0.01, 0.001, 0.0001\\}$ for the supervised models and $\\{2\\times10^{-6}, 2\\times10^{-7}, 2\\times10^{-8}\\}$ for the unsupervised models.",
+          "char_start": 53993,
+          "char_end": 54219
+        }
+      },
+      {
+        "name": "number of negative samples",
+        "value": "20",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "All the unsupervised \\name\\ models and DeepWalk used 20 negative samples with context distribution smoothing over node degrees using a smoothing parameter of $0.75$, following \\cite{grover2016node2vec,mikolov2013distributed,perozzi2014deepwalk}.",
+          "char_start": 55193,
+          "char_end": 55438
+        }
+      },
+      {
+        "name": "smoothing parameter",
+        "value": "0.75",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "All the unsupervised \\name\\ models and DeepWalk used 20 negative samples with context distribution smoothing over node degrees using a smoothing parameter of $0.75$, following \\cite{grover2016node2vec,mikolov2013distributed,perozzi2014deepwalk}.",
+          "char_start": 55193,
+          "char_end": 55438
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.2",
+        "applies_to": "DeepWalk",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "Initial experiments revealed that DeepWalk performed much better with large learning rates, so we swept over rates in the set $\\{0.2,0.4,0.8\\}$.",
+          "char_start": 55439,
+          "char_end": 55583
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.4",
+        "applies_to": "DeepWalk",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "Initial experiments revealed that DeepWalk performed much better with large learning rates, so we swept over rates in the set $\\{0.2,0.4,0.8\\}$.",
+          "char_start": 55439,
+          "char_end": 55583
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.8",
+        "applies_to": "DeepWalk",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "Initial experiments revealed that DeepWalk performed much better with large learning rates, so we swept over rates in the set $\\{0.2,0.4,0.8\\}$.",
+          "char_start": 55439,
+          "char_end": 55583
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "supervised methods",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "For the supervised \\name\\ methods, we ran 10 epochs for all models.",
+          "char_start": 55585,
+          "char_end": 55652
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "512",
+        "applies_to": "except DeepWalk",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "All methods except DeepWalk use batch sizes of 512.",
+          "char_start": 55654,
+          "char_end": 55705
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "64",
+        "applies_to": "DeepWalk",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameter selection",
+          "quote": "We found that DeepWalk achieved faster wall-clock convergence with a smaller batch size of 64.",
+          "char_start": 55706,
+          "char_end": 55800
+        }
+      },
+      {
+        "name": "number of passes",
+        "value": "5",
+        "applies_to": "DeepWalk",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Notes on the DeepWalk implementation",
+          "quote": "We found that DeepWalk was much slower to converge than the other methods, and since it is 2-5X faster at training, we gave it 5 passes over the random walk data, instead of one.",
+          "char_start": 56975,
+          "char_end": 57153
+        }
+      },
+      {
+        "name": "p",
+        "symbol": "p",
+        "value": "1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Notes on the DeepWalk implementation",
+          "quote": "Note that DeepWalk is also equivalent to the node2vec model \\cite{grover2016node2vec} with $p=q=1$.",
+          "char_start": 58494,
+          "char_end": 58593
+        }
+      },
+      {
+        "name": "q",
+        "symbol": "q",
+        "value": "1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Notes on the DeepWalk implementation",
+          "quote": "Note that DeepWalk is also equivalent to the node2vec model \\cite{grover2016node2vec} with $p=q=1$.",
+          "char_start": 58494,
+          "char_end": 58593
+        }
+      },
+      {
+        "name": "maximum degree",
+        "value": "128",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Notes on neighborhood sampling",
+          "quote": "In particular, we subsample edges so that no node has degree larger than $128$.",
+          "char_start": 58779,
+          "char_end": 58858
+        }
+      }
+    ],
+    "datasets": [
+      "Thomson Reuters Web of Science Core Collection",
+      "Reddit"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What is the epsilon added for numerical stability inside the L2 normalisation?",
+      "why_it_matters": "Without an epsilon, zero-norm vectors cause division by zero and produce NaN gradients.",
+      "severity": "significant",
+      "searched": [
+        "Embedding generation (i.e., forward propagation) algorithm",
+        "Related work",
+        "Aggregator Architectures"
+      ],
+      "conventional_default": "1e-12",
+      "applies_to": "GraphSAGE embedding generation algorithm",
+      "phase": "build"
+    },
+    {
+      "question": "How are the weights in weight matrices W^k initialized?",
+      "why_it_matters": "Poor weight initialization can lead to vanishing or exploding gradients during training.",
+      "severity": "significant",
+      "searched": [
+        "Embedding generation (i.e., forward propagation) algorithm",
+        "Related work",
+        "Hyperparameter selection"
+      ],
+      "conventional_default": "Xavier/Glorot uniform",
+      "applies_to": "GraphSAGE embedding generation algorithm",
+      "phase": "build"
+    },
+    {
+      "question": "Do the linear projections in the GraphSAGE forward propagation carry a bias term?",
+      "why_it_matters": "Adding or omitting bias affects the affine transformation capacity of each layer.",
+      "severity": "significant",
+      "searched": [
+        "Embedding generation (i.e., forward propagation) algorithm",
+        "Related work",
+        "Minibatch pseudocode",
+        "Experiments"
+      ],
+      "conventional_default": "true",
+      "applies_to": "GraphSAGE embedding generation algorithm",
+      "phase": "build"
+    },
+    {
+      "question": "Where is dropout regularization applied in the GraphSAGE architecture?",
+      "why_it_matters": "Omitting dropout can lead to overfitting on the training graph.",
+      "severity": "significant",
+      "searched": [
+        "Embedding generation (i.e., forward propagation) algorithm",
+        "Related work",
+        "Aggregator Architectures",
+        "Introduction"
+      ],
+      "conventional_default": "None",
+      "applies_to": "GraphSAGE embedding generation algorithm",
+      "phase": "build"
+    },
+    {
+      "question": "What are the optimiser's coefficients and weight decay for training the model?",
+      "why_it_matters": "Without coefficients and weight decay, the optimizer cannot be instantiated to reproduce the reported training dynamics.",
+      "severity": "significant",
+      "searched": [
+        "Logistic regression model",
+        "Proof of Theorem 1",
+        "Embedding generation (i.e., forward propagation) algorithm",
+        "Theoretical analysis",
+        "Related work"
+      ],
+      "conventional_default": "optimizer = tf.train.AdamOptimizer()",
+      "phase": "run"
+    },
+    {
+      "question": "What is the learning rate decay schedule and rate decay factor for training the model?",
+      "why_it_matters": "Using a fixed learning rate when a schedule was intended can cause training to diverge or fail to converge.",
+      "severity": "significant",
+      "searched": [
+        "Logistic regression model",
+        "Learning the parameters of name",
+        "Introduction",
+        "Related work",
+        "Experiments"
+      ],
+      "conventional_default": "None",
+      "phase": "run"
+    },
+    {
+      "question": "What is the number of steps or epochs for training unsupervised models?",
+      "why_it_matters": "Without stopping criteria or a fixed number of epochs, training time and convergence point are undefined.",
+      "severity": "significant",
+      "searched": [
+        "Hyperparameter selection",
+        "Random walks for the unsupervised objective",
+        "Learning the parameters of name",
+        "Introduction"
+      ],
+      "conventional_default": "number of epochs = 10",
+      "phase": "run"
+    },
+    {
+      "question": "How are raw input features normalised or augmented before being fed into the base case of the embedding generation?",
+      "why_it_matters": "Differently scaled or unnormalised input features change the magnitude of initial representations and affect convergence.",
+      "severity": "significant",
+      "searched": [
+        "Embedding generation (i.e., forward propagation) algorithm",
+        "Learning the parameters of name",
+        "Related work",
+        "Inductive Representation Learning on Large Graphs"
+      ],
+      "conventional_default": "x = x / torch.norm(x, p=2, dim=-1, keepdim=True)",
+      "phase": "run"
+    },
+    {
+      "question": "What is the relative weight of the loss terms and how is the multi-task or combined loss reduced across the batch?",
+      "why_it_matters": "Incorrect loss scaling or reduction prevents proper gradient scaling relative to batch size.",
+      "severity": "significant",
+      "searched": [
+        "Notes on the DeepWalk implementation",
+        "Learning the parameters of name",
+        "Proof of Theorem 1",
+        "Minibatch pseudocode",
+        "Embedding generation (i.e., forward propagation) algorithm"
+      ],
+      "conventional_default": "loss = tf.reduce_mean(loss_terms)",
+      "phase": "run"
+    },
+    {
+      "question": "Is gradient clipping or gradient accumulation used during training?",
+      "why_it_matters": "Unclipped gradients can cause numerical instability and NaN values in deep architectures like LSTMs.",
+      "severity": "minor",
+      "searched": [
+        "Related work",
+        "Introduction",
+        "Proposed method: name",
+        "Learning the parameters of name",
+        "Experiments"
+      ],
+      "conventional_default": "None",
+      "phase": "run"
+    },
+    {
+      "question": "How is weight averaging, early stopping, or the final checkpoint chosen during training?",
+      "why_it_matters": "Selecting a suboptimal checkpoint can lead to reported test accuracies that do not match the paper.",
+      "severity": "minor",
+      "searched": [
+        "Proof of Theorem 1",
+        "WoS data",
+        "Aggregator Architectures",
+        "Experiments"
+      ],
+      "conventional_default": "checkpoint = final_epoch",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/tensorflow/models"
+}

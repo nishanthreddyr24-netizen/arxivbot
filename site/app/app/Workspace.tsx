@@ -9,9 +9,8 @@ import { Macros } from "@/components/TeX";
 import {
   ApiError,
   exportProject,
-  job as pollJob,
+  read,
   source as fetchSource,
-  startExtract,
   type Answer,
   type Job,
   type Provenance,
@@ -28,8 +27,6 @@ import { Ask, Gaps, Part } from "./Panel";
 import { Rail } from "./Rail";
 import { Reading } from "./Reading";
 
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
 /** Opens a paper: from the store at once, or by reading it while you watch. */
 function useReading(paper: string) {
   const [result, setResult] = useState<SpecResult | null>(null);
@@ -40,22 +37,19 @@ function useReading(paper: string) {
   useEffect(() => {
     let live = true;
     async function run() {
-      let lost = 0;
-      let id = (await startExtract(paper, attempt.refresh)).job;
-      while (live) {
+      for (let lost = 0; live; lost++) {
         try {
-          const now = await pollJob(id);
+          const end = await read(paper, attempt.refresh && !lost, (now) => live && setProgress(now));
           if (!live) return;
-          setProgress(now);
-          if (now.state === "error") return setError(now.error);
-          if (now.state === "done") return setResult(now as unknown as SpecResult);
+          if (end?.state === "error") return setError(end.error);
+          if (end?.state === "done") return setResult(end as unknown as SpecResult);
         } catch (cause) {
-          // The instance reading it was recycled. What it finished is kept, so
-          // asking again picks up from there.
-          if (!(cause instanceof ApiError && cause.status === 404) || lost++ > 2) throw cause;
-          id = (await startExtract(paper)).job;
+          // A refusal is an answer. A dropped line is not.
+          if (cause instanceof ApiError || lost > 1) throw cause;
         }
-        await wait(700);
+        // Cut off part way. What it finished is kept, so asking again picks
+        // up from there.
+        if (lost > 1) throw new Error("The connection kept dropping while this paper was being read.");
       }
     }
     run().catch((cause: Error) => live && setError(cause.message));

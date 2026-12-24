@@ -254,9 +254,7 @@ export const recent = (limit = 60) =>
   json<{ papers: RecentPaper[] }>(`/api/recent?limit=${limit}`);
 export const spec = (id: string) => json<SpecResult>(`/api/spec?id=${q(id)}`);
 export const source = (id: string) => json<Source>(`/api/source?id=${q(id)}`);
-export const startExtract = (paper: string, refresh = false) =>
-  json<{ job: string; cached: boolean }>("/api/extract", { paper, refresh });
-export const job = (id: string) => json<Job>(`/api/job?id=${q(id)}`);
+export const health = () => json<{ demo: boolean }>("/api/health");
 export const question = (
   id: string,
   text: string,
@@ -282,6 +280,24 @@ async function follow(
     onText(whole);
   }
   return whole;
+}
+
+/**
+ * Reads a paper, reporting each thing as it is found. The whole reading is one
+ * request, so it is always the same machine that does it and that answers.
+ */
+export async function read(paper: string, refresh: boolean, onJob: (job: Job) => void) {
+  let last: Job | null = null;
+  let seen = 0;
+  await follow("/api/read", { paper, refresh }, (whole) => {
+    const end = whole.lastIndexOf("\n");
+    if (end < seen) return;
+    const lines = whole.slice(seen, end).trim().split("\n");
+    seen = end + 1;
+    last = JSON.parse(lines[lines.length - 1]) as Job;
+    onJob(last);
+  });
+  return last as Job | null;
 }
 
 /** Streams a module, handing back everything so far on each chunk. */

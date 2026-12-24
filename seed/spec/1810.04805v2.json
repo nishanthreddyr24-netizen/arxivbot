@@ -1,0 +1,1204 @@
+{
+  "arxiv_id": "1810.04805v2",
+  "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:28.020553Z"
+  },
+  "summary": "We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers. Unlike recent language representation models, BERT is designed to pre-train deep bidirectional representations from unlabeled text by jointly conditioning on both left and right context in all layers. As a result, the pre-trained BERT model can be fine-tuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial task-specific architecture modifications. BERT is conceptually simple and empirically powerful. It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answering Test F1 to 93.2 (1.5 point absolute improvement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement).",
+  "components": [
+    {
+      "name": "Transformer",
+      "kind": "module",
+      "role": "Multi-layer bidirectional Transformer encoder based on the original implementation described in Vaswani et al. (2017) and released in the tensor2tensor library.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of layers",
+          "symbol": "L",
+          "value": "12",
+          "applies_to": "BERT_BASE",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Architecture",
+            "quote": "We primarily report results on two model sizes: {\\bf \\bertbase} (L=12, H=768, A=12, Total Parameters=110M) and {\\bf \\bertlarge} (L=24, H=1024, A=16, Total Parameters=340M).",
+            "char_start": 13000,
+            "char_end": 13172
+          }
+        },
+        {
+          "name": "hidden size",
+          "symbol": "H",
+          "value": "768",
+          "applies_to": "BERT_BASE",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Architecture",
+            "quote": "We primarily report results on two model sizes: {\\bf \\bertbase} (L=12, H=768, A=12, Total Parameters=110M) and {\\bf \\bertlarge} (L=24, H=1024, A=16, Total Parameters=340M).",
+            "char_start": 13000,
+            "char_end": 13172
+          }
+        },
+        {
+          "name": "number of self-attention heads",
+          "symbol": "A",
+          "value": "12",
+          "applies_to": "BERT_BASE",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Architecture",
+            "quote": "We primarily report results on two model sizes: {\\bf \\bertbase} (L=12, H=768, A=12, Total Parameters=110M) and {\\bf \\bertlarge} (L=24, H=1024, A=16, Total Parameters=340M).",
+            "char_start": 13000,
+            "char_end": 13172
+          }
+        },
+        {
+          "name": "number of layers",
+          "symbol": "L",
+          "value": "24",
+          "applies_to": "BERT_LARGE",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Architecture",
+            "quote": "We primarily report results on two model sizes: {\\bf \\bertbase} (L=12, H=768, A=12, Total Parameters=110M) and {\\bf \\bertlarge} (L=24, H=1024, A=16, Total Parameters=340M).",
+            "char_start": 13000,
+            "char_end": 13172
+          }
+        },
+        {
+          "name": "hidden size",
+          "symbol": "H",
+          "value": "1024",
+          "applies_to": "BERT_LARGE",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Architecture",
+            "quote": "We primarily report results on two model sizes: {\\bf \\bertbase} (L=12, H=768, A=12, Total Parameters=110M) and {\\bf \\bertlarge} (L=24, H=1024, A=16, Total Parameters=340M).",
+            "char_start": 13000,
+            "char_end": 13172
+          }
+        },
+        {
+          "name": "number of self-attention heads",
+          "symbol": "A",
+          "value": "16",
+          "applies_to": "BERT_LARGE",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Architecture",
+            "quote": "We primarily report results on two model sizes: {\\bf \\bertbase} (L=12, H=768, A=12, Total Parameters=110M) and {\\bf \\bertlarge} (L=24, H=1024, A=16, Total Parameters=340M).",
+            "char_start": 13000,
+            "char_end": 13172
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Model Architecture",
+        "quote": "BERT's model architecture is a multi-layer bidirectional Transformer encoder based on the original implementation described in \\citet{vaswani-etal:2017:_atten} and released in the {\\tt tensor2tensor} library.",
+        "char_start": 12089,
+        "char_end": 12297
+      }
+    },
+    {
+      "name": "WordPiece embeddings",
+      "kind": "data",
+      "role": "Provides token embeddings using a 30,000 token vocabulary.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "vocabulary size",
+          "value": "30,000",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Input/Output Representations",
+            "quote": "We use WordPiece embeddings \\cite{wu-etal:2016:_googl} with a 30,000 token vocabulary.",
+            "char_start": 14221,
+            "char_end": 14307
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Input/Output Representations",
+        "quote": "We use WordPiece embeddings \\cite{wu-etal:2016:_googl} with a 30,000 token vocabulary.",
+        "char_start": 14221,
+        "char_end": 14307
+      }
+    },
+    {
+      "name": "input representation",
+      "kind": "data",
+      "role": "Constructs the input representation for a given token by summing the corresponding token, segment, and position embeddings.",
+      "procedure": [
+        {
+          "text": "For a given token, its input representation is constructed by summing the corresponding token, segment, and position embeddings.",
+          "provenance": {
+            "section": "Input/Output Representations",
+            "quote": "For a given token, its input representation is constructed by summing the corresponding token, segment, and position embeddings.",
+            "char_start": 15063,
+            "char_end": 15191
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "WordPiece embeddings"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Input/Output Representations",
+        "quote": "For a given token, its input representation is constructed by summing the corresponding token, segment, and position embeddings.",
+        "char_start": 15063,
+        "char_end": 15191
+      }
+    },
+    {
+      "name": "Masked LM",
+      "kind": "loss",
+      "role": "Computes cross entropy loss to predict original tokens that were randomly masked or replaced in the input sequence.",
+      "procedure": [
+        {
+          "text": "In all of our experiments, we mask 15% of all WordPiece tokens in each sequence at random.",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "In all of our experiments, we mask 15\\% of all WordPiece tokens in each sequence at random.",
+            "char_start": 16953,
+            "char_end": 17044
+          }
+        },
+        {
+          "text": "The training data generator chooses 15% of the token positions at random for prediction.",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "The training data generator chooses 15\\% of the token positions at random for prediction.",
+            "char_start": 17501,
+            "char_end": 17590
+          }
+        },
+        {
+          "text": "If the i-th token is chosen, we replace the i-th token with (1) the [MASK] token 80% of the time (2) a random token 10% of the time (3) the unchanged i-th token 10% of the time.",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "of the time (3) the unchanged $i$-th token 10",
+            "char_start": 17723,
+            "char_end": 17768
+          }
+        },
+        {
+          "text": "Then, Ti will be used to predict the original token with cross entropy loss.",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "Then, $T_i$ will be used to predict the original token with cross entropy loss.",
+            "char_start": 17784,
+            "char_end": 17863
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "masked token percentage",
+          "value": "15%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "In all of our experiments, we mask 15\\% of all WordPiece tokens in each sequence at random.",
+            "char_start": 16953,
+            "char_end": 17044
+          }
+        },
+        {
+          "name": "token position selection percentage",
+          "value": "15%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "The training data generator chooses 15\\% of the token positions at random for prediction.",
+            "char_start": 17501,
+            "char_end": 17590
+          }
+        },
+        {
+          "name": "mask replacement percentage",
+          "value": "80%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "If the $i$-th token is chosen, we replace the $i$-th token with (1) the {\\tt [MASK]} token 80\\% of the time",
+            "char_start": 17591,
+            "char_end": 17698
+          }
+        },
+        {
+          "name": "random token replacement percentage",
+          "value": "10%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "(2) a random token 10\\% of the time",
+            "char_start": 17699,
+            "char_end": 17734
+          }
+        },
+        {
+          "name": "unchanged token replacement percentage",
+          "value": "10%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Task #1: Masked LM",
+            "quote": "(3) the unchanged $i$-th token 10\\% of the time.",
+            "char_start": 17735,
+            "char_end": 17783
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Task #1: Masked LM",
+        "quote": "In order to train a deep bidirectional representation, we simply mask some percentage of the input tokens at random, and then predict those masked tokens.",
+        "char_start": 16500,
+        "char_end": 16654
+      }
+    },
+    {
+      "name": "Next Sentence Prediction",
+      "kind": "loss",
+      "role": "Pre-trains text-pair representations for a binarized next sentence prediction task.",
+      "procedure": [
+        {
+          "text": "Specifically, when choosing the sentences A and B for each pre-training example, 50% of the time B is the actual next sentence that follows A (labeled as IsNotNext), and 50% of the time it is a random sentence from the corpus (labeled as NotNext).",
+          "provenance": {
+            "section": "Task #2: Next Sentence Prediction (NSP)",
+            "quote": "of the time it is a random sentence from the corpus",
+            "char_start": 18654,
+            "char_end": 18705
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "actual next sentence probability",
+          "value": "50%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Task #2: Next Sentence Prediction (NSP)",
+            "quote": "Specifically, when choosing the sentences {\\tt A} and {\\tt B} for each pre-training example, 50\\% of the time {\\tt B} is the actual next sentence that follows {\\tt A} (labeled as {\\tt {\\small IsNext}}), and 50\\% of the time it is a random sentence from the corpus (labeled as {\\tt {\\small NotNext}}).",
+            "char_start": 18441,
+            "char_end": 18743
+          }
+        },
+        {
+          "name": "random sentence probability",
+          "value": "50%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Task #2: Next Sentence Prediction (NSP)",
+            "quote": "Specifically, when choosing the sentences {\\tt A} and {\\tt B} for each pre-training example, 50\\% of the time {\\tt B} is the actual next sentence that follows {\\tt A} (labeled as {\\tt {\\small IsNext}}), and 50\\% of the time it is a random sentence from the corpus (labeled as {\\tt {\\small NotNext}}).",
+            "char_start": 18441,
+            "char_end": 18743
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Introduction",
+        "quote": "In addition to the masked language model, we also use a ``next sentence prediction'' task that jointly pre-trains text-pair representations.",
+        "char_start": 5350,
+        "char_end": 5490
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "number of layers",
+      "value": "3",
+      "applies_to": "3 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "3 & 768 & 12 & 5.84 & 77.9 & 79.8 & 88.4",
+        "char_start": 41543,
+        "char_end": 41584
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "H",
+      "value": "768",
+      "applies_to": "3 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "3 & 768 & 12 & 5.84 & 77.9 & 79.8 & 88.4",
+        "char_start": 41543,
+        "char_end": 41584
+      }
+    },
+    {
+      "name": "number of attention heads",
+      "symbol": "A",
+      "value": "12",
+      "applies_to": "3 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "3 & 768 & 12 & 5.84 & 77.9 & 79.8 & 88.4",
+        "char_start": 41543,
+        "char_end": 41584
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "6",
+      "applies_to": "6 layers, 768 hidden size, 3 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "6 & 768 & 3 & 5.24 & 80.6 & 82.2 & 90.7",
+        "char_start": 41591,
+        "char_end": 41632
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "H",
+      "value": "768",
+      "applies_to": "6 layers, 768 hidden size, 3 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "6 & 768 & 3 & 5.24 & 80.6 & 82.2 & 90.7",
+        "char_start": 41591,
+        "char_end": 41632
+      }
+    },
+    {
+      "name": "number of attention heads",
+      "symbol": "A",
+      "value": "3",
+      "applies_to": "6 layers, 768 hidden size, 3 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "6 & 768 & 3 & 5.24 & 80.6 & 82.2 & 90.7",
+        "char_start": 41591,
+        "char_end": 41632
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "6",
+      "applies_to": "6 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "6 & 768 & 12 & 4.68 & 81.9 & 84.8 & 91.3",
+        "char_start": 41639,
+        "char_end": 41680
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "H",
+      "value": "768",
+      "applies_to": "6 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "6 & 768 & 12 & 4.68 & 81.9 & 84.8 & 91.3",
+        "char_start": 41639,
+        "char_end": 41680
+      }
+    },
+    {
+      "name": "number of attention heads",
+      "symbol": "A",
+      "value": "12",
+      "applies_to": "6 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "6 & 768 & 12 & 4.68 & 81.9 & 84.8 & 91.3",
+        "char_start": 41639,
+        "char_end": 41680
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "12",
+      "applies_to": "12 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "12 & 768 & 12 & 3.99 & 84.4 & 86.7 & 92.9",
+        "char_start": 41686,
+        "char_end": 41728
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "H",
+      "value": "768",
+      "applies_to": "12 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "12 & 768 & 12 & 3.99 & 84.4 & 86.7 & 92.9",
+        "char_start": 41686,
+        "char_end": 41728
+      }
+    },
+    {
+      "name": "number of attention heads",
+      "symbol": "A",
+      "value": "12",
+      "applies_to": "12 layers, 768 hidden size, 12 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "12 & 768 & 12 & 3.99 & 84.4 & 86.7 & 92.9",
+        "char_start": 41686,
+        "char_end": 41728
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "12",
+      "applies_to": "12 layers, 1024 hidden size, 16 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "12 & 1024 & 16 & 3.54 & 85.7 & 86.9 & 93.3 \\",
+        "char_start": 41734,
+        "char_end": 41778
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "H",
+      "value": "1024",
+      "applies_to": "12 layers, 1024 hidden size, 16 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "12 & 1024 & 16 & 3.54 & 85.7 & 86.9 & 93.3 \\",
+        "char_start": 41734,
+        "char_end": 41778
+      }
+    },
+    {
+      "name": "number of attention heads",
+      "symbol": "A",
+      "value": "16",
+      "applies_to": "12 layers, 1024 hidden size, 16 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "12 & 1024 & 16 & 3.54 & 85.7 & 86.9 & 93.3 \\",
+        "char_start": 41734,
+        "char_end": 41778
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "24",
+      "applies_to": "24 layers, 1024 hidden size, 16 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "24 & 1024 & 16 & 3.23 & 86.6 & 87.8 & 93.7 \\",
+        "char_start": 41782,
+        "char_end": 41826
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "H",
+      "value": "1024",
+      "applies_to": "24 layers, 1024 hidden size, 16 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "24 & 1024 & 16 & 3.23 & 86.6 & 87.8 & 93.7 \\",
+        "char_start": 41782,
+        "char_end": 41826
+      }
+    },
+    {
+      "name": "number of attention heads",
+      "symbol": "A",
+      "value": "16",
+      "applies_to": "24 layers, 1024 hidden size, 16 attention heads",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Effect of Model Size",
+        "quote": "24 & 1024 & 16 & 3.23 & 86.6 & 87.8 & 93.7 \\",
+        "char_start": 41782,
+        "char_end": 41826
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "2",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Feature-based Approach with BERT",
+        "quote": "These contextual embeddings are used as input to a randomly initialized two-layer 768-dimensional BiLSTM before the classification layer.",
+        "char_start": 44735,
+        "char_end": 44872
+      }
+    },
+    {
+      "name": "hidden size",
+      "value": "768",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Feature-based Approach with BERT",
+        "quote": "These contextual embeddings are used as input to a randomly initialized two-layer 768-dimensional BiLSTM before the classification layer.",
+        "char_start": 44735,
+        "char_end": 44872
+      }
+    },
+    {
+      "name": "activation",
+      "value": "gelu",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Pre-training Procedure",
+        "quote": "We use a {\\tt gelu} activation \\cite{hendrycks:2016} rather than the standard {\\tt relu}, following OpenAI GPT.",
+        "char_start": 52110,
+        "char_end": 52221
+      }
+    },
+    {
+      "name": "Where is dropout applied in the model architecture and what is its rate",
+      "value": "A dropout probability of 0.1 is used on all layers.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Pre-training Procedure",
+        "quote": "We use a dropout probability of 0.1 on all layers.",
+        "char_start": 52059,
+        "char_end": 52109
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "The training loss is the sum of the mean masked LM likelihood and the mean next sentence prediction likelihood.",
+    "optimizer": "Adam",
+    "schedule": "learning rate warmup over the first 10,000 steps, and linear decay of the learning rate",
+    "hyperparameters": [
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "GLUE tasks",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE",
+          "quote": "We use a batch size of 32 and fine-tune for 3 epochs over the data for all GLUE tasks.",
+          "char_start": 27221,
+          "char_end": 27307
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "3",
+        "applies_to": "GLUE tasks",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE",
+          "quote": "We use a batch size of 32 and fine-tune for 3 epochs over the data for all GLUE tasks.",
+          "char_start": 27221,
+          "char_end": 27307
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5e-5",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SQuAD v1.1",
+          "quote": "We fine-tune for 3 epochs with a learning rate of 5e-5 and a batch size of 32.",
+          "char_start": 30452,
+          "char_end": 30530
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "3",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SQuAD v1.1",
+          "quote": "We fine-tune for 3 epochs with a learning rate of 5e-5 and a batch size of 32.",
+          "char_start": 30452,
+          "char_end": 30530
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SQuAD v1.1",
+          "quote": "We fine-tune for 3 epochs with a learning rate of 5e-5 and a batch size of 32.",
+          "char_start": 30452,
+          "char_end": 30530
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "2",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SQuAD v2.0",
+          "quote": "We fine-tuned for 2 epochs with a learning rate of 5e-5 and a batch size of 48.",
+          "char_start": 34615,
+          "char_end": 34694
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5e-5",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SQuAD v2.0",
+          "quote": "We fine-tuned for 2 epochs with a learning rate of 5e-5 and a batch size of 48.",
+          "char_start": 34615,
+          "char_end": 34694
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "48",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SQuAD v2.0",
+          "quote": "We fine-tuned for 2 epochs with a learning rate of 5e-5 and a batch size of 48.",
+          "char_start": 34615,
+          "char_end": 34694
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "3",
+        "applies_to": "SWAG",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SWAG",
+          "quote": "We fine-tune the model for 3 epochs with a learning rate of 2e-5 and a batch size of 16.",
+          "char_start": 35654,
+          "char_end": 35742
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2e-5",
+        "applies_to": "SWAG",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SWAG",
+          "quote": "We fine-tune the model for 3 epochs with a learning rate of 2e-5 and a batch size of 16.",
+          "char_start": 35654,
+          "char_end": 35742
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "SWAG",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SWAG",
+          "quote": "We fine-tune the model for 3 epochs with a learning rate of 2e-5 and a batch size of 16.",
+          "char_start": 35654,
+          "char_end": 35742
+        }
+      },
+      {
+        "name": "probability",
+        "value": "80%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Masked LM and the Masking Procedure",
+          "quote": "\\item 80\\% of the time: Replace the word with the {\\tt [MASK]} token, e.g., {\\tt {\\small my dog is hairy $\\rightarrow$ my dog is [MASK]}}",
+          "char_start": 48867,
+          "char_end": 49004
+        }
+      },
+      {
+        "name": "probability",
+        "value": "10%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Masked LM and the Masking Procedure",
+          "quote": "\\item 10\\% of the time: Replace the word with a random word, e.g., {\\tt {\\small my dog is hairy $\\rightarrow$ my dog is apple}}",
+          "char_start": 49005,
+          "char_end": 49132
+        }
+      },
+      {
+        "name": "probability",
+        "value": "1.5%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Masked LM and the Masking Procedure",
+          "quote": "Additionally, because random replacement only occurs for 1.5\\% of all tokens (i.e., 10\\% of 15\\%), this does not seem to harm the model's language understanding capability.",
+          "char_start": 49607,
+          "char_end": 49779
+        }
+      },
+      {
+        "name": "probability",
+        "value": "15%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Masked LM and the Masking Procedure",
+          "quote": "Additionally, because random replacement only occurs for 1.5\\% of all tokens (i.e., 10\\% of 15\\%), this does not seem to harm the model's language understanding capability.",
+          "char_start": 49607,
+          "char_end": 49779
+        }
+      },
+      {
+        "name": "probability",
+        "value": "50%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "50\\% of the time {\\tt B} is the actual next sentence that follows {\\tt A} and 50\\% of the time it is a random sentence, which is done for the ``next sentence prediction'' task.",
+          "char_start": 51288,
+          "char_end": 51464
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "They are sampled such that the combined length is $\\le$ 512 tokens.",
+          "char_start": 51465,
+          "char_end": 51532
+        }
+      },
+      {
+        "name": "masking rate",
+        "value": "15%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "The LM masking is applied after WordPiece tokenization with a uniform masking rate of 15\\%, and no special consideration given to partial word pieces.",
+          "char_start": 51533,
+          "char_end": 51683
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "256",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We train with batch size of 256 sequences (256 sequences * 512 tokens = 128,000 tokens/batch) for 1,000,000 steps, which is approximately 40 epochs over the 3.3 billion word corpus.",
+          "char_start": 51685,
+          "char_end": 51866
+        }
+      },
+      {
+        "name": "sequence length",
+        "value": "512",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We train with batch size of 256 sequences (256 sequences * 512 tokens = 128,000 tokens/batch) for 1,000,000 steps, which is approximately 40 epochs over the 3.3 billion word corpus.",
+          "char_start": 51685,
+          "char_end": 51866
+        }
+      },
+      {
+        "name": "batch size in tokens",
+        "value": "128,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We train with batch size of 256 sequences (256 sequences * 512 tokens = 128,000 tokens/batch) for 1,000,000 steps, which is approximately 40 epochs over the 3.3 billion word corpus.",
+          "char_start": 51685,
+          "char_end": 51866
+        }
+      },
+      {
+        "name": "step count",
+        "value": "1,000,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We train with batch size of 256 sequences (256 sequences * 512 tokens = 128,000 tokens/batch) for 1,000,000 steps, which is approximately 40 epochs over the 3.3 billion word corpus.",
+          "char_start": 51685,
+          "char_end": 51866
+        }
+      },
+      {
+        "name": "epoch count",
+        "value": "40",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We train with batch size of 256 sequences (256 sequences * 512 tokens = 128,000 tokens/batch) for 1,000,000 steps, which is approximately 40 epochs over the 3.3 billion word corpus.",
+          "char_start": 51685,
+          "char_end": 51866
+        }
+      },
+      {
+        "name": "optimiser",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We use Adam with learning rate of 1e-4, ${\\beta}_1=0.9$, ${\\beta}_2=0.999$, L2 weight decay of $0.01$, learning rate warmup over the first 10,000 steps, and linear decay of the learning rate.",
+          "char_start": 51867,
+          "char_end": 52058
+        }
+      },
+      {
+        "name": "learning rate",
+        "symbol": "\\eta",
+        "value": "1e-4",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We use Adam with learning rate of 1e-4, ${\\beta}_1=0.9$, ${\\beta}_2=0.999$, L2 weight decay of $0.01$, learning rate warmup over the first 10,000 steps, and linear decay of the learning rate.",
+          "char_start": 51867,
+          "char_end": 52058
+        }
+      },
+      {
+        "name": "beta 1",
+        "symbol": "{\\beta}_1",
+        "value": "0.9",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We use Adam with learning rate of 1e-4, ${\\beta}_1=0.9$, ${\\beta}_2=0.999$, L2 weight decay of $0.01$, learning rate warmup over the first 10,000 steps, and linear decay of the learning rate.",
+          "char_start": 51867,
+          "char_end": 52058
+        }
+      },
+      {
+        "name": "beta 2",
+        "symbol": "{\\beta}_2",
+        "value": "0.999",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We use Adam with learning rate of 1e-4, ${\\beta}_1=0.9$, ${\\beta}_2=0.999$, L2 weight decay of $0.01$, learning rate warmup over the first 10,000 steps, and linear decay of the learning rate.",
+          "char_start": 51867,
+          "char_end": 52058
+        }
+      },
+      {
+        "name": "L2 weight decay",
+        "value": "0.01",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We use Adam with learning rate of 1e-4, ${\\beta}_1=0.9$, ${\\beta}_2=0.999$, L2 weight decay of $0.01$, learning rate warmup over the first 10,000 steps, and linear decay of the learning rate.",
+          "char_start": 51867,
+          "char_end": 52058
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "10,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We use Adam with learning rate of 1e-4, ${\\beta}_1=0.9$, ${\\beta}_2=0.999$, L2 weight decay of $0.01$, learning rate warmup over the first 10,000 steps, and linear decay of the learning rate.",
+          "char_start": 51867,
+          "char_end": 52058
+        }
+      },
+      {
+        "name": "dropout probability",
+        "value": "0.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "We use a dropout probability of 0.1 on all layers.",
+          "char_start": 52059,
+          "char_end": 52109
+        }
+      },
+      {
+        "name": "sequence length",
+        "value": "128",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "To speed up pretraing in our experiments, we pre-train the model with sequence length of 128 for 90\\% of the steps.",
+          "char_start": 52780,
+          "char_end": 52895
+        }
+      },
+      {
+        "name": "warmup proportion",
+        "value": "90%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "To speed up pretraing in our experiments, we pre-train the model with sequence length of 128 for 90\\% of the steps.",
+          "char_start": 52780,
+          "char_end": 52895
+        }
+      },
+      {
+        "name": "warmup proportion",
+        "value": "10%",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Pre-training Procedure",
+          "quote": "of the steps of sequence of 512 to learn the positional embeddings.",
+          "char_start": 52925,
+          "char_end": 52992
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning Procedure",
+          "quote": "\\item {\\bf Batch size}: 16, 32",
+          "char_start": 53402,
+          "char_end": 53432
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning Procedure",
+          "quote": "\\item {\\bf Batch size}: 16, 32",
+          "char_start": 53402,
+          "char_end": 53432
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5e-5",
+        "applies_to": "fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning Procedure",
+          "quote": "\\item {\\bf Learning rate (Adam)}: 5e-5, 3e-5, 2e-5",
+          "char_start": 53433,
+          "char_end": 53483
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3e-5",
+        "applies_to": "fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning Procedure",
+          "quote": "\\item {\\bf Learning rate (Adam)}: 5e-5, 3e-5, 2e-5",
+          "char_start": 53433,
+          "char_end": 53483
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2e-5",
+        "applies_to": "fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning Procedure",
+          "quote": "\\item {\\bf Learning rate (Adam)}: 5e-5, 3e-5, 2e-5",
+          "char_start": 53433,
+          "char_end": 53483
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "2",
+        "applies_to": "fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning Procedure",
+          "quote": "\\item {\\bf Number of epochs}: 2, 3, 4",
+          "char_start": 53484,
+          "char_end": 53521
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "3",
+        "applies_to": "fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning Procedure",
+          "quote": "\\item {\\bf Number of epochs}: 2, 3, 4",
+          "char_start": 53484,
+          "char_end": 53521
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "4",
+        "applies_to": "fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning Procedure",
+          "quote": "\\item {\\bf Number of epochs}: 2, 3, 4",
+          "char_start": 53484,
+          "char_end": 53521
+        }
+      }
+    ],
+    "datasets": [
+      "BooksCorpus",
+      "English Wikipedia"
+    ],
+    "hardware": "Cloud TPUs",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "How are the weights of the model initialized?",
+      "why_it_matters": "Incorrect weight initialization can lead to vanishing or exploding gradients, preventing the model from converging.",
+      "severity": "significant",
+      "searched": [
+        "GLUE",
+        "Effect of Pre-training Tasks",
+        "Transfer Learning from Supervised Data",
+        "Effect of Model Size",
+        "Feature-based Approach with BERT"
+      ],
+      "conventional_default": "truncated normal distribution with mean 0 and standard deviation 0.02",
+      "phase": "build"
+    },
+    {
+      "question": "Do the linear projections in the Transformer carry a bias term?",
+      "why_it_matters": "Omitting bias terms when the architecture expects them changes the capacity of the projections and causes shape mismatches when loading pre-trained weights.",
+      "severity": "significant",
+      "searched": [
+        "Masked LM and the Masking Procedure",
+        "Pre-training Procedure",
+        "GLUE",
+        "SQuAD v1.1",
+        "QQP"
+      ],
+      "conventional_default": "True",
+      "phase": "build"
+    },
+    {
+      "question": "What type of normalisation is used in the Transformer layers, where does it sit, and what is its epsilon?",
+      "why_it_matters": "Using the wrong normalization type, placing it incorrectly (pre-norm vs post-norm), or setting epsilon improperly breaks training stability and prevents replication.",
+      "severity": "significant",
+      "searched": [
+        "Model Architecture",
+        "Additional Details for BERT",
+        "Introduction",
+        "Feature-based Approach with BERT",
+        "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+      ],
+      "conventional_default": "LayerNorm with epsilon 1e-12 applied after each sub-layer (add & norm)",
+      "phase": "build"
+    },
+    {
+      "question": "What is masked or padded in the input sequences, and with what numerical value?",
+      "why_it_matters": "Incorrect padding values or masking mechanics cause attention to attend to padding tokens or fail to ignore invalid sequence positions.",
+      "severity": "significant",
+      "searched": [
+        "Task #2: Next Sentence Prediction (NSP)",
+        "Fine-tuning BERT",
+        "SWAG",
+        "Illustrations of Fine-tuning on Different Tasks",
+        "Fine-tuning Procedure"
+      ],
+      "conventional_default": "padding token id 0, attention mask with 0 for real tokens and -10000.0 (or large negative) for padded positions",
+      "phase": "build"
+    },
+    {
+      "question": "Is gradient clipping used during training?",
+      "why_it_matters": "Without gradient clipping, exploding gradients can destabilize training, especially early on.",
+      "severity": "significant",
+      "searched": [
+        "Task #2: Next Sentence Prediction (NSP)",
+        "Masked LM and the Masking Procedure",
+        "Pre-training Procedure",
+        "Effect of Number of Training Steps",
+        "BERT"
+      ],
+      "phase": "run"
+    },
+    {
+      "question": "How is the final checkpoint chosen for pre-training?",
+      "why_it_matters": "An improper checkpoint selection strategy could pick an under- or over-fitted model state.",
+      "severity": "significant",
+      "searched": [
+        "Task #1: Masked LM",
+        "SQuAD v1.1",
+        "Model Architecture",
+        "Task #2: Next Sentence Prediction (NSP)",
+        "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+      ],
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/google-research/bert"
+}

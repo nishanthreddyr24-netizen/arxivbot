@@ -87,3 +87,17 @@ def test_the_seeder_asks_the_model_exactly_what_the_site_asks(monkeypatch):
     client.post("/api/generate", json={"id": "1706.03762", "parts": ["Attention"]})
     assert len(asked) == 2
     assert asked[0] == asked[1]
+
+
+def test_a_cached_reply_needs_no_key(monkeypatch):
+    """A public copy has no key at all, and must still answer from its cache."""
+    import arxivbot.llm as llm
+
+    config = LLMConfig(provider="gemini", api_key="")
+    config.cache_only = True
+    monkeypatch.setattr(llm, "_cached", lambda key: "remembered")
+    assert llm.complete(NOVEL, config=config) == "remembered"
+    assert "".join(llm.stream(NOVEL, config=config)) == "remembered"
+    monkeypatch.setattr(llm, "_cached", lambda key: None)
+    with pytest.raises(CacheMiss):
+        llm.complete(NOVEL, config=config)

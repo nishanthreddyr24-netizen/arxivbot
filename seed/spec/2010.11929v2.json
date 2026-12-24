@@ -1,0 +1,1675 @@
+{
+  "arxiv_id": "2010.11929v2",
+  "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:03:11.697970Z"
+  },
+  "summary": "",
+  "components": [
+    {
+      "name": "Multihead Self-attention",
+      "kind": "module",
+      "role": "Computes parallel self-attention operations called heads and projects their concatenated outputs.",
+      "procedure": [
+        {
+          "text": "For each element in an input sequence z in R^{N x D}, we compute a weighted sum over all values v in the sequence.",
+          "provenance": {
+            "section": "Multihead Self-attention",
+            "quote": "For each element in an input sequence $\\mbf{z} \\in \\mathbb{R}^{N \\times D}$, we compute a weighted sum over all values $\\mbf{v}$ in the sequence.",
+            "char_start": 49480,
+            "char_end": 49625
+          }
+        },
+        {
+          "text": "We run k self-attention operations, called \"heads\", in parallel, and project their concatenated outputs.",
+          "provenance": {
+            "section": "Multihead Self-attention",
+            "quote": "Multihead self-attention (MSA) is an extension of SA in which we run $k$ self-attention operations, called ``heads'', in parallel, and project their concatenated outputs.",
+            "char_start": 50151,
+            "char_end": 50321
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Multihead Self-attention",
+        "quote": "Multihead self-attention (MSA) is an extension of SA in which we run $k$ self-attention operations, called ``heads'', in parallel, and project their concatenated outputs.",
+        "char_start": 50151,
+        "char_end": 50321
+      }
+    },
+    {
+      "name": "MLP block",
+      "kind": "module",
+      "role": "Applies two dense layers with a GELU non-linearity.",
+      "procedure": [
+        {
+          "text": "Applies two dense layers with a GELU non-linearity.",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "The MLP contains two layers with a GELU non-linearity.",
+            "char_start": 23474,
+            "char_end": 23528
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "MLP size",
+          "symbol": "D_{MLP}",
+          "value": "2048",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "oursfull (oursabbrv)",
+        "quote": "The MLP contains two layers with a GELU non-linearity.",
+        "char_start": 23474,
+        "char_end": 23528
+      }
+    },
+    {
+      "name": "Transformer encoder",
+      "kind": "module",
+      "role": "Consists of alternating layers of multiheaded self-attention and MLP blocks with layernorm applied before every block and residual connections after every block.",
+      "procedure": [
+        {
+          "text": "Layernorm (LN) is applied before every block",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "Layernorm (LN) is applied before every block, and residual connections after every block",
+            "char_start": 23341,
+            "char_end": 23429
+          }
+        },
+        {
+          "text": "consists of alternating layers of multiheaded self-attention (MSA, see Appendix B) and MLP blocks",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "The Transformer encoder \\citep{vaswani2017} consists of alternating layers of multiheaded self-attention (MSA, see Appendix~\\ref{sec:self_attention}) and MLP blocks (Eq.~\\ref{eq:msa_apply}, \\ref{eq:mlp_apply}).",
+            "char_start": 23130,
+            "char_end": 23340
+          }
+        },
+        {
+          "text": "residual connections after every block",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "Layernorm (LN) is applied before every block, and residual connections after every block",
+            "char_start": 23341,
+            "char_end": 23429
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of layers",
+          "value": "$8$",
+          "confidence": "guess"
+        },
+        {
+          "name": "hidden size",
+          "symbol": "D",
+          "value": "1024",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [
+        "Multihead Self-attention",
+        "MLP block"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "oursfull (oursabbrv)",
+        "quote": "The Transformer encoder \\citep{vaswani2017} consists of alternating layers of multiheaded self-attention (MSA, see Appendix~\\ref{sec:self_attention}) and MLP blocks (Eq.~\\ref{eq:msa_apply}, \\ref{eq:mlp_apply}).",
+        "char_start": 23130,
+        "char_end": 23340
+      }
+    },
+    {
+      "name": "patch embedding projection",
+      "kind": "module",
+      "role": "Maps flattened patches to the constant latent vector size D with a trainable linear projection.",
+      "procedure": [
+        {
+          "text": "flatten the patches and map to D dimensions with a trainable linear projection"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x_p",
+          "shape": [
+            "N",
+            "P^2 \\cdot C"
+          ],
+          "description": "flattened 2D patches"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "patch embeddings",
+          "shape": [
+            "N",
+            "D"
+          ]
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\mbf{z}_0 = [ \\mbf{x}_\\text{class}; \\, \\mbf{x}^1_p \\mbf{E}; \\, \\mbf{x}^2_p \\mbf{E}; \\cdots; \\, \\mbf{x}^{N}_p \\mbf{E} ] + \\mbf{E}_{pos}, && \\mbf{E} \\in \\mathbb{R}^{(P^2 \\cdot C) \\times D},\\, \\mbf{E}_{pos}  \\in \\mathbb{R}^{(N + 1) \\times D}",
+          "description": "Computes the initial transformer input by projecting flattened patches and adding position embeddings.",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "z}_0 &= [ \\mbf{x}_\\text{class}; \\, \\mbf{x}^1_p \\mbf{E}; \\, \\mbf{x}^2_p \\mbf{E}; \\cdots; \\, \\mbf{x}^{N}_p \\mbf{E} ] + \\mbf{E}_{pos}, && \\mbf{E} \\in \\mathbb{R}^{(P^2 \\cdot C) \\times D},\\, \\mbf{E}_{pos} \\in \\mathbb{R}^{(N + 1) \\times D",
+            "char_start": 23552,
+            "char_end": 23789
+          },
+          "implements": "patch embedding projection"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "patch size",
+          "value": "32",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "oursfull (oursabbrv)",
+        "quote": "The Transformer uses constant latent vector size $D$ through all of its layers, so we flatten the patches and map to $D$ dimensions with a trainable linear projection (Eq.~\\ref{eq:embedding}).",
+        "char_start": 21988,
+        "char_end": 22180
+      }
+    },
+    {
+      "name": "classification head",
+      "kind": "module",
+      "role": "Implements classification from the final Transformer representation using an MLP at pre-training time and a single linear layer at fine-tuning time.",
+      "procedure": [
+        {
+          "text": "attach a classification head to z^0_L",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "Both during pre-training and fine-tuning, a classification head is attached to $\\mbf{z}^0_L$.",
+            "char_start": 22537,
+            "char_end": 22630
+          }
+        },
+        {
+          "text": "implement the classification head by a MLP with one hidden layer at pre-training time and by a single linear layer at fine-tuning time",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "The classification head is implemented by a MLP with one hidden layer at pre-training time and by a single linear layer at fine-tuning time.",
+            "char_start": 22631,
+            "char_end": 22771
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "z_L^0",
+          "shape": [
+            "D"
+          ],
+          "description": "output of the Transformer encoder for the class token"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "y",
+          "shape": [
+            "D"
+          ],
+          "description": "image representation"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\mbf{y} = \\op{LN}(\\mbf{z}_L^0)",
+          "description": "Computes the image representation from the output of the Transformer encoder.",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "Similar to BERT's \\verb|[class]| token, we prepend a learnable embedding to the sequence of embedded patches ($\\mbf{z}_0^0=\\mbf{x}_\\text{class}$), whose state at the output of the Transformer encoder ($\\mbf{z}^0_L$) serves as the image representation $\\mbf{y}$ (Eq.~\\ref{eq:final_rep}).",
+            "char_start": 22249,
+            "char_end": 22535
+          },
+          "implements": "classification head"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "activation",
+          "value": "$\\tanh$",
+          "confidence": "derived",
+          "provenance": {
+            "section": "Head Type and class token",
+            "quote": "The output of this token is then transformed into a class prediction via a small multi-layer perceptron (MLP) with $\\tanh$ as non-linearity in the single hidden layer.",
+            "char_start": 67032,
+            "char_end": 67199
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "oursfull (oursabbrv)",
+        "quote": "The classification head is implemented by a MLP with one hidden layer at pre-training time and by a single linear layer at fine-tuning time.",
+        "char_start": 22631,
+        "char_end": 22771
+      }
+    },
+    {
+      "name": "position embeddings",
+      "kind": "data",
+      "role": "Adds learnable 1D position embeddings to the patch embeddings to retain positional information.",
+      "procedure": [
+        {
+          "text": "add position embeddings to the patch embeddings",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "Position embeddings are added to the patch embeddings to retain positional information.",
+            "char_start": 22773,
+            "char_end": 22860
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "patch embeddings",
+          "shape": [
+            "N + 1",
+            "D"
+          ]
+        },
+        {
+          "name": "E_pos",
+          "shape": [
+            "N + 1",
+            "D"
+          ],
+          "description": "position embeddings"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z_0",
+          "shape": [
+            "N + 1",
+            "D"
+          ]
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\mbf{z}_0 = [ \\mbf{x}_\\text{class}; \\, \\mbf{x}^1_p \\mbf{E}; \\, \\mbf{x}^2_p \\mbf{E}; \\cdots; \\, \\mbf{x}^{N}_p \\mbf{E} ] + \\mbf{E}_{pos}, && \\mbf{E} \\in \\mathbb{R}^{(P^2 \\cdot C) \\times D},\\, \\mbf{E}_{pos}  \\in \\mathbb{R}^{(N + 1) \\times D}",
+          "description": "Adds position embeddings to the patch embeddings.",
+          "provenance": {
+            "section": "oursfull (oursabbrv)",
+            "quote": "z}_0 &= [ \\mbf{x}_\\text{class}; \\, \\mbf{x}^1_p \\mbf{E}; \\, \\mbf{x}^2_p \\mbf{E}; \\cdots; \\, \\mbf{x}^{N}_p \\mbf{E} ] + \\mbf{E}_{pos}, && \\mbf{E} \\in \\mathbb{R}^{(P^2 \\cdot C) \\times D},\\, \\mbf{E}_{pos} \\in \\mathbb{R}^{(N + 1) \\times D",
+            "char_start": 23552,
+            "char_end": 23789
+          },
+          "implements": "position embeddings"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "patch embedding projection"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "oursfull (oursabbrv)",
+        "quote": "Position embeddings are added to the patch embeddings to retain positional information.",
+        "char_start": 22773,
+        "char_end": 22860
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "layers",
+      "value": "12",
+      "applies_to": "oursabbrv-Base",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Base & 12 & 768 & 3072 & 12 & 86M \\\\",
+        "char_start": 30047,
+        "char_end": 30124
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "D",
+      "value": "768",
+      "applies_to": "oursabbrv-Base",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Base & 12 & 768 & 3072 & 12 & 86M \\\\",
+        "char_start": 30047,
+        "char_end": 30124
+      }
+    },
+    {
+      "name": "mlp size",
+      "value": "3072",
+      "applies_to": "oursabbrv-Base",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Base & 12 & 768 & 3072 & 12 & 86M \\\\",
+        "char_start": 30047,
+        "char_end": 30124
+      }
+    },
+    {
+      "name": "heads",
+      "value": "12",
+      "applies_to": "oursabbrv-Base",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Base & 12 & 768 & 3072 & 12 & 86M \\\\",
+        "char_start": 30047,
+        "char_end": 30124
+      }
+    },
+    {
+      "name": "layers",
+      "value": "24",
+      "applies_to": "oursabbrv-Large",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Large & 24 & 1024 & 4096 & 16 & 307M \\\\",
+        "char_start": 30125,
+        "char_end": 30202
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "D",
+      "value": "1024",
+      "applies_to": "oursabbrv-Large",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Large & 24 & 1024 & 4096 & 16 & 307M \\\\",
+        "char_start": 30125,
+        "char_end": 30202
+      }
+    },
+    {
+      "name": "mlp size",
+      "value": "4096",
+      "applies_to": "oursabbrv-Large",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Large & 24 & 1024 & 4096 & 16 & 307M \\\\",
+        "char_start": 30125,
+        "char_end": 30202
+      }
+    },
+    {
+      "name": "heads",
+      "value": "16",
+      "applies_to": "oursabbrv-Large",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Large & 24 & 1024 & 4096 & 16 & 307M \\\\",
+        "char_start": 30125,
+        "char_end": 30202
+      }
+    },
+    {
+      "name": "layers",
+      "value": "32",
+      "applies_to": "oursabbrv-Huge",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Huge & 32 & 1280 & 5120 & 16 & 632M \\\\",
+        "char_start": 30203,
+        "char_end": 30280
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "D",
+      "value": "1280",
+      "applies_to": "oursabbrv-Huge",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Huge & 32 & 1280 & 5120 & 16 & 632M \\\\",
+        "char_start": 30203,
+        "char_end": 30280
+      }
+    },
+    {
+      "name": "mlp size",
+      "value": "5120",
+      "applies_to": "oursabbrv-Huge",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Huge & 32 & 1280 & 5120 & 16 & 632M \\\\",
+        "char_start": 30203,
+        "char_end": 30280
+      }
+    },
+    {
+      "name": "heads",
+      "value": "16",
+      "applies_to": "oursabbrv-Huge",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "\\oursabbrv-Huge & 32 & 1280 & 5120 & 16 & 632M \\\\",
+        "char_start": 30203,
+        "char_end": 30280
+      }
+    }
+  ],
+  "training": {
+    "optimizer": "Adam",
+    "schedule": "linear learning rate warmup and decay",
+    "hyperparameters": [
+      {
+        "name": "optimiser",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Setup",
+          "quote": "We train all models, including ResNets, using Adam",
+          "char_start": 30420,
+          "char_end": 30470
+        }
+      },
+      {
+        "name": "beta_1",
+        "symbol": "\\beta_1",
+        "value": "0.9",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Setup",
+          "quote": "We train all models, including ResNets, using Adam",
+          "char_start": 30420,
+          "char_end": 30470
+        }
+      },
+      {
+        "name": "beta_2",
+        "symbol": "\\beta_2",
+        "value": "0.999",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Setup",
+          "quote": "We train all models, including ResNets, using Adam",
+          "char_start": 30420,
+          "char_end": 30470
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.1",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Setup",
+          "quote": "We train all models, including ResNets, using Adam",
+          "char_start": 30420,
+          "char_end": 30470
+        }
+      },
+      {
+        "name": "resolution",
+        "value": "512",
+        "applies_to": "oursabbrv-L/16",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Setup",
+          "quote": "$512$ for \\oursabbrv-L/16 and $518$ for \\oursabbrv-H/14, and also used",
+          "char_start": 31082,
+          "char_end": 31152
+        }
+      },
+      {
+        "name": "resolution",
+        "value": "518",
+        "applies_to": "oursabbrv-H/14",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Setup",
+          "quote": "$512$ for \\oursabbrv-L/16 and $518$ for \\oursabbrv-H/14, and also used",
+          "char_start": 31082,
+          "char_end": 31152
+        }
+      },
+      {
+        "name": "Polyak averaging factor",
+        "value": "0.9999",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Setup",
+          "quote": "averaging with a factor of $0.9999$",
+          "char_start": 31168,
+          "char_end": 31203
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "7",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & JFT-300M & 7 & $8 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50868,
+          "char_end": 50962
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "8 * 10^-4",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & JFT-300M & 7 & $8 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50868,
+          "char_end": 50962
+        }
+      },
+      {
+        "name": "learning rate decay",
+        "value": "linear",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & JFT-300M & 7 & $8 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50868,
+          "char_end": 50962
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.1",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & JFT-300M & 7 & $8 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50868,
+          "char_end": 50962
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.0",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & JFT-300M & 7 & $8 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50868,
+          "char_end": 50962
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "7",
+        "applies_to": "Vision Transformer Large with 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/32 & JFT-300M & 7 & $6 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50963,
+          "char_end": 51057
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "6 * 10^-4",
+        "applies_to": "Vision Transformer Large with 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/32 & JFT-300M & 7 & $6 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50963,
+          "char_end": 51057
+        }
+      },
+      {
+        "name": "learning rate decay",
+        "value": "linear",
+        "applies_to": "Vision Transformer Large with 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/32 & JFT-300M & 7 & $6 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50963,
+          "char_end": 51057
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.1",
+        "applies_to": "Vision Transformer Large with 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/32 & JFT-300M & 7 & $6 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50963,
+          "char_end": 51057
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.0",
+        "applies_to": "Vision Transformer Large with 32 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/32 & JFT-300M & 7 & $6 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 50963,
+          "char_end": 51057
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "7/14",
+        "applies_to": "Vision Transformer Large with 16 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/16 & JFT-300M & 7/14 & $4 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51058,
+          "char_end": 51152
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "4 * 10^-4",
+        "applies_to": "Vision Transformer Large with 16 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/16 & JFT-300M & 7/14 & $4 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51058,
+          "char_end": 51152
+        }
+      },
+      {
+        "name": "learning rate decay",
+        "value": "linear",
+        "applies_to": "Vision Transformer Large with 16 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/16 & JFT-300M & 7/14 & $4 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51058,
+          "char_end": 51152
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.1",
+        "applies_to": "Vision Transformer Large with 16 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/16 & JFT-300M & 7/14 & $4 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51058,
+          "char_end": 51152
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.0",
+        "applies_to": "Vision Transformer Large with 16 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/16 & JFT-300M & 7/14 & $4 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51058,
+          "char_end": 51152
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "14",
+        "applies_to": "Vision Transformer Huge with 14 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-H/14 & JFT-300M & 14 & $3 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51153,
+          "char_end": 51247
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "3 * 10^-4",
+        "applies_to": "Vision Transformer Huge with 14 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-H/14 & JFT-300M & 14 & $3 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51153,
+          "char_end": 51247
+        }
+      },
+      {
+        "name": "learning rate decay",
+        "value": "linear",
+        "applies_to": "Vision Transformer Huge with 14 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-H/14 & JFT-300M & 14 & $3 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51153,
+          "char_end": 51247
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.1",
+        "applies_to": "Vision Transformer Huge with 14 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-H/14 & JFT-300M & 14 & $3 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51153,
+          "char_end": 51247
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.0",
+        "applies_to": "Vision Transformer Huge with 14 patch size on JFT-300M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-H/14 & JFT-300M & 14 & $3 \\cdot 10^{-4}$ & linear & 0.1 & 0.0 \\\\",
+          "char_start": 51153,
+          "char_end": 51247
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "90",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & ImageNet-21k & 90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51818,
+          "char_end": 51912
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "10^-3",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & ImageNet-21k & 90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51818,
+          "char_end": 51912
+        }
+      },
+      {
+        "name": "learning rate decay",
+        "value": "linear",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & ImageNet-21k & 90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51818,
+          "char_end": 51912
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.03",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & ImageNet-21k & 90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51818,
+          "char_end": 51912
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.1",
+        "applies_to": "Vision Transformer Base with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-B/\\{16,32\\} & ImageNet-21k & 90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51818,
+          "char_end": 51912
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "30/90",
+        "applies_to": "Vision Transformer Large with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/\\{16,32\\} & ImageNet-21k & 30/90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51913,
+          "char_end": 52007
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "10^-3",
+        "applies_to": "Vision Transformer Large with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/\\{16,32\\} & ImageNet-21k & 30/90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51913,
+          "char_end": 52007
+        }
+      },
+      {
+        "name": "learning rate decay",
+        "value": "linear",
+        "applies_to": "Vision Transformer Large with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/\\{16,32\\} & ImageNet-21k & 30/90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51913,
+          "char_end": 52007
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.03",
+        "applies_to": "Vision Transformer Large with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/\\{16,32\\} & ImageNet-21k & 30/90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51913,
+          "char_end": 52007
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.1",
+        "applies_to": "Vision Transformer Large with 16 or 32 patch size on ImageNet-21k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-L/\\{16,32\\} & ImageNet-21k & 30/90 & $10^{-3}$ & linear & 0.03 & 0.1 \\\\",
+          "char_start": 51913,
+          "char_end": 52007
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "300",
+        "applies_to": "Vision Transformer on ImageNet",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-$\\ast$ & \\imagenet & 300 & $3 \\cdot 10^{-3}$ & cosine & 0.3 & 0.1 \\\\",
+          "char_start": 52008,
+          "char_end": 52102
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "3 * 10^-3",
+        "applies_to": "Vision Transformer on ImageNet",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-$\\ast$ & \\imagenet & 300 & $3 \\cdot 10^{-3}$ & cosine & 0.3 & 0.1 \\\\",
+          "char_start": 52008,
+          "char_end": 52102
+        }
+      },
+      {
+        "name": "learning rate decay",
+        "value": "cosine",
+        "applies_to": "Vision Transformer on ImageNet",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-$\\ast$ & \\imagenet & 300 & $3 \\cdot 10^{-3}$ & cosine & 0.3 & 0.1 \\\\",
+          "char_start": 52008,
+          "char_end": 52102
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.3",
+        "applies_to": "Vision Transformer on ImageNet",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-$\\ast$ & \\imagenet & 300 & $3 \\cdot 10^{-3}$ & cosine & 0.3 & 0.1 \\\\",
+          "char_start": 52008,
+          "char_end": 52102
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.1",
+        "applies_to": "Vision Transformer on ImageNet",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "\\oursabbrv-$\\ast$ & \\imagenet & 300 & $3 \\cdot 10^{-3}$ & cosine & 0.3 & 0.1 \\\\",
+          "char_start": 52008,
+          "char_end": 52102
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4096",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "All models are trained with a batch size of 4096 and learning rate warmup of 10k steps.",
+          "char_start": 52168,
+          "char_end": 52255
+        }
+      },
+      {
+        "name": "learning rate warmup steps",
+        "value": "10k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "All models are trained with a batch size of 4096 and learning rate warmup of 10k steps.",
+          "char_start": 52168,
+          "char_end": 52255
+        }
+      },
+      {
+        "name": "gradient clipping global norm",
+        "value": "1",
+        "applies_to": "ImageNet training from scratch",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "For \\imagenet we found it beneficial to additionally apply gradient clipping at global norm 1.",
+          "char_start": 52256,
+          "char_end": 52350
+        }
+      },
+      {
+        "name": "training resolution",
+        "value": "224",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "Training resolution is 224.",
+          "char_start": 52351,
+          "char_end": 52378
+        }
+      },
+      {
+        "name": "steps",
+        "value": "20 000",
+        "applies_to": "ImageNet fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "\\imagenet & 20\\,000 & \\{0.003, 0.01, 0.03, 0.06\\} \\\\",
+          "char_start": 53086,
+          "char_end": 53161
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "{0.003, 0.01, 0.03, 0.06}",
+        "applies_to": "ImageNet fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "\\imagenet & 20\\,000 & \\{0.003, 0.01, 0.03, 0.06\\} \\\\",
+          "char_start": 53086,
+          "char_end": 53161
+        }
+      },
+      {
+        "name": "steps",
+        "value": "10 000",
+        "applies_to": "CIFAR100 fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "CIFAR100 & 10\\,000 & \\{0.001, 0.003, 0.01, 0.03\\} \\\\",
+          "char_start": 53162,
+          "char_end": 53236
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "{0.001, 0.003, 0.01, 0.03}",
+        "applies_to": "CIFAR100 fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "CIFAR100 & 10\\,000 & \\{0.001, 0.003, 0.01, 0.03\\} \\\\",
+          "char_start": 53162,
+          "char_end": 53236
+        }
+      },
+      {
+        "name": "steps",
+        "value": "10 000",
+        "applies_to": "CIFAR10 fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "CIFAR10 & 10\\,000 & \\{0.001, 0.003, 0.01, 0.03\\} \\\\",
+          "char_start": 53237,
+          "char_end": 53311
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "{0.001, 0.003, 0.01, 0.03}",
+        "applies_to": "CIFAR10 fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "CIFAR10 & 10\\,000 & \\{0.001, 0.003, 0.01, 0.03\\} \\\\",
+          "char_start": 53237,
+          "char_end": 53311
+        }
+      },
+      {
+        "name": "steps",
+        "value": "500",
+        "applies_to": "Oxford-IIIT Pets fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "Oxford-IIIT Pets & 500 & \\{0.001, 0.003, 0.01, 0.03\\} \\\\",
+          "char_start": 53312,
+          "char_end": 53386
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "{0.001, 0.003, 0.01, 0.03}",
+        "applies_to": "Oxford-IIIT Pets fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "Oxford-IIIT Pets & 500 & \\{0.001, 0.003, 0.01, 0.03\\} \\\\",
+          "char_start": 53312,
+          "char_end": 53386
+        }
+      },
+      {
+        "name": "steps",
+        "value": "500",
+        "applies_to": "Oxford Flowers-102 fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "Oxford Flowers-102 & 500 & \\{0.001, 0.003, 0.01, 0.03\\} \\\\",
+          "char_start": 53387,
+          "char_end": 53461
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "{0.001, 0.003, 0.01, 0.03}",
+        "applies_to": "Oxford Flowers-102 fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "Oxford Flowers-102 & 500 & \\{0.001, 0.003, 0.01, 0.03\\} \\\\",
+          "char_start": 53387,
+          "char_end": 53461
+        }
+      },
+      {
+        "name": "steps",
+        "value": "2 500",
+        "applies_to": "VTAB fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "VTAB (19 tasks) & 2\\,500 & 0.01 \\\\",
+          "char_start": 53462,
+          "char_end": 53536
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "0.01",
+        "applies_to": "VTAB fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "VTAB (19 tasks) & 2\\,500 & 0.01 \\\\",
+          "char_start": 53462,
+          "char_end": 53536
+        }
+      },
+      {
+        "name": "learning rate decay",
+        "value": "cosine",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "All models are fine-tuned with cosine learning rate decay, a batch size of 512, no weight decay, and grad clipping at global norm 1.",
+          "char_start": 53605,
+          "char_end": 53737
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "512",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "All models are fine-tuned with cosine learning rate decay, a batch size of 512, no weight decay, and grad clipping at global norm 1.",
+          "char_start": 53605,
+          "char_end": 53737
+        }
+      },
+      {
+        "name": "gradient clipping global norm",
+        "value": "1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "All models are fine-tuned with cosine learning rate decay, a batch size of 512, no weight decay, and grad clipping at global norm 1.",
+          "char_start": 53605,
+          "char_end": 53737
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "All models are fine-tuned with cosine learning rate decay, a batch size of 512, no weight decay, and grad clipping at global norm 1.",
+          "char_start": 53605,
+          "char_end": 53737
+        }
+      },
+      {
+        "name": "resolution",
+        "value": "384",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "If not mentioned otherwise, fine-tuning resolution is 384.",
+          "char_start": 53738,
+          "char_end": 53796
+        }
+      },
+      {
+        "name": "optimiser",
+        "value": "SGD",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "We fine-tune all \\oursabbrv models using SGD with a momentum of 0.9.",
+          "char_start": 53843,
+          "char_end": 53911
+        }
+      },
+      {
+        "name": "momentum",
+        "value": "0.9",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "We fine-tune all \\oursabbrv models using SGD with a momentum of 0.9.",
+          "char_start": 53843,
+          "char_end": 53911
+        }
+      },
+      {
+        "name": "steps",
+        "value": "2500",
+        "applies_to": "VTAB",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "We use a learning rate of $0.01$ and train for $2500$ steps (Tab.~\\ref{tbl:hparams-finetuning}).",
+          "char_start": 55214,
+          "char_end": 55310
+        }
+      },
+      {
+        "name": "resolution",
+        "value": "384x384",
+        "applies_to": "VTAB",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Fine-tuning",
+          "quote": "Instead we find that \\oursfull{} benefits most from a high resolution ($384\\times 384$) for all tasks.",
+          "char_start": 55614,
+          "char_end": 55716
+        }
+      },
+      {
+        "name": "corruption rate",
+        "value": "50%",
+        "applies_to": "masked patch prediction",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Self-supervision",
+          "quote": "To do so we corrupt 50\\% of patch embeddings by either replacing their embeddings with a learnable \\verb|[mask]| embedding (80\\%), a random other patch embedding (10\\%) or just keeping them as is (10\\%).",
+          "char_start": 55883,
+          "char_end": 56086
+        }
+      },
+      {
+        "name": "mask token replacement probability",
+        "value": "80%",
+        "applies_to": "masked patch prediction",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Self-supervision",
+          "quote": "To do so we corrupt 50\\% of patch embeddings by either replacing their embeddings with a learnable \\verb|[mask]| embedding (80\\%), a random other patch embedding (10\\%) or just keeping them as is (10\\%).",
+          "char_start": 55883,
+          "char_end": 56086
+        }
+      },
+      {
+        "name": "random patch replacement probability",
+        "value": "10%",
+        "applies_to": "masked patch prediction",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Self-supervision",
+          "quote": "To do so we corrupt 50\\% of patch embeddings by either replacing their embeddings with a learnable \\verb|[mask]| embedding (80\\%), a random other patch embedding (10\\%) or just keeping them as is (10\\%).",
+          "char_start": 55883,
+          "char_end": 56086
+        }
+      },
+      {
+        "name": "unchanged patch probability",
+        "value": "10%",
+        "applies_to": "masked patch prediction",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Self-supervision",
+          "quote": "To do so we corrupt 50\\% of patch embeddings by either replacing their embeddings with a learnable \\verb|[mask]| embedding (80\\%), a random other patch embedding (10\\%) or just keeping them as is (10\\%).",
+          "char_start": 55883,
+          "char_end": 56086
+        }
+      },
+      {
+        "name": "step count",
+        "value": "1M",
+        "applies_to": "self-supervised pre-training",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Self-supervision",
+          "quote": "We trained our self-supervised model for 1M steps (ca. 14 epochs) with batch size 4096 on JFT.",
+          "char_start": 56311,
+          "char_end": 56405
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "14",
+        "applies_to": "self-supervised pre-training",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Self-supervision",
+          "quote": "We trained our self-supervised model for 1M steps (ca. 14 epochs) with batch size 4096 on JFT.",
+          "char_start": 56311,
+          "char_end": 56405
+        }
+      },
+      {
+        "name": "base learning rate",
+        "value": "2 * 10^-4",
+        "applies_to": "self-supervised pre-training",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Self-supervision",
+          "quote": "We use Adam, with a base learning rate of $2 \\cdot 10^{-4}$, warmup of 10k steps and cosine learning rate decay.",
+          "char_start": 56406,
+          "char_end": 56518
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "10k",
+        "applies_to": "self-supervised pre-training",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Self-supervision",
+          "quote": "We use Adam, with a base learning rate of $2 \\cdot 10^{-4}$, warmup of 10k steps and cosine learning rate decay.",
+          "char_start": 56406,
+          "char_end": 56518
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ViT-B/32",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ViT-B/32 & 7 & 80.73 & 86.27 & 98.61 & 90.49 & 93.40 & 99.27 & 55 \\",
+          "char_start": 60826,
+          "char_end": 60937
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ViT-B/16",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ViT-B/16 & 7 & 84.15 & 88.85 & 99.00 & 91.87 & 95.80 & 99.56 & 224 \\",
+          "char_start": 60939,
+          "char_end": 61050
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ViT-L/32",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ViT-L/32 & 7 & 84.37 & 88.28 & 99.19 & 92.52 & 95.83 & 99.45 & 196 \\",
+          "char_start": 61052,
+          "char_end": 61163
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ViT-L/16",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ViT-L/16 & 7 & 86.30 & 89.43 & 99.38 & 93.46 & 96.81 & 99.66 & 783 \\",
+          "char_start": 61165,
+          "char_end": 61276
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "14",
+        "applies_to": "ViT-L/16",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ViT-L/16 & 14 & 87.12 & 89.99 & 99.38 & 94.04 & 97.11 & 99.56 & 1567 \\",
+          "char_start": 61278,
+          "char_end": 61389
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "14",
+        "applies_to": "ViT-H/14",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ViT-H/14 & 14 & 88.08 & 90.36 & 99.50 & 94.71 & 97.11 & 99.71 & 4262 \\",
+          "char_start": 61391,
+          "char_end": 61502
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ResNet50x1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ResNet50x1 & 7 & 77.54 & 84.56 & 97.67 & 86.07 & 91.11 & 94.26 & 50 \\",
+          "char_start": 61513,
+          "char_end": 61624
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ResNet50x2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ResNet50x2 & 7 & 82.12 & 87.94 & 98.29 & 89.20 & 93.43 & 97.02 & 199 \\",
+          "char_start": 61626,
+          "char_end": 61737
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ResNet101x1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ResNet101x1 & 7 & 80.67 & 87.07 & 98.48 & 89.17 & 94.08 & 95.95 & 96 \\",
+          "char_start": 61739,
+          "char_end": 61850
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ResNet152x1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ResNet152x1 & 7 & 81.88 & 87.96 & 98.82 & 90.22 & 94.17 & 96.94 & 141 \\",
+          "char_start": 61852,
+          "char_end": 61963
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "ResNet152x2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ResNet152x2 & 7 & 84.97 & 89.69 & 99.06 & 92.05 & 95.37 & 98.62 & 563 \\",
+          "char_start": 61965,
+          "char_end": 62076
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "14",
+        "applies_to": "ResNet152x2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ResNet152x2 & 14 & 85.56 & 89.89 & 99.24 & 91.92 & 95.75 & 98.75 & 1126 \\",
+          "char_start": 62078,
+          "char_end": 62189
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "14",
+        "applies_to": "ResNet200x3",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "ResNet200x3 & 14 & 87.22 & 90.15 & 99.34 & 93.53 & 96.32 & 99.04 & 3306 \\",
+          "char_start": 62191,
+          "char_end": 62302
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "R50x1+ViT-B/32",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "R50x1+ViT-B/32 & 7 & 84.90 & 89.15 & 99.01 & 92.24 & 95.75 & 99.46 & 106 \\",
+          "char_start": 62313,
+          "char_end": 62424
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "R50x1+ViT-B/16",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "R50x1+ViT-B/16 & 7 & 85.58 & 89.65 & 99.14 & 92.63 & 96.65 & 99.40 & 274 \\",
+          "char_start": 62426,
+          "char_end": 62537
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "R50x1+ViT-L/32",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "R50x1+ViT-L/32 & 7 & 85.68 & 89.04 & 99.24 & 92.93 & 96.97 & 99.43 & 246 \\",
+          "char_start": 62539,
+          "char_end": 62650
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "7",
+        "applies_to": "R50x1+ViT-L/16",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "R50x1+ViT-L/16 & 7 & 86.60 & 89.72 & 99.18 & 93.64 & 97.03 & 99.40 & 859 \\",
+          "char_start": 62652,
+          "char_end": 62763
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "14",
+        "applies_to": "R50x1+ViT-L/16",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Additional Results",
+          "quote": "R50x1+ViT-L/16 & 14 & 87.12 & 89.76 & 99.31 & 93.89 & 97.36 & 99.11 & 1668 \\",
+          "char_start": 62765,
+          "char_end": 62876
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "$7$",
+        "confidence": "stated",
+        "provenance": {
+          "section": "SGD vs. Adam for ResNets",
+          "quote": ", since we pre-train only for $7$ epochs, not $30$.",
+          "char_start": 63983,
+          "char_end": 64034
+        }
+      },
+      {
+        "name": "optimiser",
+        "value": "SGD with momentum",
+        "applies_to": "fine-tuning",
+        "confidence": "guess"
+      }
+    ],
+    "datasets": [
+      "ILSVRC-2012 ImageNet",
+      "ImageNet-21k",
+      "JFT"
+    ],
+    "hardware": "TPUv3",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What is the epsilon value used in LayerNorm in the Transformer encoder?",
+      "why_it_matters": "Different epsilon values for layer normalization can affect numerical stability and gradient scales, potentially changing training dynamics.",
+      "severity": "minor",
+      "searched": [
+        "oursfull (oursabbrv)",
+        "Method",
+        "Conclusion",
+        "Positional Embedding"
+      ],
+      "conventional_default": "1e-5",
+      "phase": "build"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/google-research/vision_transformer"
+}

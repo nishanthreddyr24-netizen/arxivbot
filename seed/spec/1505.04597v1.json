@@ -1,0 +1,496 @@
+{
+  "arxiv_id": "1505.04597v1",
+  "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:03:25.514292Z"
+  },
+  "summary": "There is large consent that successful training of deep networks requires many thousand annotated training samples. In this paper, we present a network and training strategy that relies on the strong use of data augmentation to use the available annotated samples more efficiently. The architecture consists of a contracting path to capture context and a symmetric expanding path that enables precise localization. We show that such a network can be trained end-to-end from very few images and outperforms the prior best method (a sliding-window convolutional network) on the ISBI challenge for segmentation of neuronal structures in electron microscopic stacks. Using the same network trained on transmitted light microscopy images (phase contrast and DIC) we won the ISBI cell tracking challenge 2015 in these categories by a large margin. Moreover, the network is fast. Segmentation of a 512x512 image takes less than a second on a recent GPU. The full implementation (based on Caffe) and the trained networks are available at http://lmb.informatik.uni-freiburg.de/people/ronneber/u-net .",
+  "components": [
+    {
+      "name": "up-convolution",
+      "kind": "module",
+      "role": "Upsamples the feature map followed by a 2x2 convolution that halves the number of feature channels.",
+      "procedure": [
+        {
+          "text": "upsampling of the feature map",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (``up-convolution'') that halves the number of feature channels, a concatenation with the correspondingly cropped feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU.",
+            "char_start": 9432,
+            "char_end": 9743
+          }
+        },
+        {
+          "text": "2x2 convolution",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (``up-convolution'') that halves the number of feature channels, a concatenation with the correspondingly cropped feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU.",
+            "char_start": 9432,
+            "char_end": 9743
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "not_applicable",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Network Architecture",
+        "quote": "Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (``up-convolution'') that halves the number of feature channels, a concatenation with the correspondingly cropped feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU.",
+        "char_start": 9432,
+        "char_end": 9743
+      }
+    },
+    {
+      "name": "cross entropy loss",
+      "kind": "loss",
+      "role": "Computes the penalty based on the pixel-wise soft-max and a weight map.",
+      "procedure": [
+        {
+          "text": "Computes the penalty based on the pixel-wise soft-max and a weight map."
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "E = \\\\begin{matrix} \\\\]sum_{\\vec{x} \\in \\Omega} w(\\vec{x}) \\log({p}_{\\ell(\\vec{x})}(\\vec{x}))",
+          "description": "The cross entropy then penalizes at each position the deviation of ${p}_{\\ell(\\vec{x})}(\\vec{x})$ from 1 using",
+          "provenance": {
+            "section": "Training",
+            "quote": "The cross entropy then penalizes at each position the deviation of ${p}_{\\ell(\\vec{x})}(\\vec{x})$ from 1 using \\begin{equation} E = \\sum_{\\vec{x} \\in \\Omega} w(\\vec{x}) \\log({p}_{\\ell(\\vec{x})}(\\vec{x})) \\end{equation}",
+            "char_start": 11467,
+            "char_end": 11687
+          },
+          "implements": "cross entropy loss"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Training",
+        "quote": "The energy function is computed by a pixel-wise soft-max over the final feature map combined with the cross entropy loss function.",
+        "char_start": 10840,
+        "char_end": 10970
+      }
+    },
+    {
+      "name": "weight map",
+      "kind": "procedure",
+      "role": "Computes a pixel-wise loss weight to balance class frequencies and force the network to learn separation borders.",
+      "procedure": [
+        {
+          "text": "Computes a pixel-wise loss weight to balance class frequencies and force the network to learn separation borders."
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "w(\\vec{x}) = w_c(\\vec{x}) + w_0 \\cdot \\exp\\left( - \\frac{(d_1(\\vec{x}) + d_2(\\vec{x}))^2}{2\\sigma^2}\\right)",
+          "description": "The weight map is then computed as",
+          "provenance": {
+            "section": "Training",
+            "quote": "w(\\vec{x}) = w_c(\\vec{x}) + w_0 \\cdot \\exp\\left( - \\frac{(d_1(\\vec{x}) + d_2(\\vec{x}))^2}{2\\sigma^2}\\right)",
+            "char_start": 13152,
+            "char_end": 13259
+          },
+          "implements": "weight map"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "weight w0",
+          "symbol": "w_0",
+          "value": "10",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Training",
+            "quote": "In our experiments we set $w_0 = 10$ and $\\sigma \\approx 5 $ pixels.",
+            "char_start": 13557,
+            "char_end": 13625
+          }
+        },
+        {
+          "name": "sigma",
+          "symbol": "\\sigma",
+          "value": "5",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Training",
+            "quote": "In our experiments we set $w_0 = 10$ and $\\sigma \\approx 5 $ pixels.",
+            "char_start": 13557,
+            "char_end": 13625
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "not_applicable",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Training",
+        "quote": "We pre-compute the weight map for each ground truth segmentation to compensate the different frequency of pixels from a certain class in the training data set, and to force the network to learn the small separation borders that we introduce between touching cells",
+        "char_start": 11893,
+        "char_end": 12156
+      }
+    },
+    {
+      "name": "elastic deformations",
+      "kind": "data",
+      "role": "Generates smooth deformations using random displacement vectors on a coarse grid interpolated with bicubic interpolation.",
+      "procedure": [
+        {
+          "text": "We generate smooth deformations using random displacement vectors on a coarse 3 by 3 grid.",
+          "provenance": {
+            "section": "Data Augmentation",
+            "quote": "We generate smooth deformations using random displacement vectors on a coarse 3~by~3 grid.",
+            "char_start": 14854,
+            "char_end": 14944
+          }
+        },
+        {
+          "text": "The displacements are sampled from a Gaussian distribution with 10 pixels standard deviation.",
+          "provenance": {
+            "section": "Data Augmentation",
+            "quote": "The displacements are sampled from a Gaussian distribution with 10 pixels standard deviation.",
+            "char_start": 14945,
+            "char_end": 15039
+          }
+        },
+        {
+          "text": "Per-pixel displacements are then computed using bicubic interpolation.",
+          "provenance": {
+            "section": "Data Augmentation",
+            "quote": "Per-pixel displacements are then computed using bicubic interpolation.",
+            "char_start": 15040,
+            "char_end": 15110
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "grid size",
+          "value": "3 by 3",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Data Augmentation",
+            "quote": "We generate smooth deformations using random displacement vectors on a coarse 3~by~3 grid.",
+            "char_start": 14854,
+            "char_end": 14944
+          }
+        },
+        {
+          "name": "standard deviation",
+          "value": "10",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Data Augmentation",
+            "quote": "The displacements are sampled from a Gaussian distribution with 10 pixels standard deviation.",
+            "char_start": 14945,
+            "char_end": 15039
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Data Augmentation",
+        "quote": "We generate smooth deformations using random displacement vectors on a coarse 3~by~3 grid.",
+        "char_start": 14854,
+        "char_end": 14944
+      }
+    },
+    {
+      "name": "contracting path",
+      "kind": "module",
+      "role": "Extracts context and features through repeated convolutions and max pooling.",
+      "procedure": [
+        {
+          "text": "It consists of the repeated application of two 3x3 convolutions (unpadded convolutions), each followed by a rectified linear unit (ReLU) and a 2x2 max pooling operation with stride 2 for downsampling.",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "It consists of the repeated application of two 3x3 convolutions (unpadded convolutions), each followed by a rectified linear unit (ReLU) and a 2x2 max pooling operation with stride 2 for downsampling.",
+            "char_start": 9163,
+            "char_end": 9363
+          }
+        },
+        {
+          "text": "At each downsampling step we double the number of feature channels.",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "At each downsampling step we double the number of feature channels.",
+            "char_start": 9364,
+            "char_end": 9431
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "kernel size",
+          "value": "3x3",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "It consists of the repeated application of two 3x3 convolutions (unpadded convolutions), each followed by a rectified linear unit (ReLU) and a 2x2 max pooling operation with stride 2 for downsampling.",
+            "char_start": 9163,
+            "char_end": 9363
+          }
+        },
+        {
+          "name": "kernel size",
+          "value": "2x2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "It consists of the repeated application of two 3x3 convolutions (unpadded convolutions), each followed by a rectified linear unit (ReLU) and a 2x2 max pooling operation with stride 2 for downsampling.",
+            "char_start": 9163,
+            "char_end": 9363
+          }
+        },
+        {
+          "name": "stride",
+          "value": "2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "It consists of the repeated application of two 3x3 convolutions (unpadded convolutions), each followed by a rectified linear unit (ReLU) and a 2x2 max pooling operation with stride 2 for downsampling.",
+            "char_start": 9163,
+            "char_end": 9363
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Network Architecture",
+        "quote": "It consists of the repeated application of two 3x3 convolutions (unpadded convolutions), each followed by a rectified linear unit (ReLU) and a 2x2 max pooling operation with stride 2 for downsampling.",
+        "char_start": 9163,
+        "char_end": 9363
+      }
+    },
+    {
+      "name": "expansive path",
+      "kind": "module",
+      "role": "Combines upsampled features with high-resolution features from the contracting path for precise localization.",
+      "procedure": [
+        {
+          "text": "Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (\"up-convolution\") that halves the number of feature channels, a concatenation with the correspondingly cropped feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU.",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (``up-convolution'') that halves the number of feature channels, a concatenation with the correspondingly cropped feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU.",
+            "char_start": 9432,
+            "char_end": 9743
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "kernel size",
+          "value": "2x2",
+          "confidence": "guess"
+        },
+        {
+          "name": "kernel size",
+          "value": "3x3",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Network Architecture",
+        "quote": "Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (``up-convolution'') that halves the number of feature channels, a concatenation with the correspondingly cropped feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU.",
+        "char_start": 9432,
+        "char_end": 9743
+      }
+    },
+    {
+      "name": "soft-max",
+      "kind": "module",
+      "role": "Converts final feature map activations into a pixel-wise approximated maximum-function probability distribution over classes.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "{p}_k(\\vec{x}) = \\exp({a_k(\\vec{x})}) / \\left(\\sum_{k' = 1}^K \\exp(a_{k'}(\\vec{x}))\\right)",
+          "description": "Computes a pixel-wise soft-max over the final feature map.",
+          "provenance": {
+            "section": "Training",
+            "quote": "{p}_k(\\vec{x}) = \\exp({a_k(\\vec{x})}) / \\left(\\sum_{k' = 1}^K \\exp(a_{k'}(\\vec{x}))\\right)",
+            "char_start": 11000,
+            "char_end": 11090
+          },
+          "implements": "soft-max"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Training",
+        "quote": "The energy function is computed by a pixel-wise soft-max over the final feature map combined with the cross entropy loss function.",
+        "char_start": 10840,
+        "char_end": 10970
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "kernel size",
+      "value": "1x1",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Network Architecture",
+        "quote": "At the final layer a 1x1 convolution is used to map each 64-component feature vector to the desired number of classes.",
+        "char_start": 9825,
+        "char_end": 9943
+      }
+    }
+  ],
+  "training": {
+    "objective": "pixel-wise soft-max over the final feature map combined with the cross entropy loss function",
+    "optimizer": "stochastic gradient descent implementation of Caffe",
+    "hyperparameters": [
+      {
+        "name": "optimizer",
+        "value": "stochastic gradient descent",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "The input images and their corresponding segmentation maps are used to train the network with the stochastic gradient descent implementation of Caffe \\cite{Caffe}.",
+          "char_start": 10245,
+          "char_end": 10408
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "To minimize the overhead and make maximum use of the GPU memory, we favor large input tiles over a large batch size and hence reduce the batch to a single image.",
+          "char_start": 10514,
+          "char_end": 10675
+        }
+      },
+      {
+        "name": "momentum",
+        "value": "0.99",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "Accordingly we use a high momentum (0.99) such that a large number of the previously seen training samples determine the update in the current optimization step.",
+          "char_start": 10676,
+          "char_end": 10837
+        }
+      }
+    ],
+    "datasets": [
+      "Drosophila first instar larva ventral nerve cord (VNC) from EM segmentation challenge",
+      "PhC-U373",
+      "DIC-HeLa"
+    ],
+    "hardware": "NVidia Titan GPU (6 GB)",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What is the dropout rate used in the drop-out layers?",
+      "why_it_matters": "Without a rate, the amount of dropped activations is undefined, leading to unpredictable regularization.",
+      "severity": "significant",
+      "searched": [
+        "Data Augmentation",
+        "Introduction"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "What are the learning rate, its warmup and its decay schedule for training the U-Net?",
+      "why_it_matters": "Without learning rate values and schedule, the network will either fail to converge or diverge.",
+      "severity": "significant",
+      "searched": [
+        "Introduction",
+        "Data Augmentation",
+        "Network Architecture",
+        "U-Net: Convolutional Networks for Biomedical Image Segmentation"
+      ],
+      "conventional_default": "0.01",
+      "phase": "run"
+    },
+    {
+      "question": "How many steps or epochs is the U-Net trained for?",
+      "why_it_matters": "Without a stopping criterion in epochs or iterations, the training duration is undefined.",
+      "severity": "significant",
+      "searched": [
+        "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+        "Experiments",
+        "Introduction"
+      ],
+      "conventional_default": "100 epochs",
+      "phase": "run"
+    },
+    {
+      "question": "Does training use weight decay and what is its coefficient?",
+      "why_it_matters": "Omitting weight decay or using the wrong coefficient changes regularization strength, affecting generalization.",
+      "severity": "minor",
+      "searched": [
+        "Training",
+        "Introduction",
+        "U-Net: Convolutional Networks for Biomedical Image Segmentation"
+      ],
+      "conventional_default": "0.0005",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true
+}

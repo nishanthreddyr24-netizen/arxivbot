@@ -184,3 +184,73 @@ def test_the_suite_cannot_write_to_the_real_cache(tmp_path, monkeypatch):
     assert (here / "spec" / "1706.03762v7.json").exists()
     assert not (elsewhere / "spec" / "1706.03762v7.json").exists()
     assert cache_dir() == here
+
+
+def test_a_seeded_store_serves_what_was_shipped_and_never_writes_to_it(tmp_path):
+    from arxivbot.storage import DiskStore, SeededStore
+
+    (tmp_path / "seed" / "spec").mkdir(parents=True)
+    shipped = tmp_path / "seed" / "spec" / "a.json"
+    shipped.write_text("shipped")
+    seeded = SeededStore(DiskStore(tmp_path / "disk"), tmp_path / "seed")
+    assert seeded.get_text("spec", "a.json") == "shipped"
+    seeded.put_text("spec", "a.json", "newer")
+    seeded.put_text("spec", "b.json", "new")
+    assert seeded.get_text("spec", "a.json") == "newer"
+    assert seeded.keys("spec") == ["a.json", "b.json"]
+    assert shipped.read_text() == "shipped"
+    assert seeded.get("spec", "missing") is None and seeded.keys("llm") == []
+
+
+def test_the_cache_moves_to_temp_when_home_cannot_be_written(tmp_path, monkeypatch):
+    import tempfile
+
+    from arxivbot.ingest.fetch import cache_dir
+
+    (tmp_path / "file").write_text("in the way")
+    monkeypatch.setenv("ARXIVBOT_CACHE", str(tmp_path / "file" / "cache"))
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    assert cache_dir() == tmp_path / "tmp" / "arxivbot" and cache_dir().is_dir()
+
+
+def test_readings_outlive_the_instance_and_nothing_else_leaves_it(tmp_path, monkeypatch):
+    """A second instance, with an empty disk, finds what the first one read."""
+    import sys
+    import types
+
+    from arxivbot.storage import BlobStore, DiskStore
+
+    kept: dict[str, bytes] = {}
+
+    class BlobError(Exception): ...
+
+    class BlobNotFoundError(BlobError): ...
+
+    def get_blob(path, *, access):
+        if path not in kept:
+            raise BlobNotFoundError(path)
+        return types.SimpleNamespace(body=kept[path])
+
+    sync = types.ModuleType("vercel.blob.sync")
+    sync.BlobError, sync.BlobNotFoundError, sync.get_blob = BlobError, BlobNotFoundError, get_blob
+    sync.put_blob = lambda path, body, **k: kept.__setitem__(path, body)
+    sync.query_blobs = lambda prefix: [types.SimpleNamespace(pathname=p) for p in kept if p.startswith(prefix)]
+    package, blob = types.ModuleType("vercel"), types.ModuleType("vercel.blob")
+    package.blob, blob.sync = blob, sync
+    for name, module in (("vercel", package), ("vercel.blob", blob), ("vercel.blob.sync", sync)):
+        monkeypatch.setitem(sys.modules, name, module)
+
+    first = BlobStore(DiskStore(tmp_path / "one"))
+    first.put_text("spec", "a.json", "read")
+    first.put_text("llm", "reply.json", "private to this machine")
+    second = BlobStore(DiskStore(tmp_path / "two"))
+    assert second.get_text("spec", "a.json") == "read"
+    assert second.keys("spec") == ["a.json"]
+    assert second.get("llm", "reply.json") is None and second.get("spec", "b.json") is None
+
+    def down(*a, **k):
+        raise BlobError("down")
+
+    sync.put_blob = sync.get_blob = down
+    first.put_text("spec", "c.json", "still works")
+    assert first.get_text("spec", "c.json") == "still works" and second.get("spec", "c.json") is None

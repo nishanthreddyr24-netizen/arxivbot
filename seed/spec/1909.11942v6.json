@@ -1,0 +1,1543 @@
+{
+  "arxiv_id": "1909.11942v6",
+  "title": "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:48.599908Z"
+  },
+  "summary": "Increasing model size when pretraining natural language representations often results in improved performance on downstream tasks. However, at some point further model increases become harder due to GPU/TPU memory limitations and longer training times. To address these problems, we present two parameter-reduction techniques to lower memory consumption and increase the training speed of BERT. Comprehensive empirical evidence shows that our proposed methods lead to models that scale much better compared to the original BERT. We also use a self-supervised loss that focuses on modeling inter-sentence coherence, and show it consistently helps downstream tasks with multi-sentence inputs. As a result, our best model establishes new state-of-the-art results on the GLUE, RACE, and \\squad benchmarks while having fewer parameters compared to BERT-large. The code and the pretrained models are available at https://github.com/google-research/ALBERT.",
+  "components": [
+    {
+      "name": "Sentence-order prediction loss",
+      "kind": "loss",
+      "role": "Uses two consecutive segments with their order swapped as negative examples to force the model to learn finer-grained distinctions about discourse-level coherence properties.",
+      "procedure": [
+        {
+          "text": "The SOP loss uses as positive examples the same technique as BERT (two consecutive segments from the same document), and as negative examples the same two consecutive segments but with their order swapped.",
+          "provenance": {
+            "section": "Inter-sentence coherence loss.",
+            "quote": "The SOP loss uses as positive examples the same technique as BERT (two consecutive segments from the same document), and as negative examples the same two consecutive segments but with their order swapped.",
+            "char_start": 36614,
+            "char_end": 36819
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Inter-sentence coherence loss.",
+        "quote": "The SOP loss uses as positive examples the same technique as BERT (two consecutive segments from the same document), and as negative examples the same two consecutive segments but with their order swapped.",
+        "char_start": 36614,
+        "char_end": 36819
+      }
+    },
+    {
+      "name": "Cross-layer parameter sharing",
+      "kind": "module",
+      "role": "Shares parameters across all transformer encoder layers to improve parameter efficiency.",
+      "procedure": [
+        {
+          "text": "The default decision for ALBERT is to share all parameters across layers.",
+          "provenance": {
+            "section": "Cross-layer parameter sharing.",
+            "quote": "The default decision for ALBERT is to share all parameters across layers.",
+            "char_start": 32873,
+            "char_end": 32946
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Cross-layer parameter sharing.",
+        "quote": "The default decision for ALBERT is to share all parameters across layers.",
+        "char_start": 32873,
+        "char_end": 32946
+      }
+    },
+    {
+      "name": "Factorized embedding parameterization",
+      "kind": "data",
+      "role": "Decomposes the large vocabulary embedding matrix into two smaller matrices to separate the vocabulary embedding size from the hidden layer size.",
+      "procedure": [
+        {
+          "text": "Instead of projecting the one-hot vectors directly into the hidden space of size $H$, we first project them into a lower dimensional embedding space of size $E$, and then project it to the hidden space.",
+          "provenance": {
+            "section": "Factorized embedding parameterization.",
+            "quote": "Instead of projecting the one-hot vectors directly into the hidden space of size $H$, we first project them into a lower dimensional embedding space of size $E$, and then project it to the hidden space.",
+            "char_start": 31905,
+            "char_end": 32107
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Introduction",
+        "quote": "By decomposing the large vocabulary embedding matrix into two small matrices, we separate the size of the hidden layers from the size of vocabulary embedding.",
+        "char_start": 15849,
+        "char_end": 16007
+      }
+    },
+    {
+      "name": "LAMB optimizer",
+      "kind": "procedure",
+      "role": "Optimizes network parameters with a specified learning rate during pretraining.",
+      "procedure": [
+        {
+          "text": "All the models are pretrained with a batch size of 4096 using LAMB optimizer, and the learning rate is set to be 0.00176.",
+          "provenance": {
+            "section": "Pretraining",
+            "quote": "All the models are pretrained with a batch size of 4096 using \\textsc{Lamb} optimizer~\\citep{you2019reducing}, and the learning rate is set to be 0.00176 ~\\citep{you2019reducing}.",
+            "char_start": 23655,
+            "char_end": 23834
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Pretraining",
+        "quote": "All the models are pretrained with a batch size of 4096 using \\textsc{Lamb} optimizer~\\citep{you2019reducing}, and the learning rate is set to be 0.00176 ~\\citep{you2019reducing}.",
+        "char_start": 23655,
+        "char_end": 23834
+      }
+    },
+    {
+      "name": "SentencePiece tokenization",
+      "kind": "data",
+      "role": "Tokenizes input text with a vocabulary size of 30,000.",
+      "procedure": [
+        {
+          "text": "Tokenizes input text with a vocabulary size of 30,000 using SentencePiece.",
+          "provenance": {
+            "section": "Pretraining",
+            "quote": "We use a vocabulary size of 30,000, tokenized by SentencePiece~\\citep{kudo-richardson-2018-sentencepiece}.",
+            "char_start": 23082,
+            "char_end": 23188
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Pretraining",
+        "quote": "We use a vocabulary size of 30,000, tokenized by SentencePiece~\\citep{kudo-richardson-2018-sentencepiece}.",
+        "char_start": 23082,
+        "char_end": 23188
+      }
+    },
+    {
+      "name": "n-gram masking",
+      "kind": "data",
+      "role": "Generates masked inputs with randomly selected n-gram lengths where the probability of length n follows a specific distribution up to a maximum length N of 3.",
+      "procedure": [
+        {
+          "text": "When generating masked inputs, use n-gram masking, similar to Joshi et al. (2019) where the length of each n-gram mask is selected randomly.",
+          "provenance": {
+            "section": "Pretraining",
+            "quote": "When generating masked inputs, we use n-gram masking, similar to~\\cite{joshi2019spanbert} where the length of each n-gram mask is selected randomly.",
+            "char_start": 23299,
+            "char_end": 23447
+          }
+        },
+        {
+          "text": "Set the maximum length of n-gram (i.e. N) to be 3.",
+          "provenance": {
+            "section": "Pretraining",
+            "quote": "We set the maximum length of n-gram (i.e. $N$) to be 3 as empirically it gives the best performance.",
+            "char_start": 23553,
+            "char_end": 23653
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "p(n) = \\frac{1/n}{\\sum_1^N{1/k}}",
+          "description": "Probability of length n for n-gram masking",
+          "provenance": {
+            "section": "Pretraining",
+            "quote": "p(n) &= \\frac{1/n}{\\sum_1^N{1/k",
+            "char_start": 23506,
+            "char_end": 23537
+          },
+          "implements": "n-gram masking"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "feed-forward/filter size",
+      "symbol": "4H",
+      "value": "4H",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model architectures",
+        "quote": "We also set the feed-forward/filter size to be $4H$.",
+        "char_start": 25506,
+        "char_end": 25558
+      }
+    },
+    {
+      "name": "number of attention heads",
+      "symbol": "A",
+      "value": "H/64",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model architecture choices",
+        "quote": "we set the feed-forward/filter size to be $4H$ and the number of attention heads to be $H/64$.",
+        "char_start": 30174,
+        "char_end": 30268
+      }
+    },
+    {
+      "name": "activation",
+      "value": "GELU",
+      "confidence": "guess"
+    }
+  ],
+  "training": {
+    "optimizer": "LAMB",
+    "hyperparameters": [
+      {
+        "name": "maximum input length",
+        "value": "512",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pretraining",
+          "quote": "Unlike \\bert, we always limit the maximum input length to be 512 and randomly generate input sequences shorter than 512 with a probability of 10\\%.",
+          "char_start": 22934,
+          "char_end": 23081
+        }
+      },
+      {
+        "name": "probability",
+        "value": "10%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pretraining",
+          "quote": "Unlike \\bert, we always limit the maximum input length to be 512 and randomly generate input sequences shorter than 512 with a probability of 10\\%.",
+          "char_start": 22934,
+          "char_end": 23081
+        }
+      },
+      {
+        "name": "maximum length of n-gram",
+        "symbol": "N",
+        "value": "3",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pretraining",
+          "quote": "We set the maximum length of n-gram (i.e. $N$) to be 3 as empirically it gives the best performance.",
+          "char_start": 23553,
+          "char_end": 23653
+        }
+      },
+      {
+        "name": "training step count",
+        "value": "125,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pretraining",
+          "quote": "All of our models are trained 125,000 steps unless specified.",
+          "char_start": 23835,
+          "char_end": 23896
+        }
+      },
+      {
+        "name": "vocabulary size",
+        "value": "30,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Setup",
+          "quote": "Like \\bert, we use a vocabulary size of 30,000, tokenized using SentencePiece~\\citep{kudo-richardson-2018-sentencepiece} as in \\xlnet~\\citep{yang2019xlnet}.",
+          "char_start": 39916,
+          "char_end": 40072
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4096",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Setup",
+          "quote": "All the model updates use a batch size of 4096 and a \\textsc{Lamb} optimizer with learning rate 0.00176~\\citep{you2019reducing}.",
+          "char_start": 40492,
+          "char_end": 40620
+        }
+      },
+      {
+        "name": "optimiser",
+        "value": "LAMB",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Setup",
+          "quote": "All the model updates use a batch size of 4096 and a \\textsc{Lamb} optimizer with learning rate 0.00176~\\citep{you2019reducing}.",
+          "char_start": 40492,
+          "char_end": 40620
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.00176",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Setup",
+          "quote": "All the model updates use a batch size of 4096 and a \\textsc{Lamb} optimizer with learning rate 0.00176~\\citep{you2019reducing}.",
+          "char_start": 40492,
+          "char_end": 40620
+        }
+      },
+      {
+        "name": "step count",
+        "value": "125,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Setup",
+          "quote": "We train all models for 125,000 steps unless otherwise specified.",
+          "char_start": 40621,
+          "char_end": 40686
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "1.00E-05",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "CoLA & 1.00E-05 & 16 & 0 & 0.1 & 5336 & 320 & 512 \\\\",
+          "char_start": 69524,
+          "char_end": 69576
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "CoLA & 1.00E-05 & 16 & 0 & 0.1 & 5336 & 320 & 512 \\\\",
+          "char_start": 69524,
+          "char_end": 69576
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "CoLA & 1.00E-05 & 16 & 0 & 0.1 & 5336 & 320 & 512 \\\\",
+          "char_start": 69524,
+          "char_end": 69576
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "CoLA & 1.00E-05 & 16 & 0 & 0.1 & 5336 & 320 & 512 \\\\",
+          "char_start": 69524,
+          "char_end": 69576
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "5336",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "CoLA & 1.00E-05 & 16 & 0 & 0.1 & 5336 & 320 & 512 \\\\",
+          "char_start": 69524,
+          "char_end": 69576
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "320",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "CoLA & 1.00E-05 & 16 & 0 & 0.1 & 5336 & 320 & 512 \\\\",
+          "char_start": 69524,
+          "char_end": 69576
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "CoLA & 1.00E-05 & 16 & 0 & 0.1 & 5336 & 320 & 512 \\\\",
+          "char_start": 69524,
+          "char_end": 69576
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2.00E-05",
+        "applies_to": "STS",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "STS & 2.00E-05 & 16 & 0 & 0.1 & 3598 & 214 & 512 \\\\",
+          "char_start": 69577,
+          "char_end": 69628
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "STS",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "STS & 2.00E-05 & 16 & 0 & 0.1 & 3598 & 214 & 512 \\\\",
+          "char_start": 69577,
+          "char_end": 69628
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0",
+        "applies_to": "STS",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "STS & 2.00E-05 & 16 & 0 & 0.1 & 3598 & 214 & 512 \\\\",
+          "char_start": 69577,
+          "char_end": 69628
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "STS",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "STS & 2.00E-05 & 16 & 0 & 0.1 & 3598 & 214 & 512 \\\\",
+          "char_start": 69577,
+          "char_end": 69628
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "3598",
+        "applies_to": "STS",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "STS & 2.00E-05 & 16 & 0 & 0.1 & 3598 & 214 & 512 \\\\",
+          "char_start": 69577,
+          "char_end": 69628
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "214",
+        "applies_to": "STS",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "STS & 2.00E-05 & 16 & 0 & 0.1 & 3598 & 214 & 512 \\\\",
+          "char_start": 69577,
+          "char_end": 69628
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "STS",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "STS & 2.00E-05 & 16 & 0 & 0.1 & 3598 & 214 & 512 \\\\",
+          "char_start": 69577,
+          "char_end": 69628
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "1.00E-05",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SST-2 & 1.00E-05 & 32 & 0 & 0.1 & 20935 & 1256 & 512 \\\\",
+          "char_start": 69629,
+          "char_end": 69684
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SST-2 & 1.00E-05 & 32 & 0 & 0.1 & 20935 & 1256 & 512 \\\\",
+          "char_start": 69629,
+          "char_end": 69684
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SST-2 & 1.00E-05 & 32 & 0 & 0.1 & 20935 & 1256 & 512 \\\\",
+          "char_start": 69629,
+          "char_end": 69684
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SST-2 & 1.00E-05 & 32 & 0 & 0.1 & 20935 & 1256 & 512 \\\\",
+          "char_start": 69629,
+          "char_end": 69684
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "20935",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SST-2 & 1.00E-05 & 32 & 0 & 0.1 & 20935 & 1256 & 512 \\\\",
+          "char_start": 69629,
+          "char_end": 69684
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "1256",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SST-2 & 1.00E-05 & 32 & 0 & 0.1 & 20935 & 1256 & 512 \\\\",
+          "char_start": 69629,
+          "char_end": 69684
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SST-2 & 1.00E-05 & 32 & 0 & 0.1 & 20935 & 1256 & 512 \\\\",
+          "char_start": 69629,
+          "char_end": 69684
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3.00E-05",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MNLI & 3.00E-05 & 128 & 0 & 0.1 & 10000 & 1000 & 512 \\\\",
+          "char_start": 69685,
+          "char_end": 69740
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "128",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MNLI & 3.00E-05 & 128 & 0 & 0.1 & 10000 & 1000 & 512 \\\\",
+          "char_start": 69685,
+          "char_end": 69740
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MNLI & 3.00E-05 & 128 & 0 & 0.1 & 10000 & 1000 & 512 \\\\",
+          "char_start": 69685,
+          "char_end": 69740
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MNLI & 3.00E-05 & 128 & 0 & 0.1 & 10000 & 1000 & 512 \\\\",
+          "char_start": 69685,
+          "char_end": 69740
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "10000",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MNLI & 3.00E-05 & 128 & 0 & 0.1 & 10000 & 1000 & 512 \\\\",
+          "char_start": 69685,
+          "char_end": 69740
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "1000",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MNLI & 3.00E-05 & 128 & 0 & 0.1 & 10000 & 1000 & 512 \\\\",
+          "char_start": 69685,
+          "char_end": 69740
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MNLI & 3.00E-05 & 128 & 0 & 0.1 & 10000 & 1000 & 512 \\\\",
+          "char_start": 69685,
+          "char_end": 69740
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "1.00E-05",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QNLI & 1.00E-05 & 32 & 0 & 0.1 & 33112 & 1986 & 512 \\\\",
+          "char_start": 69741,
+          "char_end": 69795
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QNLI & 1.00E-05 & 32 & 0 & 0.1 & 33112 & 1986 & 512 \\\\",
+          "char_start": 69741,
+          "char_end": 69795
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QNLI & 1.00E-05 & 32 & 0 & 0.1 & 33112 & 1986 & 512 \\\\",
+          "char_start": 69741,
+          "char_end": 69795
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QNLI & 1.00E-05 & 32 & 0 & 0.1 & 33112 & 1986 & 512 \\\\",
+          "char_start": 69741,
+          "char_end": 69795
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "33112",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QNLI & 1.00E-05 & 32 & 0 & 0.1 & 33112 & 1986 & 512 \\\\",
+          "char_start": 69741,
+          "char_end": 69795
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "1986",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QNLI & 1.00E-05 & 32 & 0 & 0.1 & 33112 & 1986 & 512 \\\\",
+          "char_start": 69741,
+          "char_end": 69795
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QNLI & 1.00E-05 & 32 & 0 & 0.1 & 33112 & 1986 & 512 \\\\",
+          "char_start": 69741,
+          "char_end": 69795
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5.00E-05",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QQP & 5.00E-05 & 128 & 0.1 & 0.1 & 14000 & 1000 & 512 \\\\",
+          "char_start": 69796,
+          "char_end": 69852
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "128",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QQP & 5.00E-05 & 128 & 0.1 & 0.1 & 14000 & 1000 & 512 \\\\",
+          "char_start": 69796,
+          "char_end": 69852
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0.1",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QQP & 5.00E-05 & 128 & 0.1 & 0.1 & 14000 & 1000 & 512 \\\\",
+          "char_start": 69796,
+          "char_end": 69852
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QQP & 5.00E-05 & 128 & 0.1 & 0.1 & 14000 & 1000 & 512 \\\\",
+          "char_start": 69796,
+          "char_end": 69852
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "14000",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QQP & 5.00E-05 & 128 & 0.1 & 0.1 & 14000 & 1000 & 512 \\\\",
+          "char_start": 69796,
+          "char_end": 69852
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "1000",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QQP & 5.00E-05 & 128 & 0.1 & 0.1 & 14000 & 1000 & 512 \\\\",
+          "char_start": 69796,
+          "char_end": 69852
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "QQP & 5.00E-05 & 128 & 0.1 & 0.1 & 14000 & 1000 & 512 \\\\",
+          "char_start": 69796,
+          "char_end": 69852
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3.00E-05",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RTE & 3.00E-05 & 32 & 0.1 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69853,
+          "char_end": 69905
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RTE & 3.00E-05 & 32 & 0.1 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69853,
+          "char_end": 69905
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0.1",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RTE & 3.00E-05 & 32 & 0.1 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69853,
+          "char_end": 69905
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RTE & 3.00E-05 & 32 & 0.1 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69853,
+          "char_end": 69905
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "800",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RTE & 3.00E-05 & 32 & 0.1 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69853,
+          "char_end": 69905
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "200",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RTE & 3.00E-05 & 32 & 0.1 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69853,
+          "char_end": 69905
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RTE & 3.00E-05 & 32 & 0.1 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69853,
+          "char_end": 69905
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2.00E-05",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MRPC & 2.00E-05 & 32 & 0 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69906,
+          "char_end": 69957
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MRPC & 2.00E-05 & 32 & 0 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69906,
+          "char_end": 69957
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MRPC & 2.00E-05 & 32 & 0 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69906,
+          "char_end": 69957
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MRPC & 2.00E-05 & 32 & 0 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69906,
+          "char_end": 69957
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "800",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MRPC & 2.00E-05 & 32 & 0 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69906,
+          "char_end": 69957
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "200",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MRPC & 2.00E-05 & 32 & 0 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69906,
+          "char_end": 69957
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "MRPC & 2.00E-05 & 32 & 0 & 0.1 & 800 & 200 & 512 \\\\",
+          "char_start": 69906,
+          "char_end": 69957
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2.00E-05",
+        "applies_to": "WNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "WNLI & 2.00E-05 & 16 & 0.1 & 0.1 & 2000 & 250 & 512 \\\\",
+          "char_start": 69958,
+          "char_end": 70012
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "WNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "WNLI & 2.00E-05 & 16 & 0.1 & 0.1 & 2000 & 250 & 512 \\\\",
+          "char_start": 69958,
+          "char_end": 70012
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0.1",
+        "applies_to": "WNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "WNLI & 2.00E-05 & 16 & 0.1 & 0.1 & 2000 & 250 & 512 \\\\",
+          "char_start": 69958,
+          "char_end": 70012
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "WNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "WNLI & 2.00E-05 & 16 & 0.1 & 0.1 & 2000 & 250 & 512 \\\\",
+          "char_start": 69958,
+          "char_end": 70012
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "2000",
+        "applies_to": "WNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "WNLI & 2.00E-05 & 16 & 0.1 & 0.1 & 2000 & 250 & 512 \\\\",
+          "char_start": 69958,
+          "char_end": 70012
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "250",
+        "applies_to": "WNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "WNLI & 2.00E-05 & 16 & 0.1 & 0.1 & 2000 & 250 & 512 \\\\",
+          "char_start": 69958,
+          "char_end": 70012
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "WNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "WNLI & 2.00E-05 & 16 & 0.1 & 0.1 & 2000 & 250 & 512 \\\\",
+          "char_start": 69958,
+          "char_end": 70012
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5.00E-05",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v1.1 & 5.00E-05 & 48 & 0 & 0.1 & 3649 & 365 & 384 \\\\",
+          "char_start": 70013,
+          "char_end": 70071
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "48",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v1.1 & 5.00E-05 & 48 & 0 & 0.1 & 3649 & 365 & 384 \\\\",
+          "char_start": 70013,
+          "char_end": 70071
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v1.1 & 5.00E-05 & 48 & 0 & 0.1 & 3649 & 365 & 384 \\\\",
+          "char_start": 70013,
+          "char_end": 70071
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v1.1 & 5.00E-05 & 48 & 0 & 0.1 & 3649 & 365 & 384 \\\\",
+          "char_start": 70013,
+          "char_end": 70071
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "3649",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v1.1 & 5.00E-05 & 48 & 0 & 0.1 & 3649 & 365 & 384 \\\\",
+          "char_start": 70013,
+          "char_end": 70071
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "365",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v1.1 & 5.00E-05 & 48 & 0 & 0.1 & 3649 & 365 & 384 \\\\",
+          "char_start": 70013,
+          "char_end": 70071
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "384",
+        "applies_to": "SQuAD v1.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v1.1 & 5.00E-05 & 48 & 0 & 0.1 & 3649 & 365 & 384 \\\\",
+          "char_start": 70013,
+          "char_end": 70071
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3.00E-05",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v2.0 & 3.00E-05 & 48 & 0 & 0.1 & 8144 & 814 & 512 \\\\",
+          "char_start": 70072,
+          "char_end": 70130
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "48",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v2.0 & 3.00E-05 & 48 & 0 & 0.1 & 8144 & 814 & 512 \\\\",
+          "char_start": 70072,
+          "char_end": 70130
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v2.0 & 3.00E-05 & 48 & 0 & 0.1 & 8144 & 814 & 512 \\\\",
+          "char_start": 70072,
+          "char_end": 70130
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v2.0 & 3.00E-05 & 48 & 0 & 0.1 & 8144 & 814 & 512 \\\\",
+          "char_start": 70072,
+          "char_end": 70130
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "8144",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v2.0 & 3.00E-05 & 48 & 0 & 0.1 & 8144 & 814 & 512 \\\\",
+          "char_start": 70072,
+          "char_end": 70130
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "814",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v2.0 & 3.00E-05 & 48 & 0 & 0.1 & 8144 & 814 & 512 \\\\",
+          "char_start": 70072,
+          "char_end": 70130
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "SQuAD v2.0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "SQuAD v2.0 & 3.00E-05 & 48 & 0 & 0.1 & 8144 & 814 & 512 \\\\",
+          "char_start": 70072,
+          "char_end": 70130
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2.00E-05",
+        "applies_to": "RACE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RACE & 2.00E-05 & 32 & 0.1 & 0.1 & 12000 & 1000 & 512 \\\\",
+          "char_start": 70131,
+          "char_end": 70187
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "RACE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RACE & 2.00E-05 & 32 & 0.1 & 0.1 & 12000 & 1000 & 512 \\\\",
+          "char_start": 70131,
+          "char_end": 70187
+        }
+      },
+      {
+        "name": "ALBERT dropout rate",
+        "value": "0.1",
+        "applies_to": "RACE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RACE & 2.00E-05 & 32 & 0.1 & 0.1 & 12000 & 1000 & 512 \\\\",
+          "char_start": 70131,
+          "char_end": 70187
+        }
+      },
+      {
+        "name": "classifier dropout rate",
+        "value": "0.1",
+        "applies_to": "RACE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RACE & 2.00E-05 & 32 & 0.1 & 0.1 & 12000 & 1000 & 512 \\\\",
+          "char_start": 70131,
+          "char_end": 70187
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "12000",
+        "applies_to": "RACE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RACE & 2.00E-05 & 32 & 0.1 & 0.1 & 12000 & 1000 & 512 \\\\",
+          "char_start": 70131,
+          "char_end": 70187
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "1000",
+        "applies_to": "RACE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RACE & 2.00E-05 & 32 & 0.1 & 0.1 & 12000 & 1000 & 512 \\\\",
+          "char_start": 70131,
+          "char_end": 70187
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "RACE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "RACE & 2.00E-05 & 32 & 0.1 & 0.1 & 12000 & 1000 & 512 \\\\",
+          "char_start": 70131,
+          "char_end": 70187
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "LAMB",
+        "confidence": "guess"
+      }
+    ],
+    "datasets": [
+      "BookCorpus",
+      "English Wikipedia"
+    ],
+    "hardware": "Cloud TPU V3",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "Do the linear projections in the transformer encoder carry a bias?",
+      "why_it_matters": "Omitting or including bias terms incorrectly changes the architecture from the intended one and prevents exact reproduction of the model parameters.",
+      "severity": "significant",
+      "searched": [
+        "Model architecture choices",
+        "Cross-layer parameter sharing",
+        "Model architectures",
+        "Scaling Up Representation Learning for Natural Language",
+        "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+      ],
+      "conventional_default": "True",
+      "phase": "build"
+    },
+    {
+      "question": "What normalisation is used in the transformer encoder, where does it sit, and what is its epsilon?",
+      "why_it_matters": "Using the wrong normalisation type, placement, or epsilon value changes the internal representation scales and can destabilize training or hurt performance.",
+      "severity": "significant",
+      "searched": [
+        "Cross-layer parameter sharing",
+        "Model architectures",
+        "Model architecture choices",
+        "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+      ],
+      "conventional_default": "LayerNorm(eps=1e-12)",
+      "phase": "build"
+    },
+    {
+      "question": "How are the model weights initialized?",
+      "why_it_matters": "Improper weight initialization can lead to vanishing or exploding gradients during the early stages of pretraining.",
+      "severity": "significant",
+      "searched": [],
+      "conventional_default": "truncated_normal_initializer(stddev=0.02)",
+      "phase": "build"
+    },
+    {
+      "question": "Where is dropout applied in the ALBERT model?",
+      "why_it_matters": "Omitting dropout locations or rates alters the regularisation strength, leading to overfitting or underfitting.",
+      "severity": "significant",
+      "searched": [
+        "Acknowledgement",
+        "Additional training data and dropout effects",
+        "Current State-of-the-art on NLU Tasks",
+        "What if we train for the same amount of time?",
+        "Hyperparameters"
+      ],
+      "conventional_default": "dropout_rate = 0.1",
+      "phase": "build"
+    },
+    {
+      "question": "What value is used for padding input sequences?",
+      "why_it_matters": "Using an incorrect padding token or value would corrupt the attention mechanism and sequence length handling.",
+      "severity": "significant",
+      "searched": [
+        "Pretraining",
+        "Experimental Setup",
+        "Cross-layer parameter sharing.",
+        "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations",
+        "Cross-layer parameter sharing"
+      ],
+      "conventional_default": "0",
+      "phase": "build"
+    },
+    {
+      "question": "Do the optimiser's coefficients and weight decay have specific values, and if so, what are they?",
+      "why_it_matters": "Incorrect coefficients or weight decay will lead to divergence or suboptimal convergence during pretraining.",
+      "severity": "significant",
+      "searched": [
+        "Cross-layer parameter sharing.",
+        "Pretraining",
+        "Experimental Setup",
+        "Scaling Up Representation Learning for Natural Language",
+        "Effect of network depth and width"
+      ],
+      "conventional_default": "beta_1=0.9, beta_2=0.999, eps=1e-6, weight_decay=0.01",
+      "applies_to": "LAMB optimizer",
+      "phase": "run"
+    },
+    {
+      "question": "What learning rate schedule is used during pretraining?",
+      "why_it_matters": "Without the correct schedule (e.g. linear warmup and decay), the model may fail to converge properly.",
+      "severity": "significant",
+      "searched": [
+        "Pretraining",
+        "Experimental Setup",
+        "Hyperparameters",
+        "Sentence Ordering Objectives"
+      ],
+      "conventional_default": "linear warmup and linear decay",
+      "applies_to": "LAMB optimizer",
+      "phase": "run"
+    },
+    {
+      "question": "How many warmup steps are used during pretraining?",
+      "why_it_matters": "An incorrect number of warmup steps can destabilize early training.",
+      "severity": "significant",
+      "searched": [
+        "Pretraining",
+        "Experimental Setup",
+        "Hyperparameters",
+        "Sentence Ordering Objectives"
+      ],
+      "conventional_default": "10000",
+      "applies_to": "LAMB optimizer",
+      "phase": "run"
+    },
+    {
+      "question": "Is gradient clipping used during pretraining, and if so, what is the maximum gradient norm?",
+      "why_it_matters": "Without gradient clipping, exploding gradients can cause pretraining to fail catastrophically.",
+      "severity": "significant",
+      "searched": [
+        "Pretraining",
+        "Experimental Setup",
+        "Scaling Up Representation Learning for Natural Language",
+        "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+      ],
+      "conventional_default": "max_grad_norm=1.0",
+      "applies_to": "LAMB optimizer",
+      "phase": "run"
+    },
+    {
+      "question": "What is the relative weight of the loss terms and how is the loss reduced?",
+      "why_it_matters": "Improper weighting of the MLM and SOP losses will cause the model to focus on the wrong objective.",
+      "severity": "significant",
+      "searched": [
+        "Inter-sentence coherence loss.",
+        "Cross-layer parameter sharing.",
+        "Introduction",
+        "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+      ],
+      "conventional_default": "loss = loss_mlm + loss_sop",
+      "phase": "run"
+    },
+    {
+      "question": "What numerical precision is used during pretraining?",
+      "why_it_matters": "Training in FP32 vs mixed-precision (FP16) affects numerical stability and final convergence quality.",
+      "severity": "minor",
+      "searched": [
+        "Sentence Ordering Objectives",
+        "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations",
+        "Cross-layer parameter sharing",
+        "Experimental Setup"
+      ],
+      "conventional_default": "fp32",
+      "phase": "build"
+    },
+    {
+      "question": "How is gradient accumulation configured during pretraining?",
+      "why_it_matters": "Failing to accumulate gradients correctly when batch size exceeds hardware capacity will result in out-of-memory errors.",
+      "severity": "minor",
+      "searched": [
+        "Scaling Up Representation Learning for Natural Language",
+        "Sentence Ordering Objectives",
+        "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+      ],
+      "conventional_default": "gradient_accumulation_steps=1",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/google-research/ALBERT"
+}

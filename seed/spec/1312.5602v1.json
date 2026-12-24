@@ -1,0 +1,780 @@
+{
+  "arxiv_id": "1312.5602v1",
+  "title": "Playing Atari with Deep Reinforcement Learning",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:05:26.162988Z"
+  },
+  "summary": "We present the first deep learning model to successfully learn control policies directly from high-dimensional sensory input using reinforcement learning. The model is a convolutional neural network, trained with a variant of Q-learning, whose input is raw pixels and whose output is a value function estimating future rewards. We apply our method to seven Atari 2600 games from the Arcade Learning Environment, with no adjustment of the architecture or learning algorithm. We find that it outperforms all previous approaches on six of the games and surpasses a human expert on three of them.",
+  "components": [
+    {
+      "name": "Deep Q-Networks (DQN)",
+      "kind": "module",
+      "role": "A convolutional neural network that maps state representations to predicted Q-values for all possible actions.",
+      "procedure": [],
+      "inputs": [
+        {
+          "name": "input",
+          "shape": [
+            "84",
+            "84",
+            "4"
+          ],
+          "description": "an image produced by \\phi"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "shape": [],
+          "description": "predicted Q-values of the individual action for the input state"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "First hidden layer",
+        "Second hidden layer",
+        "Final hidden layer",
+        "Output layer"
+      ],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "First hidden layer",
+      "kind": "module",
+      "role": "Convolves 16 8x8 filters with stride 4 and applies a rectifier nonlinearity.",
+      "procedure": [
+        {
+          "text": "Convolves 16 8x8 filters with stride 4 and applies a rectifier nonlinearity"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of filters",
+          "value": "16",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The first hidden layer convolves $16$ $8 \\times 8$ filters with stride $4$ with the input image and applies a rectifier nonlinearity~\\cite{jarrett-best,nair-relu}.",
+            "char_start": 24403,
+            "char_end": 24566
+          }
+        },
+        {
+          "name": "filter size",
+          "value": "8 \\times 8",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The first hidden layer convolves $16$ $8 \\times 8$ filters with stride $4$ with the input image and applies a rectifier nonlinearity~\\cite{jarrett-best,nair-relu}.",
+            "char_start": 24403,
+            "char_end": 24566
+          }
+        },
+        {
+          "name": "stride",
+          "value": "4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The first hidden layer convolves $16$ $8 \\times 8$ filters with stride $4$ with the input image and applies a rectifier nonlinearity~\\cite{jarrett-best,nair-relu}.",
+            "char_start": 24403,
+            "char_end": 24566
+          }
+        },
+        {
+          "name": "activation",
+          "value": "rectifier nonlinearity",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The first hidden layer convolves $16$ $8 \\times 8$ filters with stride $4$ with the input image and applies a rectifier nonlinearity~\\cite{jarrett-best,nair-relu}.",
+            "char_start": 24403,
+            "char_end": 24566
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Preprocessing and Model Architecture",
+        "quote": "The first hidden layer convolves $16$ $8 \\times 8$ filters with stride $4$ with the input image and applies a rectifier nonlinearity~\\cite{jarrett-best,nair-relu}.",
+        "char_start": 24403,
+        "char_end": 24566
+      }
+    },
+    {
+      "name": "Second hidden layer",
+      "kind": "module",
+      "role": "Convolves 32 4x4 filters with stride 2 and applies a rectifier nonlinearity.",
+      "procedure": [
+        {
+          "text": "Convolves 32 4x4 filters with stride 2 and applies a rectifier nonlinearity",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The second hidden layer convolves $32$ $4\\times 4$ filters with stride $2$, again followed by a rectifier nonlinearity.",
+            "char_start": 24568,
+            "char_end": 24687
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of filters",
+          "value": "32",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The second hidden layer convolves $32$ $4\\times 4$ filters with stride $2$, again followed by a rectifier nonlinearity.",
+            "char_start": 24568,
+            "char_end": 24687
+          }
+        },
+        {
+          "name": "filter size",
+          "value": "4\\times 4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The second hidden layer convolves $32$ $4\\times 4$ filters with stride $2$, again followed by a rectifier nonlinearity.",
+            "char_start": 24568,
+            "char_end": 24687
+          }
+        },
+        {
+          "name": "stride",
+          "value": "2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The second hidden layer convolves $32$ $4\\times 4$ filters with stride $2$, again followed by a rectifier nonlinearity.",
+            "char_start": 24568,
+            "char_end": 24687
+          }
+        },
+        {
+          "name": "activation",
+          "value": "rectifier nonlinearity",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The second hidden layer convolves $32$ $4\\times 4$ filters with stride $2$, again followed by a rectifier nonlinearity.",
+            "char_start": 24568,
+            "char_end": 24687
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Preprocessing and Model Architecture",
+        "quote": "The second hidden layer convolves $32$ $4\\times 4$ filters with stride $2$, again followed by a rectifier nonlinearity.",
+        "char_start": 24568,
+        "char_end": 24687
+      }
+    },
+    {
+      "name": "Final hidden layer",
+      "kind": "module",
+      "role": "A fully-connected layer consisting of 256 rectifier units.",
+      "procedure": [
+        {
+          "text": "The final hidden layer is fully-connected and consists of 256 rectifier units.",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The final hidden layer is fully-connected and consists of $256$ rectifier units.",
+            "char_start": 24689,
+            "char_end": 24769
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of units",
+          "value": "256",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The final hidden layer is fully-connected and consists of $256$ rectifier units.",
+            "char_start": 24689,
+            "char_end": 24769
+          }
+        },
+        {
+          "name": "activation",
+          "value": "rectifier",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The final hidden layer is fully-connected and consists of $256$ rectifier units.",
+            "char_start": 24689,
+            "char_end": 24769
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Preprocessing and Model Architecture",
+        "quote": "The final hidden layer is fully-connected and consists of $256$ rectifier units.",
+        "char_start": 24689,
+        "char_end": 24769
+      }
+    },
+    {
+      "name": "Output layer",
+      "kind": "module",
+      "role": "A fully-connected linear layer with a single output for each valid action.",
+      "procedure": [
+        {
+          "text": "The output layer is a fully-connected linear layer with a single output for each valid action.",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The output layer is a fully-connected linear layer with a single output for each valid action.",
+            "char_start": 24771,
+            "char_end": 24865
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Preprocessing and Model Architecture",
+        "quote": "The output layer is a fully-connected linear layer with a single output for each valid action.",
+        "char_start": 24771,
+        "char_end": 24865
+      }
+    },
+    {
+      "name": "Preprocessing function \\phi",
+      "kind": "data",
+      "role": "Converts RGB frames to grayscale, down-samples them, crops an 84x84 region, and stacks the last 4 frames.",
+      "procedure": [
+        {
+          "text": "converts their RGB representation to gray-scale and down-sampling it to a 110 x 84 image",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The raw frames are preprocessed by first converting their RGB representation to gray-scale and down-sampling it to a $110 \\times 84$ image.",
+            "char_start": 22663,
+            "char_end": 22802
+          }
+        },
+        {
+          "text": "cropping an 84x84 region of the image that roughly captures the playing area",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "The final input representation is obtained by cropping an $84\\times 84$ region of the image that roughly captures the playing area.",
+            "char_start": 22803,
+            "char_end": 22934
+          }
+        },
+        {
+          "text": "applies this preprocessing to the last 4 frames of a history and stacks them to produce the input to the Q-function",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "For the experiments in this paper, the function $\\phi$ from algorithm~\\ref{alg} applies this preprocessing to the last $4$ frames of a history and stacks them to produce the input to the $Q$-function.",
+            "char_start": 23097,
+            "char_end": 23297
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of input frames",
+          "value": "4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Preprocessing and Model Architecture",
+            "quote": "For the experiments in this paper, the function $\\phi$ from algorithm~\\ref{alg} applies this preprocessing to the last $4$ frames of a history and stacks them to produce the input to the $Q$-function.",
+            "char_start": 23097,
+            "char_end": 23297
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Preprocessing and Model Architecture",
+        "quote": "For the experiments in this paper, the function $\\phi$ from algorithm~\\ref{alg} applies this preprocessing to the last $4$ frames of a history and stacks them to produce the input to the $Q$-function.",
+        "char_start": 23097,
+        "char_end": 23297
+      }
+    },
+    {
+      "name": "Deep Q-learning with Experience Replay",
+      "kind": "procedure",
+      "role": "Trains the Q-network by storing experiences in a replay memory and performing stochastic gradient descent on random minibatches.",
+      "procedure": [
+        {
+          "text": "Initialize replay memory \\mathcal{D} to capacity N",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "Initialize replay memory $\\mathcal{D}$ to capacity $N",
+            "char_start": 21135,
+            "char_end": 21188
+          }
+        },
+        {
+          "text": "Initialize action-value function Q with random weights",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "Initialize action-value function $Q$ with random weights",
+            "char_start": 21197,
+            "char_end": 21253
+          }
+        },
+        {
+          "text": "With probability \\epsilon select a random action a_t",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "With probability $\\epsilon$ select a random action $a_t",
+            "char_start": 21391,
+            "char_end": 21446
+          }
+        },
+        {
+          "text": "otherwise select a_t = \\max_{a} Q^*(\\phi(s_t), a; \\theta)",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "otherwise select $a_t = \\max_{a} Q^*(\\phi(s_t), a; \\theta)",
+            "char_start": 21456,
+            "char_end": 21514
+          }
+        },
+        {
+          "text": "Execute action a_t in emulator and observe reward r_t and image x_{t+1}",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "Execute action $a_t$ in emulator and observe reward $r_t$ and image $x_{t+1",
+            "char_start": 21524,
+            "char_end": 21599
+          }
+        },
+        {
+          "text": "Set s_{t+1} = s_t,a_t,x_{t+1} and preprocess \\phi_{t+1} = \\phi(s_{t+1})",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "Set $s_{t+1} = s_t,a_t,x_{t+1}$ and preprocess $\\phi_{t+1} = \\phi(s_{t+1})",
+            "char_start": 21610,
+            "char_end": 21684
+          }
+        },
+        {
+          "text": "Store transition \\left(\\phi_t,a_t,r_t,\\phi_{t+1}\\right) in \\mathcal{D}",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "Store transition $\\left(\\phi_t,a_t,r_t,\\phi_{t+1}\\right)$ in $\\mathcal{D",
+            "char_start": 21694,
+            "char_end": 21766
+          }
+        },
+        {
+          "text": "Sample random minibatch of transitions \\left(\\phi_j,a_j,r_j,\\phi_{j+1}\\right) from \\mathcal{D}",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "Sample random minibatch of transitions $\\left(\\phi_j,a_j,r_j,\\phi_{j+1}\\right)$ from $\\mathcal{D",
+            "char_start": 21779,
+            "char_end": 21875
+          }
+        },
+        {
+          "text": "Set y_j = \\left\\{ \\begin{array}{l l} r_j \\quad & \\text{for terminal } \\phi_{j+1}\\\\ r_j + \\gamma \\max_{a'} Q(\\phi_{j+1}, a'; \\theta) \\quad & \\text{for non-terminal } \\phi_{j+1} \\end{array} \\right.",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "Set $y_j = \\left\\{ \\begin{array}{l l} r_j \\quad & \\text{for terminal } \\phi_{j+1}\\\\ r_j + \\gamma \\max_{a'} Q(\\phi_{j+1}, a'; \\theta) \\quad & \\text{for non-terminal } \\phi_{j+1} \\end{array} \\right.",
+            "char_start": 21886,
+            "char_end": 22108
+          }
+        },
+        {
+          "text": "Perform a gradient descent step on \\left(y_j - Q(\\phi_j, a_j; \\theta) \\right)^2 according to equation~\\ref{eq:q-learning-gradient}",
+          "provenance": {
+            "section": "Deep Reinforcement Learning",
+            "quote": "Perform a gradient descent step on $\\left(y_j - Q(\\phi_j, a_j; \\theta) \\right)^2$ according to equation",
+            "char_start": 22118,
+            "char_end": 22221
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "Deep Q-Networks (DQN)",
+        "Preprocessing function \\phi"
+      ],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Deep Reinforcement Learning",
+        "quote": "The full algorithm, which we call \\emph{deep Q-learning}, is presented in Algorithm~\\ref{alg}.",
+        "char_start": 19015,
+        "char_end": 19109
+      }
+    },
+    {
+      "name": "Q-learning loss",
+      "kind": "loss",
+      "role": "Measures the mean squared error between the target Q-value and the predicted Q-value for iteration i.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "L_i\\left(\\theta_i\\right) &= \\expectx{s,a \\sim \\rho(\\cdot)}{\\left(y_i - Q \\left(s,a ; \\theta_i \\right) \\right)^2}",
+          "description": "Measures the mean squared error between the target Q-value and the predicted Q-value for iteration i.",
+          "provenance": {
+            "section": "Background",
+            "quote": "L_i\\left(\\theta_i\\right) &= \\expectx{s,a \\sim \\rho(\\cdot)}{\\left(y_i - Q \\left(s,a ; \\theta_i \\right) \\right)^2}",
+            "char_start": 10319,
+            "char_end": 10431
+          },
+          "implements": "Q-learning loss"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "Deep Q-Networks (DQN)"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "frame skip",
+      "symbol": "k",
+      "value": "4",
+      "applies_to": "all games except Space Invaders",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiments",
+        "quote": "We use $k=4$ for all games except Space Invaders where we noticed that using $k=4$ makes the lasers invisible because of the period at which they blink.",
+        "char_start": 26930,
+        "char_end": 27082
+      }
+    },
+    {
+      "name": "frame skip",
+      "symbol": "k",
+      "value": "3",
+      "applies_to": "Space Invaders",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiments",
+        "quote": "We used $k=3$ to make the lasers visible and this change was the only difference in hyperparameter values between any of the games.",
+        "char_start": 27084,
+        "char_end": 27215
+      }
+    },
+    {
+      "name": "epsilon",
+      "symbol": "\\epsilon",
+      "value": "0.05",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Training and Stability",
+        "quote": "The statistics were computed by running an $\\epsilon$-greedy policy with $\\epsilon=0.05$ for 10000 steps.",
+        "char_start": 29675,
+        "char_end": 29780
+      }
+    },
+    {
+      "name": "number of steps",
+      "value": "10000",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Training and Stability",
+        "quote": "The statistics were computed by running an $\\epsilon$-greedy policy with $\\epsilon=0.05$ for 10000 steps.",
+        "char_start": 29675,
+        "char_end": 29780
+      }
+    },
+    {
+      "name": "Is there any learning rate warmup or decay schedule used during training",
+      "value": "Annealed linearly from 1 to 0.1 over the first million frames, and fixed at 0.1 thereafter.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiments",
+        "quote": "The behavior policy during training was $\\epsilon$-greedy with $\\epsilon$ annealed linearly from $1$ to $0.1$ over the first million frames, and fixed at $0.1$ thereafter.",
+        "char_start": 26142,
+        "char_end": 26313
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "How are actions selected at inference time during evaluation",
+      "value": "An epsilon-greedy policy with epsilon=0.05",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Main Evaluation",
+        "quote": "For the learned methods, we follow the evaluation strategy used in Bellemare et al. \\cite{bellemare-ale,bellemare:qtf} and report the average score obtained by running an $\\epsilon$-greedy policy with $\\epsilon=0.05$ for a fixed number of steps.",
+        "char_start": 32655,
+        "char_end": 32900
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "(y_j - Q(\\phi_j, a_j; \\theta) )^2",
+    "optimizer": "RMSProp",
+    "schedule": "The behavior policy during training was \\epsilon-greedy with \\epsilon annealed linearly from 1 to 0.1 over the first million frames, and fixed at 0.1 thereafter.",
+    "hyperparameters": [
+      {
+        "name": "replay memory capacity",
+        "symbol": "N",
+        "value": "N",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Deep Reinforcement Learning",
+          "quote": "In practice, our algorithm only stores the last $N$ experience tuples in the replay memory, and samples uniformly at random from $\\mathcal{D}$ when performing updates.",
+          "char_start": 20467,
+          "char_end": 20634
+        }
+      },
+      {
+        "name": "optimiser",
+        "value": "RMSProp",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "In these experiments, we used the RMSProp algorithm with minibatches of size 32.",
+          "char_start": 26060,
+          "char_end": 26140
+        }
+      },
+      {
+        "name": "minibatch size",
+        "value": "32",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "In these experiments, we used the RMSProp algorithm with minibatches of size 32.",
+          "char_start": 26060,
+          "char_end": 26140
+        }
+      },
+      {
+        "name": "initial exploration rate",
+        "symbol": "\\epsilon",
+        "value": "1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "The behavior policy during training was $\\epsilon$-greedy with $\\epsilon$ annealed linearly from $1$ to $0.1$ over the first million frames, and fixed at $0.1$ thereafter.",
+          "char_start": 26142,
+          "char_end": 26313
+        }
+      },
+      {
+        "name": "final exploration rate",
+        "symbol": "\\epsilon",
+        "value": "0.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "The behavior policy during training was $\\epsilon$-greedy with $\\epsilon$ annealed linearly from $1$ to $0.1$ over the first million frames, and fixed at $0.1$ thereafter.",
+          "char_start": 26142,
+          "char_end": 26313
+        }
+      },
+      {
+        "name": "exploration annealing frames",
+        "value": "one million",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "The behavior policy during training was $\\epsilon$-greedy with $\\epsilon$ annealed linearly from $1$ to $0.1$ over the first million frames, and fixed at $0.1$ thereafter.",
+          "char_start": 26142,
+          "char_end": 26313
+        }
+      },
+      {
+        "name": "number of training frames",
+        "value": "10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "We trained for a total of $10$ million frames and used a replay memory of one million most recent frames.",
+          "char_start": 26315,
+          "char_end": 26420
+        }
+      },
+      {
+        "name": "replay memory size",
+        "value": "one million",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "We trained for a total of $10$ million frames and used a replay memory of one million most recent frames.",
+          "char_start": 26315,
+          "char_end": 26420
+        }
+      },
+      {
+        "name": "minibatch weight updates per epoch",
+        "value": "50000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training and Stability",
+          "quote": "One epoch corresponds to 50000 minibatch weight updates or roughly 30 minutes of training time.",
+          "char_start": 29924,
+          "char_end": 30019
+        }
+      }
+    ],
+    "datasets": [
+      "Beam Rider",
+      "Breakout",
+      "Enduro",
+      "Pong",
+      "Q*bert",
+      "Seaquest",
+      "Space Invaders"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "How are the weights of the Deep Q-Network initialised?",
+      "why_it_matters": "Improper weight initialization can lead to vanishing or exploding gradients, preventing the network from learning.",
+      "severity": "significant",
+      "searched": [
+        "Preprocessing and Model Architecture",
+        "Background",
+        "Related Work",
+        "Introduction"
+      ],
+      "conventional_default": "nn.init.normal_(tensor, mean=0.0, std=0.01)",
+      "applies_to": "Deep Q-Networks (DQN)",
+      "phase": "build"
+    },
+    {
+      "question": "Do the convolutional and linear layers in the Deep Q-Network carry a bias term?",
+      "why_it_matters": "Omitting bias terms when expected or including them when not can alter model capacity and prevent exact replication of results.",
+      "severity": "significant",
+      "searched": [
+        "Preprocessing and Model Architecture",
+        "Introduction",
+        "Related Work"
+      ],
+      "conventional_default": "bias=True",
+      "applies_to": "Deep Q-Networks (DQN)",
+      "phase": "build"
+    },
+    {
+      "question": "What are the coefficients (such as decay rate and momentum) and weight decay used for the RMSProp optimiser?",
+      "why_it_matters": "Different optimiser hyperparameters change the effective step size and convergence behavior, potentially causing training to diverge or stall.",
+      "severity": "significant",
+      "searched": [
+        "Experiments",
+        "Related Work",
+        "Introduction",
+        "Deep Reinforcement Learning",
+        "Training and Stability"
+      ],
+      "conventional_default": "RMSProp(lr=0.00025, alpha=0.95, epsilon=0.01)",
+      "phase": "run"
+    },
+    {
+      "question": "What is the initial learning rate for the RMSProp optimiser?",
+      "why_it_matters": "Without a learning rate, gradient updates cannot be scaled, making it impossible to perform gradient descent.",
+      "severity": "significant",
+      "searched": [
+        "Experiments",
+        "Deep Reinforcement Learning",
+        "Background",
+        "Introduction",
+        "Main Evaluation"
+      ],
+      "conventional_default": "0.00025",
+      "phase": "run"
+    },
+    {
+      "question": "Is there any gradient clipping applied during stochastic gradient descent updates?",
+      "why_it_matters": "Without gradient clipping, large temporal difference errors can cause exploding gradients and destabilize the Q-network.",
+      "severity": "significant",
+      "searched": [
+        "Related Work",
+        "Introduction",
+        "Deep Reinforcement Learning",
+        "Background",
+        "Training and Stability"
+      ],
+      "conventional_default": "clip gradients to range [-1, 1]",
+      "phase": "run"
+    },
+    {
+      "question": "How is the final model checkpoint chosen for evaluation?",
+      "why_it_matters": "Choosing the wrong checkpoint can lead to reporting results from an undertrained or overfitted policy.",
+      "severity": "significant",
+      "searched": [
+        "Main Evaluation",
+        "Training and Stability",
+        "Playing Atari with Deep Reinforcement Learning",
+        "Preprocessing and Model Architecture"
+      ],
+      "conventional_default": "take the final checkpoint at the end of training",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true
+}

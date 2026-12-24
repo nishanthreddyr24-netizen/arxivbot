@@ -1,0 +1,623 @@
+{
+  "arxiv_id": "1801.01290v2",
+  "title": "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:07:11.358621Z"
+  },
+  "summary": "Model-free deep reinforcement learning (RL) algorithms have been demonstrated on a range of challenging decision making and control tasks. However, these methods typically suffer from two major challenges: very high sample complexity and brittle convergence properties, which necessitate meticulous hyperparameter tuning. Both of these challenges severely limit the applicability of such methods to complex, real-world domains. In this paper, we propose soft actor-critic, an off-policy actor-critic deep RL algorithm based on the maximum entropy reinforcement learning framework. In this framework, the actor aims to maximize expected reward while also maximizing entropy. That is, to succeed at the task while acting as randomly as possible. Prior deep RL methods based on this framework have been formulated as Q-learning methods. By combining off-policy updates with a stable stochastic actor-critic formulation, our method achieves state-of-the-art performance on a range of continuous control benchmark tasks, outperforming prior on-policy and off-policy methods. Furthermore, we demonstrate that, in contrast to other off-policy algorithms, our approach is very stable, achieving very similar performance across different random seeds.",
+  "components": [
+    {
+      "name": "Soft Actor-Critic",
+      "kind": "procedure",
+      "role": "An off-policy maximum entropy actor-critic algorithm that alternates between collecting experience and updating function approximators using stochastic gradients from a replay buffer.",
+      "procedure": [
+        {
+          "text": "at ~ pi_phi(at|st)"
+        },
+        {
+          "text": "stp ~ p(stp|st, at)"
+        },
+        {
+          "text": "D <- D U {(st, at, r(st, at), stp)}"
+        },
+        {
+          "text": "psi <- psi - lambda_V hat nabla_psi J_V(psi)"
+        },
+        {
+          "text": "theta_i <- theta_i - lambda_Q hat nabla_{theta_i} J_Q(theta_i) for i in {1, 2}"
+        },
+        {
+          "text": "phi <- phi - lambda_pi hat nabla_phi J_pi(phi)"
+        },
+        {
+          "text": "psi_bar <- tau psi + (1 - tau) psi_bar"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "modified Bellman backup operator",
+        "soft Q-function",
+        "policy"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Introduction",
+        "quote": "We present a convergence proof for policy iteration in the maximum entropy framework, and then introduce a new algorithm based on an approximation to this procedure that can be practically implemented with deep neural networks, which we call soft actor-critic.",
+        "char_start": 12835,
+        "char_end": 13095
+      }
+    },
+    {
+      "name": "modified Bellman backup operator",
+      "kind": "module",
+      "role": "Computes the soft Q-value iteratively for a fixed policy.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\mathcal{T}^\\policy Q(\\st, \\at) \\triangleq  \\reward(\\st, \\at) + \\discount \\E{\\stp \\sim \\pdyn}{V(\\stp)}",
+          "description": "Computes the soft Q-value iteratively for a fixed policy.",
+          "provenance": {
+            "section": "Derivation of Soft Policy Iteration",
+            "quote": "\\mathcal{T}^\\policy Q(\\st, \\at) \\triangleq \\reward(\\st, \\at) + \\discount \\E{\\stp \\sim \\pdyn}{V(\\stp)}",
+            "char_start": 24223,
+            "char_end": 24325
+          },
+          "implements": "modified Bellman backup operator"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "soft state value function"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Derivation of Soft Policy Iteration",
+        "quote": "For a fixed policy, the soft Q-value can be computed iteratively, starting from any function $Q",
+        "char_start": 23946,
+        "char_end": 24041
+      }
+    },
+    {
+      "name": "soft state value function",
+      "kind": "module",
+      "role": "Approximates the soft value and is trained to minimize squared residual error.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "V(\\st) = \\E{\\at\\sim\\policy}{\\Q(\\st, \\at) - \\log\\policy(\\at|\\st)}",
+          "description": "Approximates the soft value and is trained to minimize squared residual error.",
+          "provenance": {
+            "section": "Soft Actor-Critic",
+            "quote": "The state value function approximates the soft value.",
+            "char_start": 29158,
+            "char_end": 29211
+          },
+          "implements": "soft state value function"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "soft Q-function",
+        "policy"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Soft Actor-Critic",
+        "quote": "The state value function approximates the soft value. There is no need in principle to include a separate function approximator for the state value, since it is related to the Q-function and policy according to \\autoref{eq:soft_value_function}.",
+        "char_start": 29158,
+        "char_end": 29402
+      }
+    },
+    {
+      "name": "soft Q-function",
+      "kind": "module",
+      "role": "Approximates the soft Q-value and is trained to minimize the soft Bellman residual.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "J_Q(\nparams) = \\frac{1}{2}\\big(\\text{Q-function cost formula}\\big)",
+          "description": "The soft Q-function parameters can be trained to minimize the soft Bellman residual.",
+          "provenance": {
+            "section": "Soft Actor-Critic",
+            "quote": "The soft Q-function parameters can be trained to minimize the soft Bellman residual",
+            "char_start": 30517,
+            "char_end": 30600
+          },
+          "implements": "soft Q-function"
+        },
+        {
+          "latex": "J_\\text{Q}(\nparams) = \\text{E}_{(\\text{st}, \\text{at})\thicksim\\text{$\\text{\tiny $\\text{D}$}$}}{\\frac{1}{2}\\bigl(\\text{Q}_\nparams(\\text{st}, \\text{at}) - \\text{\\textasciicircum}{\\text{Q}}(\\text{st}, \\text{at})\\bigr)^2}",
+          "description": "Soft Q-function optimization cost function.",
+          "provenance": {
+            "section": "Soft Actor-Critic",
+            "quote": "The soft Q-function parameters can be trained to minimize the soft Bellman residual",
+            "char_start": 30517,
+            "char_end": 30600
+          },
+          "implements": "soft Q-function"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "soft state value function"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "not_applicable",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "policy",
+      "kind": "module",
+      "role": "A tractable stochastic policy parameterized by a neural network transformation using the reparameterization trick.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\text{at} = \\text{f}_\\text{\\textsubscript{$\\text{\tiny $\\text{\\textgreek{f}}$}$}}(\\text{\\textgreek{e}}_t; \\text{st})",
+          "description": "Neural network transformation used to reparameterize the policy.",
+          "provenance": {
+            "section": "Soft Actor-Critic",
+            "quote": "To that end, we reparameterize the policy using a neural network transformation",
+            "char_start": 32384,
+            "char_end": 32463
+          },
+          "implements": "policy"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Soft Actor-Critic",
+        "quote": "Finally, the policy parameters can be learned by directly minimizing the expected KL-divergence in \\autoref{eq:constrainted_policy_fitting}",
+        "char_start": 31516,
+        "char_end": 31655
+      }
+    },
+    {
+      "name": "squashing function",
+      "kind": "module",
+      "role": "Applies an invertible tanh squashing function to Gaussian samples to bound actions to a finite interval.",
+      "procedure": [
+        {
+          "text": "apply an invertible squashing function (tanh) to the Gaussian samples"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\text{policy} (\\text{action}|\\text{state}) = \\text{\\textgreek{m}}(\\text{urv}|\\text{state})\\bigl|\\text{det} \\bigl(\\frac{\\text{d}\\text{action}}{\\text{d}\\text{urv}} \\bigr)\\bigr|^{-1}",
+          "description": "Density of the distribution after applying an invertible squashing function to a random variable with infinite support.",
+          "implements": "squashing function"
+        },
+        {
+          "latex": "\\text{log}\\text{policy} (\\text{action}|\\text{state}) = \\text{log} \\text{\\textgreek{m}}(\\text{urv}|\\text{state}) - \\text{sum}_{i=1}^D\\text{log}\\bigl(1 - \\text{tanh}^2(u_i)\\bigr)",
+          "description": "Log-likelihood of the squashed Gaussian action distribution.",
+          "implements": "squashing function"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Enforcing Action Bounds",
+        "quote": "To that end, we apply an invertible squashing function ($\\tanh$) to the Gaussian samples, and employ the change of variables formula to compute the likelihoods of the bounded actions.",
+        "char_start": 56142,
+        "char_end": 56326
+      }
+    },
+    {
+      "name": "target value network",
+      "kind": "module",
+      "role": "Approximates the target value with weights that can be an exponentially moving average of the value network weights or updated periodically.",
+      "procedure": [
+        {
+          "text": "vtargetparamsleftarrowtauvparams+(1-tau)vtargetparams"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "target smoothing coefficient",
+          "symbol": "\\tau",
+          "value": "0.005",
+          "applies_to": "SAC",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Hyperparameters",
+            "quote": "& target smoothing coefficient ($\\tau$)& 0.005\\",
+            "char_start": 58033,
+            "char_end": 58080
+          }
+        },
+        {
+          "name": "target update interval",
+          "value": "1",
+          "applies_to": "SAC",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Hyperparameters",
+            "quote": "& target update interval & 1\\",
+            "char_start": 58082,
+            "char_end": 58111
+          }
+        },
+        {
+          "name": "target smoothing coefficient",
+          "symbol": "\\tau",
+          "value": "1",
+          "applies_to": "SAC (hard target update)",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Hyperparameters",
+            "quote": "& target smoothing coefficient ($\\tau$)& 1\\",
+            "char_start": 58200,
+            "char_end": 58243
+          }
+        },
+        {
+          "name": "target update interval",
+          "value": "1000",
+          "applies_to": "SAC (hard target update)",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Hyperparameters",
+            "quote": "& target update interval & 1000\\",
+            "char_start": 58245,
+            "char_end": 58277
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "state",
+        "ordering": "permutation_invariant",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Soft Actor-Critic",
+        "quote": "The update makes use of a target value network $V_{\\bar\\psi}$, where $\\bar\\psi$ can be an exponentially moving average of the value network weights, which has been shown to stabilize training~\\citep{mnih2015human}.",
+        "char_start": 31162,
+        "char_end": 31377
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "number of hidden layers",
+      "value": "2",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Hyperparameters",
+        "quote": "& number of hidden layers (all networks) & 2\\",
+        "char_start": 57834,
+        "char_end": 57879
+      }
+    },
+    {
+      "name": "number of hidden units per layer",
+      "value": "256",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Hyperparameters",
+        "quote": "& number of hidden units per layer & 256\\",
+        "char_start": 57881,
+        "char_end": 57922
+      }
+    },
+    {
+      "name": "nonlinearity",
+      "value": "ReLU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Hyperparameters",
+        "quote": "& nonlinearity & ReLU\\",
+        "char_start": 57966,
+        "char_end": 57988
+      }
+    }
+  ],
+  "training": {
+    "objective": "J_V(\\vparams) = \\E{\\st \\sim \\mathcal{D}}{\\frac{1}{2}\\left(\\V_\\vparams(\\st) - \\E{\\at\\sim\\policy_\\pparams}{Q__params(\\st, \\at) - \\log \\policy_\\pparams(\\at|\\st)}\\right)^2}",
+    "optimizer": "Adam",
+    "hyperparameters": [
+      {
+        "name": "Target value smoothing coefficient",
+        "symbol": "\\tau",
+        "value": "0.005",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Target network update.",
+          "quote": "However, we found the range of suitable values of $\\tau$ to be relatively wide and we used the same value (0.005) across all of the tasks.",
+          "char_start": 48092,
+          "char_end": 48230
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "& optimizer &Adam \\citep{kingma2014adam}\\",
+          "char_start": 57686,
+          "char_end": 57727
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3 \\cdot 10^{-4}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "& learning rate & $3 \\cdot 10^{-4}$\\",
+          "char_start": 57729,
+          "char_end": 57765
+        }
+      },
+      {
+        "name": "discount",
+        "symbol": "\\discount",
+        "value": "0.99",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "& discount ($\\discount$) & 0.99\\",
+          "char_start": 57767,
+          "char_end": 57800
+        }
+      },
+      {
+        "name": "replay buffer size",
+        "value": "10^6",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "& replay buffer size & $10^6$\\",
+          "char_start": 57802,
+          "char_end": 57832
+        }
+      },
+      {
+        "name": "number of samples per minibatch",
+        "value": "256",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "& number of samples per minibatch & 256\\",
+          "char_start": 57924,
+          "char_end": 57964
+        }
+      },
+      {
+        "name": "gradient steps",
+        "value": "1",
+        "applies_to": "SAC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "& gradient steps & 1\\",
+          "char_start": 58113,
+          "char_end": 58134
+        }
+      },
+      {
+        "name": "gradient steps",
+        "value": "4",
+        "applies_to": "SAC (hard target update), except humanoids",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "& gradient steps (except humanoids)& 4\\",
+          "char_start": 58279,
+          "char_end": 58318
+        }
+      },
+      {
+        "name": "gradient steps",
+        "value": "1",
+        "applies_to": "SAC (hard target update), humanoids",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "& gradient steps (humanoids)& 1\\",
+          "char_start": 58320,
+          "char_end": 58352
+        }
+      },
+      {
+        "name": "Reward Scale",
+        "value": "5",
+        "applies_to": "Hopper-v1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "Hopper-v1 &3 & 5",
+          "char_start": 58633,
+          "char_end": 58653
+        }
+      },
+      {
+        "name": "Reward Scale",
+        "value": "5",
+        "applies_to": "Walker2d-v1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "Walker2d-v1 &6 & 5",
+          "char_start": 58656,
+          "char_end": 58678
+        }
+      },
+      {
+        "name": "Reward Scale",
+        "value": "5",
+        "applies_to": "HalfCheetah-v1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "HalfCheetah-v1 &6 & 5",
+          "char_start": 58681,
+          "char_end": 58705
+        }
+      },
+      {
+        "name": "Reward Scale",
+        "value": "5",
+        "applies_to": "Ant-v1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "Ant-v1 &8 & 5",
+          "char_start": 58708,
+          "char_end": 58726
+        }
+      },
+      {
+        "name": "Reward Scale",
+        "value": "20",
+        "applies_to": "Humanoid-v1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "Humanoid-v1 &17 & 20",
+          "char_start": 58729,
+          "char_end": 58755
+        }
+      },
+      {
+        "name": "Reward Scale",
+        "value": "10",
+        "applies_to": "Humanoid (rllab)",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hyperparameters",
+          "quote": "Humanoid (rllab) &21 & 10",
+          "char_start": 58758,
+          "char_end": 58785
+        }
+      }
+    ],
+    "datasets": [
+      "OpenAI gym benchmark suite",
+      "rllab implementation of the Humanoid task"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What are the optimizer's beta coefficients and weight decay for Adam?",
+      "why_it_matters": "Incorrect beta coefficients or weight decay can prevent convergence or destabilize training.",
+      "severity": "significant",
+      "searched": [
+        "Hyperparameters",
+        "Derivation of Soft Policy Iteration",
+        "autoreflem:policy_improvement",
+        "Soft Actor-Critic",
+        "Target network update."
+      ],
+      "conventional_default": "optimizer = Adam(lr=3e-4, beta_1=0.9, beta_2=0.999, weight_decay=0.0)",
+      "phase": "run"
+    },
+    {
+      "question": "Does the learning rate have a warmup or decay schedule?",
+      "why_it_matters": "Using a fixed learning rate when a schedule is expected can lead to suboptimal performance or failure to converge.",
+      "severity": "significant",
+      "searched": [
+        "Related Work",
+        "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor",
+        "Maximum Entropy Reinforcement Learning"
+      ],
+      "conventional_default": "lr_schedule = None",
+      "phase": "run"
+    },
+    {
+      "question": "Is gradient clipping used during training, and if so, what is the maximum norm or value?",
+      "why_it_matters": "Exploding gradients can cause numerical overflows and ruin the neural network weights, so missing a gradient clipping threshold can lead to sudden training crashes.",
+      "severity": "significant",
+      "searched": [
+        "Reward scale.",
+        "Derivation of Soft Policy Iteration",
+        "Soft Actor-Critic",
+        "Introduction",
+        "Additional Baseline Results"
+      ],
+      "conventional_default": "clip_grad_norm_(parameters, max_norm=float('inf'))",
+      "phase": "run"
+    },
+    {
+      "question": "How are observations preprocessed, normalised, or augmented before being fed into the networks?",
+      "why_it_matters": "Unnormalised observations with very different scales can make neural network training unstable or slow.",
+      "severity": "significant",
+      "searched": [
+        "Soft Actor-Critic",
+        "Hyperparameters",
+        "Introduction",
+        "autoreflem:soft_policy_evaluation"
+      ],
+      "conventional_default": "state = observation",
+      "phase": "run"
+    },
+    {
+      "question": "How is weight averaging performed to choose the final checkpoint for evaluation?",
+      "why_it_matters": "Evaluating an intermediate checkpoint that has not converged or suffers from variance can give misleading performance metrics.",
+      "severity": "minor",
+      "searched": [
+        "Target network update.",
+        "Soft Actor-Critic",
+        "Stochastic vs. deterministic policy.",
+        "Derivation of Soft Policy Iteration"
+      ],
+      "conventional_default": "checkpoint = models[-1]",
+      "applies_to": "target value network",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "http://github.com/haarnoja/sac"
+}

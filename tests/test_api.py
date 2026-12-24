@@ -145,3 +145,46 @@ def test_evidence_positions_of_a_paper_with_none():
             return {"components": []}
 
     assert _evidence_at(Spec()) == []
+
+
+def _lines(response):
+    import json
+
+    return [json.loads(line) for line in response.text.strip().split("\n")]
+
+
+def test_a_reading_is_reported_down_the_request_that_started_it(client, monkeypatch):
+    """Two requests can reach two machines, and the second knows of no job."""
+    import index
+
+    def work(job, request):
+        job.title = "T"
+        job.heard("swept", {"found": 3})
+        job.state = job.stage = "done"
+
+    monkeypatch.setenv("GEMINI_API_KEY", "unused")
+    monkeypatch.setattr(index, "_work", work)
+    monkeypatch.setattr(index, "_already_read", lambda ident: None)
+    last = _lines(client.post("/api/read", json={"paper": "1706.03762"}))[-1]
+    assert (last["state"], last["title"], last["values"]) == ("done", "T", 3)
+
+
+def test_a_reading_that_fails_says_so_on_its_last_line(client, monkeypatch):
+    import index
+
+    def work(job, request):
+        job.state, job.error = "error", "no source"
+
+    monkeypatch.setenv("GEMINI_API_KEY", "unused")
+    monkeypatch.setattr(index, "_work", work)
+    monkeypatch.setattr(index, "_already_read", lambda ident: None)
+    assert _lines(client.post("/api/read", json={"paper": "1706.03762"}))[-1]["error"] == "no source"
+
+
+def test_a_refusal_to_read_is_a_status_and_not_a_line(client, monkeypatch):
+    import index
+
+    monkeypatch.setattr(index, "DEMO", True)
+    monkeypatch.setattr(index, "_already_read", lambda ident: None)
+    assert client.post("/api/read", json={"paper": "1706.03762"}).status_code == 403
+    assert client.post("/api/read", json={"paper": "nope"}).status_code == 400

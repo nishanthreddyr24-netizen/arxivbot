@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import threading
 import time
 from dataclasses import asdict, dataclass, field
@@ -128,7 +129,13 @@ def cache_dir(*, create: bool = True) -> Path:
         path = Path(base).expanduser() / "arxivbot"
 
     if create:
-        path.mkdir(parents=True, exist_ok=True)
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            # A serverless host has a read-only home and a writable temp
+            # directory. What lands there lasts as long as the instance does.
+            path = Path(tempfile.gettempdir()) / "arxivbot"
+            path.mkdir(parents=True, exist_ok=True)
     return path
 
 

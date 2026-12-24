@@ -1,0 +1,709 @@
+{
+  "arxiv_id": "2205.14135v2",
+  "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:47.389541Z"
+  },
+  "summary": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length. Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup. We argue that a missing principle is making attention algorithms IO-aware -- accounting for reads and writes between levels of GPU memory. We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM. We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes. We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method. FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq. length 512) compared to the MLPerf 1.1 training speed record, 3$\\times$ speedup on GPT-2 (seq. length 1K), and 2.4$\\times$ speedup on long-range arena (seq. length 1K-4K). FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq. length 16K, 61.4% accuracy) and Path-256 (seq. length 64K, 63.1% accuracy).",
+  "components": [
+    {
+      "name": "FlashAttention",
+      "kind": "module",
+      "role": "Computes exact attention with tiling and recomputation to reduce HBM accesses and memory footprint.",
+      "procedure": [
+        {
+          "text": "Set block sizes B_c = \\left\\lceil \\frac{M}{4d} \\right\\rceil, B_r = \\min \\left( \\left\\lceil \\frac{M}{4d} \\right\\rceil , d \\right).",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Set block sizes $B_c = \\left\\lceil \\frac{M}{4d} \\right\\rceil, B_r = \\min \\left( \\left\\lceil \\frac{M}{4d} \\right\\rceil , d \\right)$.",
+            "char_start": 24369,
+            "char_end": 24500
+          }
+        },
+        {
+          "text": "Initialize \\vO = (0)_{N \\times d} \\in \\mathbb{R}^{N \\times d}, \\ell = (0)_N \\in \\mathbb{R}^{N}, m = (-\\infty)_N \\in \\mathbb{R}^{N} in HBM.",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Initialize $\\vO = (0)_{N \\times d} \\in \\mathbb{R}^{N \\times d}, \\ell = (0)_N \\in \\mathbb{R}^{N}, m = (-\\infty)_N \\in \\mathbb{R}^{N}$ in HBM.",
+            "char_start": 24541,
+            "char_end": 24681
+          }
+        },
+        {
+          "text": "Divide \\vQ into T_r = \\left\\lceil\\frac{N}{B_r} \\right\\rceil blocks \\vQ_1, \\dots, \\vQ_{T_r} of size B_r \\times d each, and divide \\vK, \\vV in to T_c = \\left\\lceil \\frac{N}{B_c} \\right\\rceil blocks \\vK_1, \\dots, \\vK_{T_c} and \\vV_1, \\dots, \\vV_{T_c}, of size B_c \\times d each.",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Divide $\\vQ$ into $T_r = \\left\\lceil\\frac{N}{B_r} \\right\\rceil$ blocks $\\vQ_1, \\dots, \\vQ_{T_r}$ of size $B_r \\times d$ each, and divide $\\vK, \\vV$ in to $T_c = \\left\\lceil \\frac{N}{B_c} \\right\\rceil$ blocks $\\vK_1, \\dots, \\vK_{T_c}$ and $\\vV_1, \\dots, \\vV_{T_c}$, of size $B_c \\times d$ each.",
+            "char_start": 24727,
+            "char_end": 25028
+          }
+        },
+        {
+          "text": "Divide \\vO into T_r blocks \\vO_i, \\dots, \\vO_{T_r} of size B_r \\times d each, divide \\ell into T_r blocks \\ell_i, \\dots, \\ell_{T_r} of size B_r each, divide m into T_r blocks m_1, \\dots, m_{T_r} of size B_r each.",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Divide $\\vO$ into $T_r$ blocks $\\vO_i, \\dots, \\vO_{T_r}$ of size $B_r \\times d$ each, divide $\\ell$ into $T_r$ blocks $\\ell_i, \\dots, \\ell_{T_r}$ of size $B_r$ each, divide $m$ into $T_r$ blocks $m_1, \\dots, m_{T_r}$ of size $B_r$ each.",
+            "char_start": 25040,
+            "char_end": 25284
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "Q",
+          "shape": [
+            "N",
+            "d"
+          ]
+        },
+        {
+          "name": "K",
+          "shape": [
+            "N",
+            "d"
+          ]
+        },
+        {
+          "name": "V",
+          "shape": [
+            "N",
+            "d"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "O",
+          "shape": [
+            "N",
+            "d"
+          ]
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\vS = \\vQ \\vK^\\top \\in \\mathbb{R}^{N \\times N}, \\quad \\vP = \\softmax(\\vS \\odot \\vmathbb{1}_{\\tilde{\\vM}}) \\in \\mathbb{R}^{N \\times N}, \\quad \\vO = \\vP\\vV \\in \\mathbb{R}^{N \\times d}",
+          "description": "Computes block-sparse attention given inputs and a mask matrix.",
+          "provenance": {
+            "section": "Extension: Block-Sparse sysname",
+            "quote": "\\vS = \\vQ \\vK^\\top \\in \\mathbb{R}^{N \\times N}, \\quad \\vP = \\softmax(\\vS \\odot \\vmathbb{1}_{\\tilde{\\vM}}) \\in \\mathbb{R}^{N \\times N}, \\quad \\vO = \\vP\\vV \\in \\mathbb{R}^{N \\times d}",
+            "char_start": 32413,
+            "char_end": 32594
+          },
+          "implements": "FlashAttention"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "block size",
+          "symbol": "B_c",
+          "value": "\\left\\lceil \\frac{M}{4d} \\right\\rceil",
+          "confidence": "stated",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "\\STATE Set block sizes $B_c = \\left\\lceil \\frac{M}{4d} \\right\\rceil, B_r = \\min \\left( \\left\\lceil \\frac{M}{4d} \\right\\rceil , d \\right)$.",
+            "char_start": 24362,
+            "char_end": 24500
+          }
+        },
+        {
+          "name": "block size",
+          "symbol": "B_r",
+          "value": "\\min \\left( \\left\\lceil \\frac{M}{4d} \\right\\rceil , d \\right)",
+          "confidence": "stated",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "\\STATE Set block sizes $B_c = \\left\\lceil \\frac{M}{4d} \\right\\rceil, B_r = \\min \\left( \\left\\lceil \\frac{M}{4d} \\right\\rceil , d \\right)$.",
+            "char_start": 24362,
+            "char_end": 24500
+          }
+        },
+        {
+          "name": "block size",
+          "symbol": "B_c",
+          "value": "B_c = \\left\\lceil \\frac{M}{4d} \\right\\rceil",
+          "confidence": "stated",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Set block sizes $B_c = \\left\\lceil \\frac{M}{4d} \\right\\rceil, B_r = \\min \\left( \\left\\lceil \\frac{M}{4d} \\right\\rceil , d \\right)$.",
+            "char_start": 24369,
+            "char_end": 24500
+          }
+        },
+        {
+          "name": "block size",
+          "symbol": "B_r",
+          "value": "B_r = \\min \\left( \\left\\lceil \\frac{M}{4d} \\right\\rceil , d \\right)",
+          "confidence": "stated",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Set block sizes $B_c = \\left\\lceil \\frac{M}{4d} \\right\\rceil, B_r = \\min \\left( \\left\\lceil \\frac{M}{4d} \\right\\rceil , d \\right)$.",
+            "char_start": 24369,
+            "char_end": 24500
+          }
+        },
+        {
+          "name": "softmax scaling",
+          "symbol": "\\tau",
+          "value": "\\frac{1}{\\sqrt{d}}",
+          "confidence": "stated",
+          "provenance": {
+            "section": "sysname: Forward Pass",
+            "quote": "where $\\tau \\in \\mathbb{R}$ is some softmax scaling (typically $\\frac{1}{\\sqrt{d}}$),",
+            "char_start": 68765,
+            "char_end": 68850
+          }
+        },
+        {
+          "name": "dropout probability",
+          "value": "p_drop",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "not_applicable",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "block-sparse FlashAttention",
+      "kind": "module",
+      "role": "Computes approximate attention by skipping zero blocks using a predefined block sparsity mask.",
+      "procedure": [
+        {
+          "text": "Initialize the pseudo-random number generator state \\mathcal{R} and save to HBM.",
+          "provenance": {
+            "section": "sysname: Forward Pass",
+            "quote": "Initialize the pseudo-random number generator state ${\\cal R}$ and save to HBM.",
+            "char_start": 70748,
+            "char_end": 70827
+          }
+        },
+        {
+          "text": "Initialize \\vO = (0)_{N \\times d} \\in \\mathbb{R}^{N \\times d}, \\ell = (0)_N \\in \\mathbb{R}^{N}, m = (-\\infty)_N \\in \\mathbb{R}^{N} in HBM.",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Initialize $\\vO = (0)_{N \\times d} \\in \\mathbb{R}^{N \\times d}, \\ell = (0)_N \\in \\mathbb{R}^{N}, m = (-\\infty)_N \\in \\mathbb{R}^{N}$ in HBM.",
+            "char_start": 24541,
+            "char_end": 24681
+          }
+        },
+        {
+          "text": "Divide \\vQ into T_r = \\left\\lceil\\frac{N}{B_r} \\right\\rceil blocks \\vQ_1, \\dots, \\vQ_{T_r} of size B_r \\times d each, and divide \\vK, \\vV in to T_c = \\left\\lceil \\frac{N}{B_c} \\right\\rceil blocks \\vK_1, \\dots, \\vK_{T_c} and \\vV_1, \\dots, \\vV_{T_c}, of size B_c \\times d each.",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Divide $\\vQ$ into $T_r = \\left\\lceil\\frac{N}{B_r} \\right\\rceil$ blocks $\\vQ_1, \\dots, \\vQ_{T_r}$ of size $B_r \\times d$ each, and divide $\\vK, \\vV$ in to $T_c = \\left\\lceil \\frac{N}{B_c} \\right\\rceil$ blocks $\\vK_1, \\dots, \\vK_{T_c}$ and $\\vV_1, \\dots, \\vV_{T_c}$, of size $B_c \\times d$ each.",
+            "char_start": 24727,
+            "char_end": 25028
+          }
+        },
+        {
+          "text": "Divide \\vO into T_r blocks \\vO_i, \\dots, \\vO_{T_r} of size B_r \\times d each, divide \\ell into T_r blocks \\ell_i, \\dots, \\ell_{T_r} of size B_r each, divide m into T_r blocks m_1, \\dots, m_{T_r} of size B_r each.",
+          "provenance": {
+            "section": "An Efficient Attention Algorithm With Tiling and Recomputation",
+            "quote": "Divide $\\vO$ into $T_r$ blocks $\\vO_i, \\dots, \\vO_{T_r}$ of size $B_r \\times d$ each, divide $\\ell$ into $T_r$ blocks $\\ell_i, \\dots, \\ell_{T_r}$ of size $B_r$ each, divide $m$ into $T_r$ blocks $m_1, \\dots, m_{T_r}$ of size $B_r$ each.",
+            "char_start": 25040,
+            "char_end": 25284
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "Q",
+          "shape": [
+            "N",
+            "d"
+          ]
+        },
+        {
+          "name": "K",
+          "shape": [
+            "N",
+            "d"
+          ]
+        },
+        {
+          "name": "V",
+          "shape": [
+            "N",
+            "d"
+          ]
+        },
+        {
+          "name": "M",
+          "shape": [
+            "N / B_r",
+            "N / B_c"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "O",
+          "shape": [
+            "N",
+            "d"
+          ]
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "block size",
+          "symbol": "B_c",
+          "value": "\\left \\lceil \\frac{M}{4d} \\right\\rceil",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Block-sparse sysname",
+            "quote": "block sizes $B_c = \\left \\lceil \\frac{M}{4d} \\right\\rceil, B_r = \\min\\left( \\left \\lceil \\frac{M}{4d} \\right\\rceil, d\\right)$, block sparsity mask $M \\in \\{ 0, 1 \\}^{N/B_r \\times N/B_c",
+            "char_start": 93469,
+            "char_end": 93657
+          }
+        },
+        {
+          "name": "block size",
+          "symbol": "B_r",
+          "value": "\\min\\left( \\left \\lceil \\frac{M}{4d} \\right\\rceil, d\\right)",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Block-sparse sysname",
+            "quote": "block sizes $B_c = \\left \\lceil \\frac{M}{4d} \\right\\rceil, B_r = \\min\\left( \\left \\lceil \\frac{M}{4d} \\right\\rceil, d\\right)$, block sparsity mask $M \\in \\{ 0, 1 \\}^{N/B_r \\times N/B_c",
+            "char_start": 93469,
+            "char_end": 93657
+          }
+        }
+      ],
+      "depends_on": [
+        "FlashAttention"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "not_applicable",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "head dimension",
+      "value": "64",
+      "applies_to": "Apex FMHA",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Comparison with Apex FMHA",
+        "quote": "Since FMHA targets BERT models, it only supports head dimension 64, and only runs on A100 GPUs.",
+        "char_start": 111412,
+        "char_end": 111507
+      }
+    },
+    {
+      "name": "batch size",
+      "value": "64",
+      "applies_to": "Table tab:fmha_comparison",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Comparison with Apex FMHA",
+        "quote": "Batch size 64, 16 heads, head dimension 64 (i.e., BERT-large size).",
+        "char_start": 113045,
+        "char_end": 113114
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "16",
+      "applies_to": "Table tab:fmha_comparison",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Comparison with Apex FMHA",
+        "quote": "Batch size 64, 16 heads, head dimension 64 (i.e., BERT-large size).",
+        "char_start": 113045,
+        "char_end": 113114
+      }
+    },
+    {
+      "name": "head dimension",
+      "value": "64",
+      "applies_to": "Table tab:fmha_comparison",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Comparison with Apex FMHA",
+        "quote": "Batch size 64, 16 heads, head dimension 64 (i.e., BERT-large size).",
+        "char_start": 113045,
+        "char_end": 113114
+      }
+    },
+    {
+      "name": "head dimension",
+      "value": "64",
+      "applies_to": "Figure fig:A100_speedup",
+      "confidence": "stated",
+      "provenance": {
+        "section": "A100",
+        "quote": "Figure~\\ref{fig:A100_speedup} shows speedup on an A100 GPU with batch size 8, head dimension 64, and 12 attention heads, across different sequence lengths.",
+        "char_start": 114225,
+        "char_end": 114380
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "12",
+      "applies_to": "Figure fig:A100_speedup",
+      "confidence": "stated",
+      "provenance": {
+        "section": "A100",
+        "quote": "Figure~\\ref{fig:A100_speedup} shows speedup on an A100 GPU with batch size 8, head dimension 64, and 12 attention heads, across different sequence lengths.",
+        "char_start": 114225,
+        "char_end": 114380
+      }
+    },
+    {
+      "name": "batch size",
+      "value": "8",
+      "applies_to": "A100 speedup test",
+      "confidence": "derived",
+      "provenance": {
+        "section": "A100",
+        "quote": "We generally see 2-4$\\times$ speedup, and we see more speedup when using dropout and masking due to kernel fusion.",
+        "char_start": 114381,
+        "char_end": 114495
+      }
+    },
+    {
+      "name": "batch size",
+      "value": "16",
+      "applies_to": "head dimension 128 on an A100",
+      "confidence": "stated",
+      "provenance": {
+        "section": "A100, Head Dimension 128",
+        "quote": "Figure~\\ref{fig:A100_speedup_128_dim} shows speedup with head dimension 128 on an A100 (batch size 16, 12 heads).",
+        "char_start": 114948,
+        "char_end": 115061
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "12",
+      "applies_to": "head dimension 128 on an A100",
+      "confidence": "stated",
+      "provenance": {
+        "section": "A100, Head Dimension 128",
+        "quote": "Figure~\\ref{fig:A100_speedup_128_dim} shows speedup with head dimension 128 on an A100 (batch size 16, 12 heads).",
+        "char_start": 114948,
+        "char_end": 115061
+      }
+    },
+    {
+      "name": "head dimension",
+      "value": "128",
+      "applies_to": "head dimension 128 on an A100",
+      "confidence": "stated",
+      "provenance": {
+        "section": "A100, Head Dimension 128",
+        "quote": "Figure~\\ref{fig:A100_speedup_128_dim} shows speedup with head dimension 128 on an A100 (batch size 16, 12 heads).",
+        "char_start": 114948,
+        "char_end": 115061
+      }
+    },
+    {
+      "name": "batch size",
+      "value": "12",
+      "applies_to": "RTX 3090 GPU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RTX 3090",
+        "quote": "Here, we use batch size 12 with 12 attention heads.",
+        "char_start": 115535,
+        "char_end": 115586
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "12",
+      "applies_to": "RTX 3090 GPU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RTX 3090",
+        "quote": "Here, we use batch size 12 with 12 attention heads.",
+        "char_start": 115535,
+        "char_end": 115586
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "8",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "We measure runtime and memory usage of the attention computation with 8 heads of dimension 64, and batch size 16 on a machine with one A100 GPU with 40 GB of GPU HBM.",
+        "char_start": 117500,
+        "char_end": 117666
+      }
+    },
+    {
+      "name": "head dimension",
+      "value": "64",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "We measure runtime and memory usage of the attention computation with 8 heads of dimension 64, and batch size 16 on a machine with one A100 GPU with 40 GB of GPU HBM.",
+        "char_start": 117500,
+        "char_end": 117666
+      }
+    },
+    {
+      "name": "batch size",
+      "value": "16",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "We measure runtime and memory usage of the attention computation with 8 heads of dimension 64, and batch size 16 on a machine with one A100 GPU with 40 GB of GPU HBM.",
+        "char_start": 117500,
+        "char_end": 117666
+      }
+    },
+    {
+      "name": "dropout rate",
+      "value": "0.1",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "For dropout, we use dropout 0.1; for masking, we use a padding mask with uniformly-random mask lengths between the total sequence length and the total sequence length minus 20.",
+        "char_start": 117836,
+        "char_end": 118012
+      }
+    },
+    {
+      "name": "precision",
+      "value": "FP16",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Setup",
+        "quote": "We use FP16 for all measurements, except for Local Attention, whose implementation only supports FP32.",
+        "char_start": 118548,
+        "char_end": 118650
+      }
+    },
+    {
+      "name": "head dimension",
+      "symbol": "d",
+      "value": "64-128",
+      "confidence": "guess"
+    },
+    {
+      "name": "number of heads",
+      "value": "16",
+      "applies_to": "GPT-2 medium",
+      "confidence": "guess"
+    },
+    {
+      "name": "number of heads",
+      "value": "16",
+      "confidence": "guess"
+    },
+    {
+      "name": "head dimension",
+      "value": "128",
+      "applies_to": "Figure fig:A100_speedup_128_dim",
+      "confidence": "guess"
+    }
+  ],
+  "training": {
+    "optimizer": "LAMB",
+    "hyperparameters": [
+      {
+        "name": "optimizer",
+        "value": "LAMB",
+        "applies_to": "BERT-large",
+        "confidence": "stated",
+        "provenance": {
+          "section": "BERT",
+          "quote": "In particular, we use the LAMB optimizer with learning rate 3.75e-3, with batch size 448, trained for at most 7100 steps.",
+          "char_start": 98976,
+          "char_end": 99097
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3.75e-3",
+        "applies_to": "BERT-large",
+        "confidence": "stated",
+        "provenance": {
+          "section": "BERT",
+          "quote": "In particular, we use the LAMB optimizer with learning rate 3.75e-3, with batch size 448, trained for at most 7100 steps.",
+          "char_start": 98976,
+          "char_end": 99097
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "448",
+        "applies_to": "BERT-large",
+        "confidence": "stated",
+        "provenance": {
+          "section": "BERT",
+          "quote": "In particular, we use the LAMB optimizer with learning rate 3.75e-3, with batch size 448, trained for at most 7100 steps.",
+          "char_start": 98976,
+          "char_end": 99097
+        }
+      },
+      {
+        "name": "maximum training steps",
+        "value": "7100",
+        "applies_to": "BERT-large",
+        "confidence": "stated",
+        "provenance": {
+          "section": "BERT",
+          "quote": "In particular, we use the LAMB optimizer with learning rate 3.75e-3, with batch size 448, trained for at most 7100 steps.",
+          "char_start": 98976,
+          "char_end": 99097
+        }
+      },
+      {
+        "name": "precision",
+        "value": "FP16",
+        "applies_to": "BERT-large",
+        "confidence": "stated",
+        "provenance": {
+          "section": "BERT",
+          "quote": "We train with FP16 precision using Apex AMP (with O2 optimization level).",
+          "char_start": 99250,
+          "char_end": 99323
+        }
+      },
+      {
+        "name": "AMP optimization level",
+        "value": "O2",
+        "applies_to": "BERT-large",
+        "confidence": "stated",
+        "provenance": {
+          "section": "BERT",
+          "quote": "We train with FP16 precision using Apex AMP (with O2 optimization level).",
+          "char_start": 99250,
+          "char_end": 99323
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "512",
+        "applies_to": "GPT-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "We use an effective batch size of 512, and use gradient accumulation to fit into available GPU memory.",
+          "char_start": 100041,
+          "char_end": 100143
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "AdamW",
+        "applies_to": "GPT-2 small",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "We use the AdamW optimizer, with learning rate 6e-4 for GPT-2 small and 1.5e-4 for GPT-2 medium, and weight decay of 0.1.",
+          "char_start": 100144,
+          "char_end": 100265
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "6e-4",
+        "applies_to": "GPT-2 small",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "We use the AdamW optimizer, with learning rate 6e-4 for GPT-2 small and 1.5e-4 for GPT-2 medium, and weight decay of 0.1.",
+          "char_start": 100144,
+          "char_end": 100265
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "AdamW",
+        "applies_to": "GPT-2 medium",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "We use the AdamW optimizer, with learning rate 6e-4 for GPT-2 small and 1.5e-4 for GPT-2 medium, and weight decay of 0.1.",
+          "char_start": 100144,
+          "char_end": 100265
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "1.5e-4",
+        "applies_to": "GPT-2 medium",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "We use the AdamW optimizer, with learning rate 6e-4 for GPT-2 small and 1.5e-4 for GPT-2 medium, and weight decay of 0.1.",
+          "char_start": 100144,
+          "char_end": 100265
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.1",
+        "applies_to": "GPT-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "We use the AdamW optimizer, with learning rate 6e-4 for GPT-2 small and 1.5e-4 for GPT-2 medium, and weight decay of 0.1.",
+          "char_start": 100144,
+          "char_end": 100265
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "400K",
+        "applies_to": "GPT-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "All models are trained with the same hyperparameters for 400K steps.",
+          "char_start": 100266,
+          "char_end": 100334
+        }
+      },
+      {
+        "name": "sequence length",
+        "value": "1024",
+        "applies_to": "GPT-2 medium",
+        "confidence": "guess"
+      },
+      {
+        "name": "batch size",
+        "value": "64",
+        "applies_to": "GPT-2 medium",
+        "confidence": "guess"
+      },
+      {
+        "name": "sequence length",
+        "value": "1024",
+        "confidence": "guess"
+      },
+      {
+        "name": "batch size",
+        "value": "64",
+        "confidence": "guess"
+      }
+    ],
+    "datasets": [
+      "Wikipedia",
+      "OpenWebtext"
+    ],
+    "hardware": "8\\timesA100-80GB GPUs",
+    "equations": []
+  },
+  "unknowns": [],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/HazyResearch/flash-attention"
+}

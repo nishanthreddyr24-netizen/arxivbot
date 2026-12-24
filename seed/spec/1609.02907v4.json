@@ -1,0 +1,807 @@
+{
+  "arxiv_id": "1609.02907v4",
+  "title": "Semi-Supervised Classification with Graph Convolutional Networks",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:09:10.988822Z"
+  },
+  "summary": "We present a scalable approach for semi-supervised learning on graph-structured data that is based on an efficient variant of convolutional neural networks which operate directly on graphs. We motivate the choice of our convolutional architecture via a localized first-order approximation of spectral graph convolutions. Our model scales linearly in the number of graph edges and learns hidden layer representations that encode both local graph structure and features of nodes. In a number of experiments on citation networks and on a knowledge graph dataset we demonstrate that our approach outperforms related methods by a significant margin.",
+  "components": [
+    {
+      "name": "Graph Convolutional Network",
+      "kind": "module",
+      "role": "A multi-layer graph convolutional network for semi-supervised learning that takes node features and an adjacency matrix to produce class predictions.",
+      "procedure": [
+        {
+          "text": "calculate \\hat{A} = \\tilde{D}^{-\\frac{1}{2}}\\tilde{A}\\tilde{D}^{-\\frac{1}{2}} in a pre-processing step",
+          "provenance": {
+            "section": "Example",
+            "quote": "We first calculate $\\hat{A} = \\tilde{D}^{-\\frac{1}{2}}\\tilde{A}\\tilde{D}^{-\\frac{1}{2}}$ in a pre-processing step.",
+            "char_start": 14328,
+            "char_end": 14442
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "X",
+          "shape": [
+            "N",
+            "C"
+          ],
+          "description": "matrix of node feature vectors"
+        },
+        {
+          "name": "A",
+          "shape": [
+            "N",
+            "N"
+          ],
+          "description": "adjacency matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Z",
+          "shape": [
+            "N",
+            "F"
+          ],
+          "description": "convolved signal matrix / class predictions"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "Z= f(X,A) =  \\text{softmax}\\\notag\\begin{pmatrix}\\tilde{D}^{-\\frac{1}{2}}\\tilde{A}\\tilde{D}^{-\\frac{1}{2}} \\\notag \\text{ReLU}\\\notag\\begin{pmatrix}\\tilde{D}^{-\\frac{1}{2}}\\tilde{A}\\tilde{D}^{-\\frac{1}{2}} X W^{(0)} \\right) W^{(1)} \\right)",
+          "description": "Computes the forward model of a two-layer GCN.",
+          "provenance": {
+            "section": "Example",
+            "quote": "Our forward model then takes the simple form:",
+            "char_start": 14443,
+            "char_end": 14488
+          },
+          "implements": "Graph Convolutional Network"
+        },
+        {
+          "latex": "\\mathcal{L}= -\\sum_{l\\in\\mathcal{Y}_L}\\sum_{f=1}^F Y_{lf} \\ln Z_{lf}",
+          "description": "Computes the cross-entropy error over all labeled examples.",
+          "provenance": {
+            "section": "Example",
+            "quote": "\\mathcal{L}= -\\sum_{l\\in\\mathcal{Y}_L}\\sum_{f=1}^F Y_{lf} \\ln Z_{lf}",
+            "char_start": 15147,
+            "char_end": 15215
+          },
+          "implements": "Graph Convolutional Network"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "number of layers",
+          "value": "two-layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental Set-Up",
+            "quote": "Unless otherwise noted, we train a two-layer GCN as described in Section \\ref{sec:model-example} and evaluate prediction accuracy on a test set of 1,000 labeled examples.",
+            "char_start": 23409,
+            "char_end": 23579
+          }
+        },
+        {
+          "name": "number of layers",
+          "value": "10",
+          "applies_to": "deeper models",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental Set-Up",
+            "quote": "We provide additional experiments using deeper models with up to 10 layers in Appendix \\ref{sec:depth}.",
+            "char_start": 23580,
+            "char_end": 23683
+          }
+        },
+        {
+          "name": "hidden layer size",
+          "value": "32",
+          "applies_to": "random graph datasets",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental Set-Up",
+            "quote": "On the random graph datasets, we use a hidden layer size of 32 units and omit regularization (\\ie neither dropout nor L2 regularization).",
+            "char_start": 24556,
+            "char_end": 24693
+          }
+        },
+        {
+          "name": "dropout rate",
+          "value": "0.5",
+          "applies_to": "Citeseer, Cora and Pubmed",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Semi-Supervised Node Classification",
+            "quote": "We used the following sets of hyperparameters for Citeseer, Cora and Pubmed: 0.5 (dropout rate), $5\\cdot 10^{-4}$ (L2 regularization) and $16$ (number of hidden units); and for NELL: 0.1 (dropout rate), $1\\cdot 10^{-5}$ (L2 regularization) and $64$ (number of hidden units).",
+            "char_start": 28201,
+            "char_end": 28475
+          }
+        },
+        {
+          "name": "L2 regularization factor",
+          "value": "5\\cdot 10^{-4}",
+          "applies_to": "Citeseer, Cora and Pubmed",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Semi-Supervised Node Classification",
+            "quote": "We used the following sets of hyperparameters for Citeseer, Cora and Pubmed: 0.5 (dropout rate), $5\\cdot 10^{-4}$ (L2 regularization) and $16$ (number of hidden units); and for NELL: 0.1 (dropout rate), $1\\cdot 10^{-5}$ (L2 regularization) and $64$ (number of hidden units).",
+            "char_start": 28201,
+            "char_end": 28475
+          }
+        },
+        {
+          "name": "number of hidden units",
+          "value": "16",
+          "applies_to": "Citeseer, Cora and Pubmed",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Semi-Supervised Node Classification",
+            "quote": "We used the following sets of hyperparameters for Citeseer, Cora and Pubmed: 0.5 (dropout rate), $5\\cdot 10^{-4}$ (L2 regularization) and $16$ (number of hidden units); and for NELL: 0.1 (dropout rate), $1\\cdot 10^{-5}$ (L2 regularization) and $64$ (number of hidden units).",
+            "char_start": 28201,
+            "char_end": 28475
+          }
+        },
+        {
+          "name": "dropout rate",
+          "value": "0.1",
+          "applies_to": "NELL",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Semi-Supervised Node Classification",
+            "quote": "We used the following sets of hyperparameters for Citeseer, Cora and Pubmed: 0.5 (dropout rate), $5\\cdot 10^{-4}$ (L2 regularization) and $16$ (number of hidden units); and for NELL: 0.1 (dropout rate), $1\\cdot 10^{-5}$ (L2 regularization) and $64$ (number of hidden units).",
+            "char_start": 28201,
+            "char_end": 28475
+          }
+        },
+        {
+          "name": "L2 regularization factor",
+          "value": "1\\cdot 10^{-5}",
+          "applies_to": "NELL",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Semi-Supervised Node Classification",
+            "quote": "We used the following sets of hyperparameters for Citeseer, Cora and Pubmed: 0.5 (dropout rate), $5\\cdot 10^{-4}$ (L2 regularization) and $16$ (number of hidden units); and for NELL: 0.1 (dropout rate), $1\\cdot 10^{-5}$ (L2 regularization) and $64$ (number of hidden units).",
+            "char_start": 28201,
+            "char_end": 28475
+          }
+        },
+        {
+          "name": "number of hidden units",
+          "value": "64",
+          "applies_to": "NELL",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Semi-Supervised Node Classification",
+            "quote": "We used the following sets of hyperparameters for Citeseer, Cora and Pubmed: 0.5 (dropout rate), $5\\cdot 10^{-4}$ (L2 regularization) and $16$ (number of hidden units); and for NELL: 0.1 (dropout rate), $1\\cdot 10^{-5}$ (L2 regularization) and $64$ (number of hidden units).",
+            "char_start": 28201,
+            "char_end": 28475
+          }
+        },
+        {
+          "name": "number of layers",
+          "value": "3-layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Node Embeddings with Random Weights",
+            "quote": "As an example, consider the following 3-layer GCN model: \\begin{equation} Z= \\tanh\\!\\left(\\hat{A} \\, \\tanh\\!\\left(\\hat{A}\\,\\tanh\\!\\left(\\hat{A} X W^{(0)}\\right) W^{(1)} \\right) W^{(2)} \\right) \\, , \\label{eq:three-layer-gcn} \\end{equation}",
+            "char_start": 38889,
+            "char_end": 39128
+          }
+        },
+        {
+          "name": "hidden layer dimensionality",
+          "value": "4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Node Embeddings with Random Weights",
+            "quote": "Furthermore, we choose a hidden layer dimensionality\\footnote{We originally experimented with a hidden layer dimensionality of $2$ (\\ie same as output layer), but observed that a dimensionality of $4$ resulted in less frequent saturation of $\\tanh(\\cdot)$ units and therefore visually more pleasing results.} of $4$ and a two-dimensional output (so that the output can immediately be visualized in a 2-dim plot).",
+            "char_start": 40771,
+            "char_end": 41183
+          }
+        },
+        {
+          "name": "output layer dimensionality",
+          "value": "two-dimensional",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Node Embeddings with Random Weights",
+            "quote": "Furthermore, we choose a hidden layer dimensionality\\footnote{We originally experimented with a hidden layer dimensionality of $2$ (\\ie same as output layer), but observed that a dimensionality of $4$ resulted in less frequent saturation of $\\tanh(\\cdot)$ units and therefore visually more pleasing results.} of $4$ and a two-dimensional output (so that the output can immediately be visualized in a 2-dim plot).",
+            "char_start": 40771,
+            "char_end": 41183
+          }
+        },
+        {
+          "name": "How are the weights W^{(0)} and W^{(1)} in the Graph Convolutional Network initialized",
+          "value": "Using the initialization described in Glorot and Bengio (2010)",
+          "confidence": "derived",
+          "provenance": {
+            "section": "Experimental Set-Up",
+            "quote": "We initialize weights using the initialization described in",
+            "char_start": 24410,
+            "char_end": 24469
+          },
+          "notes": "found while checking a suspected gap"
+        }
+      ],
+      "depends_on": [
+        "Softmax"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Example",
+        "quote": "Z= f(X,A) = \\mathrm{softmax}\\!\\left(\\hat{A} \\,\\, \\mathrm{ReLU}\\!\\left(\\hat{A} X W^{(0)} \\right) W^{(1)} \\right) \\, .",
+        "char_start": 14506,
+        "char_end": 14623
+      }
+    },
+    {
+      "name": "Cross-Entropy Loss",
+      "kind": "loss",
+      "role": "Computes the classification error over all labeled examples.",
+      "procedure": [],
+      "inputs": [
+        {
+          "name": "Y_lf",
+          "shape": [],
+          "description": "labels"
+        },
+        {
+          "name": "Z_lf",
+          "shape": [],
+          "description": "predictions"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "L",
+          "shape": [],
+          "description": "loss value"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\mathcal{L}= -\\sum_{l\\in\\mathcal{Y}_L}\\sum_{f=1}^F Y_{lf} \\ln Z_{lf}",
+          "description": "Computes the classification error over all labeled examples.",
+          "provenance": {
+            "section": "Example",
+            "quote": "\\mathcal{L}= -\\sum_{l\\in\\mathcal{Y}_L}\\sum_{f=1}^F Y_{lf} \\ln Z_{lf}",
+            "char_start": 15147,
+            "char_end": 15215
+          },
+          "implements": "Cross-Entropy Loss"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Example",
+        "quote": "For semi-supervised multi-class classification, we then evaluate the cross-entropy error over all labeled examples",
+        "char_start": 15014,
+        "char_end": 15128
+      }
+    },
+    {
+      "name": "Pre-processing",
+      "kind": "data",
+      "role": "Calculates the symmetrically normalized and self-loop added adjacency matrix before model execution.",
+      "procedure": [
+        {
+          "text": "calculate \\hat{A} = \\tilde{D}^{-\\frac{1}{2}}\\tilde{A}\\tilde{D}^{-\\frac{1}{2}} in a pre-processing step",
+          "provenance": {
+            "section": "Example",
+            "quote": "We first calculate $\\hat{A} = \\tilde{D}^{-\\frac{1}{2}}\\tilde{A}\\tilde{D}^{-\\frac{1}{2}}$ in a pre-processing step.",
+            "char_start": 14328,
+            "char_end": 14442
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "A",
+          "shape": [
+            "N",
+            "N"
+          ],
+          "description": "adjacency matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "\\hat{A}",
+          "shape": [
+            "N",
+            "N"
+          ],
+          "description": "symmetrically normalized and self-loop added adjacency matrix"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Example",
+        "quote": "We first calculate $\\hat{A} = \\tilde{D}^{-\\frac{1}{2}}\\tilde{A}\\tilde{D}^{-\\frac{1}{2}}$ in a pre-processing step.",
+        "char_start": 14328,
+        "char_end": 14442
+      }
+    },
+    {
+      "name": "Softmax",
+      "kind": "module",
+      "role": "Applies the softmax function row-wise to produce a probability distribution over classes.",
+      "procedure": [
+        {
+          "text": "Applies the softmax function row-wise to produce a probability distribution over classes.",
+          "provenance": {
+            "section": "Example",
+            "quote": "The softmax activation function, defined as $\\mathrm{softmax}(x_i)=\\frac{1}{\\mathcal{Z}}\\exp(x_i)$ with $\\mathcal{Z}=\\sum_i \\exp(x_i)$, is applied row-wise.",
+            "char_start": 14857,
+            "char_end": 15013
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\mathrm{softmax}(x_i)=\\frac{1}{\\mathcal{Z}}\\exp(x_i)",
+          "description": "Computes the softmax activation function for an element x_i with normalization factor Z.",
+          "provenance": {
+            "section": "Example",
+            "quote": "\\mathrm{softmax}(x_i)=\\frac{1}{\\mathcal{Z}}\\exp(x_i)",
+            "char_start": 14902,
+            "char_end": 14954
+          },
+          "implements": "Softmax"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Example",
+        "quote": "The softmax activation function, defined as $\\mathrm{softmax}(x_i)=\\frac{1}{\\mathcal{Z}}\\exp(x_i)$ with $\\mathcal{Z}=\\sum_i \\exp(x_i)$, is applied row-wise.",
+        "char_start": 14857,
+        "char_end": 15013
+      }
+    },
+    {
+      "name": "ReLU",
+      "kind": "module",
+      "role": "Applies point-wise non-linearity to feature representations.",
+      "procedure": [
+        {
+          "text": "Applies point-wise non-linearity to feature representations.",
+          "provenance": {
+            "section": "Fast Approximate Convolutions on Graphs",
+            "quote": "(\\cdot)$ denotes an activation function, such as the $\\mathrm{ReLU}(\\cdot) = \\max(0,\\cdot)$.",
+            "char_start": 5313,
+            "char_end": 5405
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\mathrm{ReLU}(\\cdot) = \\max(0,\\cdot)",
+          "description": "Applies the point-wise Rectified Linear Unit activation function.",
+          "provenance": {
+            "section": "Fast Approximate Convolutions on Graphs",
+            "quote": "(\\cdot)$ denotes an activation function, such as the $\\mathrm{ReLU}(\\cdot) = \\max(0,\\cdot)$.",
+            "char_start": 5313,
+            "char_end": 5405
+          },
+          "implements": "ReLU"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Fast Approximate Convolutions on Graphs",
+        "quote": "(\\cdot)$ denotes an activation function, such as the $\\mathrm{ReLU}(\\cdot) = \\max(0,\\cdot)$.",
+        "char_start": 5313,
+        "char_end": 5405
+      }
+    },
+    {
+      "name": "Residual Graph Convolutional Layer",
+      "kind": "module",
+      "role": "Adds a residual connection from the previous layer's input to facilitate training of deeper models.",
+      "procedure": [
+        {
+          "text": "Adds a residual connection from the previous layer's input to facilitate training of deeper models.",
+          "provenance": {
+            "section": "Experiments on Model Depth",
+            "quote": "between hidden layers to facilitate training of deeper models by enabling the model to carry over information from the previous layer's input",
+            "char_start": 44865,
+            "char_end": 45006
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "H^{(l)}",
+          "shape": [
+            "N",
+            "D"
+          ]
+        },
+        {
+          "name": "\\tilde{A}",
+          "shape": [
+            "N",
+            "N"
+          ]
+        },
+        {
+          "name": "\\tilde{D}",
+          "shape": [
+            "N",
+            "N"
+          ]
+        },
+        {
+          "name": "W^{(l)}",
+          "shape": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "H^{(l+1)}",
+          "shape": []
+        }
+      ],
+      "equations": [
+        {
+          "latex": "H^{(l+1)}= \\sigma\\left(\\tilde{D}^{-\\frac{1}{2}} \\tilde{A}\\tilde{D}^{-\\frac{1}{2}}H^{(l)} W^{(l)} \\right) + H^{(l)}",
+          "description": "Computes the next layer's activations with a residual connection from the previous layer's input.",
+          "implements": "Residual Graph Convolutional Layer"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "Graph Convolutional Network"
+      ],
+      "assumptions": {
+        "modality": "graph",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Experiments on Model Depth",
+        "quote": "H^{(l+1)}= \\sigma\\!\\left(\\tilde{D}^{-\\frac{1}{2}} \\tilde{A}\\tilde{D}^{-\\frac{1}{2}}H^{(l)} W^{(l)} \\right) + H^{(l)} \\, .",
+        "char_start": 45040,
+        "char_end": 45161
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "activation function",
+      "symbol": "\\sigma",
+      "value": "ReLU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Fast Approximate Convolutions on Graphs",
+        "quote": "$\\sigma(\\cdot)$ denotes an activation function, such as the $\\mathrm{ReLU}(\\cdot) = \\max(0,\\cdot)$.",
+        "char_start": 5306,
+        "char_end": 5405
+      }
+    },
+    {
+      "name": "activation function",
+      "value": "softmax",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Example",
+        "quote": "Z= f(X,A) = \\mathrm{softmax}\\!\\left(\\hat{A} \\,\\, \\mathrm{ReLU}\\!\\left(\\hat{A} X W^{(0)} \\right) W^{(1)} \\right) \\, .",
+        "char_start": 14506,
+        "char_end": 14623
+      }
+    },
+    {
+      "name": "activation function",
+      "value": "\\tanh",
+      "confidence": "derived",
+      "provenance": {
+        "section": "Node Embeddings with Random Weights",
+        "quote": "As an example, consider the following 3-layer GCN model: \\begin{equation} Z= \\tanh\\!\\left(\\hat{A} \\, \\tanh\\!\\left(\\hat{A}\\,\\tanh\\!\\left(\\hat{A} X W^{(0)}\\right) W^{(1)} \\right) W^{(2)} \\right) \\, , \\label{eq:three-layer-gcn} \\end{equation}",
+        "char_start": 38889,
+        "char_end": 39128
+      }
+    },
+    {
+      "name": "number of units",
+      "value": "16",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiments on Model Depth",
+        "quote": "Other hyperparameters are chosen as follows: 0.5 (dropout rate, first and last layer), $5\\cdot 10^{-4}$ (L2 regularization, first layer), 16 (number of units for each hidden layer) and 0.01 (learning rate).",
+        "char_start": 45370,
+        "char_end": 45576
+      }
+    }
+  ],
+  "training": {
+    "objective": "For semi-supervised multi-class classification, we then evaluate the cross-entropy error over all labeled examples: \\mathcal{L}= -\\sum_{l\\in\\mathcal{Y}_L}\\sum_{f=1}^F Y_{lf} \\ln Z_{lf}",
+    "optimizer": "Adam",
+    "hyperparameters": [
+      {
+        "name": "optimizer",
+        "value": "gradient descent",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Example",
+          "quote": "The neural network weights $W^{(0)}$ and $W^{(1)}$ are trained using gradient descent.",
+          "char_start": 15317,
+          "char_end": 15403
+        }
+      },
+      {
+        "name": "batch type",
+        "value": "batch gradient descent",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Example",
+          "quote": "In this work, we perform batch gradient descent using the full dataset for every training iteration, which is a viable option as long as datasets fit in memory.",
+          "char_start": 15404,
+          "char_end": 15564
+        }
+      },
+      {
+        "name": "validation set size",
+        "value": "500",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Set-Up",
+          "quote": "We choose the same dataset splits as in \\cite{yang2016revisiting} with an additional validation set of 500 labeled examples for hyperparameter optimization (dropout rate for all layers, L2 regularization factor for the first GCN layer and number of hidden units).",
+          "char_start": 23684,
+          "char_end": 23947
+        }
+      },
+      {
+        "name": "maximum number of epochs",
+        "value": "200",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Set-Up",
+          "quote": "We train all models for a maximum of 200 epochs (training iterations) using Adam \\citep{kingma2014adam} with a learning rate of $0.01$ and early stopping with a window size of $10$, \\ie we stop training if the validation loss does not decrease for 10 consecutive epochs.",
+          "char_start": 24139,
+          "char_end": 24409
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Set-Up",
+          "quote": "We train all models for a maximum of 200 epochs (training iterations) using Adam \\citep{kingma2014adam} with a learning rate of $0.01$ and early stopping with a window size of $10$, \\ie we stop training if the validation loss does not decrease for 10 consecutive epochs.",
+          "char_start": 24139,
+          "char_end": 24409
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.01",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Set-Up",
+          "quote": "We train all models for a maximum of 200 epochs (training iterations) using Adam \\citep{kingma2014adam} with a learning rate of $0.01$ and early stopping with a window size of $10$, \\ie we stop training if the validation loss does not decrease for 10 consecutive epochs.",
+          "char_start": 24139,
+          "char_end": 24409
+        }
+      },
+      {
+        "name": "early stopping window size",
+        "value": "10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental Set-Up",
+          "quote": "We train all models for a maximum of 200 epochs (training iterations) using Adam \\citep{kingma2014adam} with a learning rate of $0.01$ and early stopping with a window size of $10$, \\ie we stop training if the validation loss does not decrease for 10 consecutive epochs.",
+          "char_start": 24139,
+          "char_end": 24409
+        }
+      },
+      {
+        "name": "number of iterations",
+        "value": "10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Baselines",
+          "quote": "We run iterative classification (relational classifier) with a random node ordering for 10 iterations on all unlabeled nodes (bootstrapped using the local classifier).",
+          "char_start": 25654,
+          "char_end": 25821
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "100",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training Time per Epoch",
+          "quote": "Here, we report results for the mean training time per epoch (forward pass, cross-entropy calculation, backward pass) for 100 epochs on simulated random graphs, measured in seconds wall-clock time.",
+          "char_start": 31202,
+          "char_end": 31399
+        }
+      },
+      {
+        "name": "number of training iterations",
+        "value": "300",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Semi-Supervised Node Embeddings",
+          "quote": "We train for 300 training iterations using Adam \\citep{kingma2014adam} with a learning rate of $0.01$ on a cross-entropy loss.",
+          "char_start": 42223,
+          "char_end": 42349
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "400",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments on Model Depth",
+          "quote": "On each cross-validation split, we train for 400 epochs (without early stopping) using the Adam optimizer \\citep{kingma2014adam} with a learning rate of $0.01$.",
+          "char_start": 45209,
+          "char_end": 45369
+        }
+      },
+      {
+        "name": "dropout rate",
+        "value": "0.5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments on Model Depth",
+          "quote": "Other hyperparameters are chosen as follows: 0.5 (dropout rate, first and last layer), $5\\cdot 10^{-4}$ (L2 regularization, first layer), 16 (number of units for each hidden layer) and 0.01 (learning rate).",
+          "char_start": 45370,
+          "char_end": 45576
+        }
+      },
+      {
+        "name": "L2 regularization",
+        "value": "5\\cdot 10^{-4}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments on Model Depth",
+          "quote": "Other hyperparameters are chosen as follows: 0.5 (dropout rate, first and last layer), $5\\cdot 10^{-4}$ (L2 regularization, first layer), 16 (number of units for each hidden layer) and 0.01 (learning rate).",
+          "char_start": 45370,
+          "char_end": 45576
+        }
+      }
+    ],
+    "datasets": [
+      "Citeseer",
+      "Cora",
+      "Pubmed",
+      "NELL"
+    ],
+    "hardware": "GeForce(R) GTX TITAN X",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "Do the weight matrices W^{(0)} and W^{(1)} in the Graph Convolutional Network have bias terms?",
+      "why_it_matters": "Adding an unexpected bias vector changes the expected input shapes and number of trainable parameters.",
+      "severity": "significant",
+      "searched": [
+        "Neural Networks on Graphs",
+        "Relation to Weisfeiler-Lehman Algorithm",
+        "Semi-Supervised Model",
+        "Evaluation of Propagation Model",
+        "Example"
+      ],
+      "conventional_default": "false",
+      "applies_to": "Graph Convolutional Network",
+      "phase": "build"
+    },
+    {
+      "question": "What are the optimizer's coefficients (beta1, beta2, epsilon) for Adam?",
+      "why_it_matters": "Using default settings in different deep learning frameworks can lead to slightly different training dynamics.",
+      "severity": "minor",
+      "searched": [
+        "Experiments on Model Depth",
+        "Spectral Graph Convolutions",
+        "Experimental Set-Up",
+        "Semi-Supervised Node Embeddings",
+        "Example"
+      ],
+      "conventional_default": "beta_1=0.9, beta_2=0.999, epsilon=1e-8",
+      "phase": "run"
+    },
+    {
+      "question": "What is the weight decay schedule or coefficient for Adam beyond L2 regularization?",
+      "why_it_matters": "Applying weight decay on top of L2 regularization changes the effective regularization strength.",
+      "severity": "minor",
+      "searched": [
+        "Experimental Set-Up",
+        "Experiments on Model Depth",
+        "Spectral Graph Convolutions",
+        "Semi-Supervised Node Embeddings",
+        "Semi-Supervised Node Classification"
+      ],
+      "conventional_default": "0.0",
+      "phase": "run"
+    },
+    {
+      "question": "Is any gradient clipping applied during training?",
+      "why_it_matters": "Without gradient clipping, exploding gradients can cause training divergence in deeper models.",
+      "severity": "minor",
+      "searched": [
+        "Example",
+        "Node Embeddings with Random Weights",
+        "Memory requirement",
+        "Introduction"
+      ],
+      "conventional_default": "None",
+      "phase": "run"
+    },
+    {
+      "question": "How is weight decay implemented alongside L2 regularization?",
+      "why_it_matters": "Applying L2 regularization directly to the loss versus as weight decay in the optimizer behaves differently for Adam.",
+      "severity": "minor",
+      "searched": [
+        "Layer-Wise Linear Model",
+        "Experimental Set-Up",
+        "Semi-Supervised Node Classification",
+        "Evaluation of Propagation Model",
+        "Graph-Based Semi-Supervised Learning"
+      ],
+      "conventional_default": "L2 loss penalty",
+      "phase": "run"
+    },
+    {
+      "question": "How is the final checkpoint chosen after early stopping?",
+      "why_it_matters": "Choosing the checkpoint with the lowest validation loss versus the last epoch before stopping affects final test accuracy.",
+      "severity": "minor",
+      "searched": [
+        "Experiments on Model Depth",
+        "Experimental Set-Up",
+        "Semi-Supervised Classification with Graph Convolutional Networks",
+        "Semi-Supervised Node Embeddings",
+        "Baselines"
+      ],
+      "conventional_default": "minimum validation loss",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/tkipf/gcn"
+}

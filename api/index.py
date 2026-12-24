@@ -5,14 +5,16 @@ so the same file runs locally under uvicorn and in production as a function.
 
 Two constraints come from the host and are visible throughout:
 
-*No filesystem.* Everything the pipeline caches goes through
-:mod:`arxivbot.storage`, pointed at a database here. Set ARXIVBOT_STORE=sqlite
-with ARXIVBOT_STORE_PATH on a mounted volume, or point it at a hosted database.
+*No lasting filesystem.* Everything the pipeline caches goes through
+:mod:`arxivbot.storage`. A new instance starts out with the papers shipped in
+`seed/`, and keeps what it reads for as long as it lives. For something that
+lasts, connect a Vercel Blob store, or set ARXIVBOT_STORE=sqlite with
+ARXIVBOT_STORE_PATH on a mounted volume.
 
-*A request cannot run forever.* Reading a new paper is a dozen model calls and
-a rate limit away from a minute or more, so it is a job: a POST starts it, the
-client polls and is told what has been found so far, and the work survives in
-the store rather than in the memory of one invocation.
+*Two requests may reach two machines.* Reading a new paper takes a minute or
+more. A job that one request starts and the next asks about would be unknown
+to whichever instance answers, so `/api/read` does the work and reports it
+down the same connection.
 """
 
 from __future__ import annotations
@@ -66,8 +68,15 @@ app = FastAPI(title="arxivbot", docs_url="/api/docs", openapi_url="/api/openapi.
 # limited to papers already in the store and every other model call to replies
 # already cached, so a public demo costs nothing and cannot be drained.
 # Enforced in the model layer by `cache_only`, not by asking endpoints to
-# behave.
-DEMO = os.environ.get("ARXIVBOT_DEMO", "").lower() in ("1", "true", "yes", "on")
+# behave. A Vercel deployment with no key is one too: it has nothing to spend.
+HOSTED = bool(os.environ.get("VERCEL"))
+DEMO = os.environ.get("ARXIVBOT_DEMO", "").lower() in ("1", "true", "yes", "on") or (
+    HOSTED and not LLMConfig.from_env().api_key
+)
+if HOSTED:
+    os.environ.setdefault("ARXIVBOT_SEED", str(Path(__file__).resolve().parent.parent / "seed"))
+    if os.environ.get("BLOB_STORE_ID") or os.environ.get("BLOB_READ_WRITE_TOKEN"):
+        os.environ.setdefault("ARXIVBOT_STORE", "blob")
 
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 # The frontend may be served from a different origin than the function.
@@ -187,6 +196,13 @@ class Job:
         elif event == "challenged":
             self.gaps.append({"question": what["question"], "stands": what["stands"]})
 
+
+UNBUFFERED = {
+    # no-transform: a proxy that compressed this would also buffer it.
+    "Cache-Control": "no-cache, no-transform",
+    "X-Accel-Buffering": "no",
+    "Content-Encoding": "identity",
+}
 
 # In-process only. A function instance may be recycled between polls, so a
 # lost job is a normal outcome: the client re-POSTs and the store means the
@@ -343,9 +359,14 @@ def read_spec(id: str = Query(...)) -> dict:
 
 
 @app.get("/api/source")
-def source(id: str = Query(...)) -> dict:
+def source(response: Response, id: str = Query(...)) -> dict:
     """The paper itself, laid out, with source offsets on every token."""
-    return typeset(document(id))
+    laid_out = typeset(document(id))
+    if HOSTED and store.has_version(id):
+        # A numbered version never changes, and arXiv should be asked for it
+        # once and not once a visitor. Vercel drops this at the next deploy.
+        response.headers["Vercel-CDN-Cache-Control"] = "max-age=604800"
+    return laid_out
 
 
 def _already_read(ident: str):
@@ -416,6 +437,23 @@ def _track(job: Job, *, locked: bool = False) -> str:
         return add()
 
 
+@app.post("/api/read")
+def read_and_report(request: ExtractRequest) -> StreamingResponse:
+    """Read a paper and say what has been found, one JSON object a line.
+
+    Refusals happen before the first line, so they still arrive as a status.
+    """
+    job = JOBS[start_extract(request)["job"]]
+
+    def body():
+        while job.state == "running":
+            yield json.dumps(_progress(job)) + "\n"
+            time.sleep(0.7)
+        yield json.dumps(_progress(job)) + "\n"
+
+    return StreamingResponse(body(), media_type="application/x-ndjson", headers=UNBUFFERED)
+
+
 @app.get("/api/job")
 def read_job(id: str = Query(...)) -> dict:
     job = JOBS.get(id)
@@ -423,6 +461,10 @@ def read_job(id: str = Query(...)) -> dict:
         # An instance was recycled, or the id is wrong. Either way the caller
         # should start again; the store makes that cheap.
         raise HTTPException(status_code=404, detail="unknown job")
+    return _progress(job)
+
+
+def _progress(job: Job) -> dict:
     return {
         "state": job.state,
         "stage": job.stage,
@@ -479,12 +521,7 @@ def _stream(chunks) -> StreamingResponse:
     return StreamingResponse(
         body(),
         media_type="text/plain; charset=utf-8",
-        headers={
-            # no-transform: a proxy that compressed this would also buffer it.
-            "Cache-Control": "no-cache, no-transform",
-            "X-Accel-Buffering": "no",
-            "Content-Encoding": "identity",
-        },
+        headers=UNBUFFERED,
     )
 
 

@@ -1,0 +1,1480 @@
+{
+  "arxiv_id": "1910.10683v4",
+  "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:45.011093Z"
+  },
+  "summary": "Transfer learning, where a model is first pre-trained on a data-rich task before being fine-tuned on a downstream task, has emerged as a powerful technique in natural language processing (NLP). The effectiveness of transfer learning has given rise to a diversity of approaches, methodology, and practice. In this paper, we explore the landscape of transfer learning techniques for NLP by introducing a unified framework that converts all text-based language problems into a text-to-text format. Our systematic study compares pre-training objectives, architectures, unlabeled data sets, transfer approaches, and other factors on dozens of language understanding tasks. By combining the insights from our exploration with scale and our new ``Colossal Clean Crawled Corpus'', we achieve state-of-the-art results on many benchmarks covering summarization, question answering, text classification, and more. To facilitate future work on transfer learning for NLP, we release our data set, pre-trained models, and code.",
+  "components": [
+    {
+      "name": "Encoder-decoder Transformer",
+      "kind": "module",
+      "role": "The paper's base encoder-decoder architecture that maps an input sequence to an output sequence using self-attention, encoder-decoder attention, and feed-forward networks.",
+      "procedure": [
+        {
+          "text": "First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.",
+          "provenance": {
+            "section": "Model",
+            "quote": "First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.",
+            "char_start": 13553,
+            "char_end": 13665
+          }
+        },
+        {
+          "text": "The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.",
+          "provenance": {
+            "section": "Model",
+            "quote": "a self-attention layer followed by a small feed-forward network.",
+            "char_start": 13756,
+            "char_end": 13820
+          }
+        },
+        {
+          "text": "Layer normalization is applied to the input of each subcomponent."
+        },
+        {
+          "text": "After layer normalization, a residual skip connection adds each subcomponent's input to its output."
+        },
+        {
+          "text": "Dropout is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "input sequence",
+          "shape": [
+            "batch",
+            "seq"
+          ],
+          "description": "An input sequence of tokens"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output sequence",
+          "shape": [
+            "batch",
+            "seq"
+          ],
+          "description": "An output sequence"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "feed-forward dimension",
+          "symbol": "d_{\\mathrm{ff}}",
+          "value": "4096",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Scaling",
+            "quote": "To experiment with increased model size, we follow the guidelines of ``BERT\\textsubscript{LARGE}'' \\cite{devlin2018bert} and use $d_{\\mathrm{ff}} = 4096$, $d_{\\mathrm{model}} = 1024$, $d_{\\mathrm{kv}} = 64$ and $16$-head attention mechanisms.",
+            "char_start": 120826,
+            "char_end": 121068
+          }
+        },
+        {
+          "name": "model dimension",
+          "symbol": "d_{\\mathrm{model}}",
+          "value": "1024",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Scaling",
+            "quote": "To experiment with increased model size, we follow the guidelines of ``BERT\\textsubscript{LARGE}'' \\cite{devlin2018bert} and use $d_{\\mathrm{ff}} = 4096$, $d_{\\mathrm{model}} = 1024$, $d_{\\mathrm{kv}} = 64$ and $16$-head attention mechanisms.",
+            "char_start": 120826,
+            "char_end": 121068
+          }
+        },
+        {
+          "name": "key-value dimension",
+          "symbol": "d_{\\mathrm{kv}}",
+          "value": "64",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Scaling",
+            "quote": "To experiment with increased model size, we follow the guidelines of ``BERT\\textsubscript{LARGE}'' \\cite{devlin2018bert} and use $d_{\\mathrm{ff}} = 4096$, $d_{\\mathrm{model}} = 1024$, $d_{\\mathrm{kv}} = 64$ and $16$-head attention mechanisms.",
+            "char_start": 120826,
+            "char_end": 121068
+          }
+        },
+        {
+          "name": "number of heads",
+          "value": "16",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Scaling",
+            "quote": "To experiment with increased model size, we follow the guidelines of ``BERT\\textsubscript{LARGE}'' \\cite{devlin2018bert} and use $d_{\\mathrm{ff}} = 4096$, $d_{\\mathrm{model}} = 1024$, $d_{\\mathrm{kv}} = 64$ and $16$-head attention mechanisms.",
+            "char_start": 120826,
+            "char_end": 121068
+          }
+        },
+        {
+          "name": "number of layers",
+          "value": "16",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Scaling",
+            "quote": "We then generate two variants with $16$ and $32$ layers each in the encoder and decoder, producing models with $2\\times$ and $4\\times$ as many parameters as our original model.",
+            "char_start": 121069,
+            "char_end": 121245
+          }
+        },
+        {
+          "name": "number of layers",
+          "value": "32",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Scaling",
+            "quote": "We then generate two variants with $16$ and $32$ layers each in the encoder and decoder, producing models with $2\\times$ and $4\\times$ as many parameters as our original model.",
+            "char_start": 121069,
+            "char_end": 121245
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Model",
+        "quote": "Overall, our encoder-decoder Transformer implementation closely follows its originally-proposed form \\citep{vaswani2017attention}.",
+        "char_start": 13422,
+        "char_end": 13552
+      }
+    },
+    {
+      "name": "Span-corruption objective",
+      "kind": "loss",
+      "role": "A denoising objective that replaces contiguous spans of input tokens with sentinel tokens and trains the model to predict the missing spans.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "Encoder-decoder Transformer"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Corrupting Spans",
+        "quote": "To test this idea, we consider an objective that specifically corrupts contiguous, randomly-spaced spans of tokens.",
+        "char_start": 81805,
+        "char_end": 81920
+      }
+    },
+    {
+      "name": "AdaFactor optimizer",
+      "kind": "schedule",
+      "role": "An optimization algorithm used to train the models with lower memory overhead.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "unspecified",
+        "ordering": "unspecified",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Training",
+        "quote": "For optimization, we use AdaFactor \\citep{shazeer2018adafactor}.",
+        "char_start": 38299,
+        "char_end": 38363
+      }
+    },
+    {
+      "name": "Inverse square root learning rate schedule",
+      "kind": "schedule",
+      "role": "Sets a constant learning rate for warm-up steps and then exponentially decays the learning rate based on the current iteration.",
+      "procedure": [
+        {
+          "text": "Sets a constant learning rate of 0.01 for the first 10,000 steps",
+          "provenance": {
+            "section": "Training",
+            "quote": "This sets a constant learning rate of $0.01$ for the first $10^{4}$ steps, then exponentially decays the learning rate until pre-training is over.",
+            "char_start": 39836,
+            "char_end": 39982
+          }
+        },
+        {
+          "text": "Exponentially decays the learning rate until pre-training is over",
+          "provenance": {
+            "section": "Training",
+            "quote": "This sets a constant learning rate of $0.01$ for the first $10^{4}$ steps, then exponentially decays the learning rate until pre-training is over.",
+            "char_start": 39836,
+            "char_end": 39982
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "1 \\big/ \\sqrt{\\max(n, k)}",
+          "description": "Computes the inverse square root learning rate schedule based on the current training iteration and number of warm-up steps.",
+          "provenance": {
+            "section": "Training",
+            "quote": "$1 \\big/ \\sqrt{\\max(n, k)}$ where $n$ is the current training iteration and $k$ is the number of warm-up steps (set to $10^{4}$ in all of our experiments).",
+            "char_start": 39680,
+            "char_end": 39835
+          },
+          "implements": "Inverse square root learning rate schedule"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Training",
+        "quote": "During pre-training, we use an ``inverse square root'' learning rate schedule",
+        "char_start": 39601,
+        "char_end": 39678
+      }
+    },
+    {
+      "name": "Relative position embeddings",
+      "kind": "module",
+      "role": "Adds learned scalar biases to the attention logit weights according to the offset between the key and query tokens.",
+      "procedure": [
+        {
+          "text": "Produce a different learned embedding according to the offset between the key and query being compared in the self-attention mechanism"
+        },
+        {
+          "text": "Add a scalar that is added to the corresponding logit used for computing the attention weights"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "Encoder-decoder Transformer"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Model",
+        "quote": "We use a simplified form of position embeddings where each ``embedding'' is simply a scalar that is added to the corresponding logit used for computing the attention weights.",
+        "char_start": 15547,
+        "char_end": 15721
+      }
+    },
+    {
+      "name": "Simplified layer normalization",
+      "kind": "module",
+      "role": "Rescales activations without applying an additive bias, placed outside the residual path.",
+      "procedure": [
+        {
+          "text": "Rescale activations without applying an additive bias",
+          "provenance": {
+            "section": "Model",
+            "quote": "We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.",
+            "char_start": 13907,
+            "char_end": 14030
+          }
+        },
+        {
+          "text": "Apply layer normalization to the input of each subcomponent",
+          "provenance": {
+            "section": "Model",
+            "quote": "Layer normalization \\citep{ba2016layer} is applied to the input of each subcomponent.",
+            "char_start": 13821,
+            "char_end": 13906
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "Encoder-decoder Transformer"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Model",
+        "quote": "We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.",
+        "char_start": 13907,
+        "char_end": 14030
+      }
+    },
+    {
+      "name": "Beam search",
+      "kind": "procedure",
+      "role": "Generates output sequences by maintaining a fixed number of highest-probability partial hypotheses.",
+      "procedure": [
+        {
+          "text": "Specifically, we use a beam width of 4 and a length penalty of \\alpha = 0.6 \\citep{wu2016google} for the WMT translation and CNN/DM summarization tasks.",
+          "provenance": {
+            "section": "Putting It All Together",
+            "quote": "Specifically, we use a beam width of $4$ and a length penalty of $\\alpha = 0.6$ \\citep{wu2016google} for the WMT translation and CNN/DM summarization tasks.",
+            "char_start": 133909,
+            "char_end": 134065
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "What sampling, search, or threshold strategy is used at inference time",
+          "value": "Greedy decoding for previous results, and beam search with a beam width of 4 and a length penalty of alpha = 0.6 for WMT translation and CNN/DM summarization tasks.",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Putting It All Together",
+            "quote": "Specifically, we use a beam width of $4$ and a length penalty of $\\alpha = 0.6$ \\citep{wu2016google} for the WMT translation and CNN/DM summarization tasks.",
+            "char_start": 133909,
+            "char_end": 134065
+          },
+          "notes": "found while checking a suspected gap"
+        }
+      ],
+      "depends_on": [
+        "Encoder-decoder Transformer"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "SentencePiece tokenizer",
+      "kind": "data",
+      "role": "Encodes raw text as WordPiece subword tokens using a fixed vocabulary.",
+      "procedure": [
+        {
+          "text": "We use SentencePiece \\citep{kudo2018sentencepiece} to encode text as WordPiece tokens \\citep{sennrich2015neural,kudo2018subword}.",
+          "provenance": {
+            "section": "Vocabulary",
+            "quote": "We use SentencePiece \\citep{kudo2018sentencepiece} to encode text as WordPiece tokens \\citep{sennrich2015neural,kudo2018subword}.",
+            "char_start": 41208,
+            "char_end": 41337
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "What is the tokenization algorithm and vocabulary size",
+          "value": "SentencePiece, 32000",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Vocabulary",
+            "quote": "We use SentencePiece \\citep{kudo2018sentencepiece} to encode text as WordPiece tokens \\citep{sennrich2015neural,kudo2018subword}. For all experiments, we use a vocabulary of $32{,}000$ wordpieces.",
+            "char_start": 41208,
+            "char_end": 41404
+          },
+          "notes": "found while checking a suspected gap"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Vocabulary",
+        "quote": "We use SentencePiece \\citep{kudo2018sentencepiece} to encode text as WordPiece tokens \\citep{sennrich2015neural,kudo2018subword}.",
+        "char_start": 41208,
+        "char_end": 41337
+      }
+    },
+    {
+      "name": "Teacher forcing",
+      "kind": "procedure",
+      "role": "Trains the model using maximum likelihood with ground-truth previous tokens as inputs during generation.",
+      "procedure": [
+        {
+          "text": "Specifically, the model is trained with a maximum likelihood objective (using \"teacher forcing\" \\citep{williams1989learning}) regardless of the task."
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "number of embeddings",
+      "value": "32",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "In this work, we use $32$ embeddings for all of our models with ranges that increase in size logarithmically up to an offset of $128$ beyond which we assign all relative positions to the same embedding.",
+        "char_start": 16025,
+        "char_end": 16227
+      }
+    },
+    {
+      "name": "maximum offset for relative position embeddings",
+      "value": "128",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "In this work, we use $32$ embeddings for all of our models with ranges that increase in size logarithmically up to an offset of $128$ beyond which we assign all relative positions to the same embedding.",
+        "char_start": 16025,
+        "char_end": 16227
+      }
+    },
+    {
+      "name": "number of blocks",
+      "value": "12",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "Specifically, both the encoder and decoder consist of $12$ blocks (each block comprising self-attention, optional encoder-decoder attention, and a feed-forward network).",
+        "char_start": 37101,
+        "char_end": 37270
+      }
+    },
+    {
+      "name": "output dimensionality",
+      "symbol": "d_{\\mathrm{ff}}像是3072",
+      "value": "3072",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "The feed-forward networks in each block consist of a dense layer with an output dimensionality of $d_{\\mathrm{ff}} = 3072$ followed by a ReLU nonlinearity and another dense layer.",
+        "char_start": 37271,
+        "char_end": 37450
+      }
+    },
+    {
+      "name": "inner dimensionality",
+      "symbol": "d_{\\mathrm{kv}}",
+      "value": "64",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "The ``key'' and ``value'' matrices of all attention mechanisms have an inner dimensionality of $d_{\\mathrm{kv}} = 64$ and all attention mechanisms have $12$ heads.",
+        "char_start": 37451,
+        "char_end": 37614
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "12",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "The ``key'' and ``value'' matrices of all attention mechanisms have an inner dimensionality of $d_{\\mathrm{kv}} = 64$ and all attention mechanisms have $12$ heads.",
+        "char_start": 37451,
+        "char_end": 37614
+      }
+    },
+    {
+      "name": "dimensionality",
+      "symbol": "d_{\\mathrm{model}}",
+      "value": "768",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "All other sub-layers and embeddings have a dimensionality of $d_{\\mathrm{model}} = 768$.",
+        "char_start": 37615,
+        "char_end": 37703
+      }
+    },
+    {
+      "name": "dropout probability",
+      "value": "0.1",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "For regularization, we use a dropout probability of $0.1$ everywhere dropout is applied in the model.",
+        "char_start": 37917,
+        "char_end": 38018
+      }
+    },
+    {
+      "name": "vocabulary size",
+      "value": "32000",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Vocabulary",
+        "quote": "For all experiments, we use a vocabulary of $32{,}000$ wordpieces.",
+        "char_start": 41338,
+        "char_end": 41404
+      }
+    },
+    {
+      "name": "inner dimensionality",
+      "symbol": "d",
+      "value": "32",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Fine-tuning Methods",
+        "quote": "For adapter layers, we report the performance using an inner dimensionality $d$ of $32$, $128$, $512$, $2048$.",
+        "char_start": 103443,
+        "char_end": 103553
+      }
+    },
+    {
+      "name": "inner dimensionality",
+      "symbol": "d",
+      "value": "128",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Fine-tuning Methods",
+        "quote": "For adapter layers, we report the performance using an inner dimensionality $d$ of $32$, $128$, $512$, $2048$.",
+        "char_start": 103443,
+        "char_end": 103553
+      }
+    },
+    {
+      "name": "inner dimensionality",
+      "symbol": "d",
+      "value": "512",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Fine-tuning Methods",
+        "quote": "For adapter layers, we report the performance using an inner dimensionality $d$ of $32$, $128$, $512$, $2048$.",
+        "char_start": 103443,
+        "char_end": 103553
+      }
+    },
+    {
+      "name": "inner dimensionality",
+      "symbol": "d",
+      "value": "2048",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Fine-tuning Methods",
+        "quote": "For adapter layers, we report the performance using an inner dimensionality $d$ of $32$, $128$, $512$, $2048$.",
+        "char_start": 103443,
+        "char_end": 103553
+      }
+    },
+    {
+      "name": "number of parameters",
+      "value": "220\\mathrm{M}",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Scaling",
+        "quote": "We start with our baseline model, which has $220\\mathrm{M}$ parameters and is pre-trained and fine-tuned for $2^{19}$ and $2^{18}$ steps respectively.",
+        "char_start": 120593,
+        "char_end": 120743
+      }
+    },
+    {
+      "name": "d_model",
+      "symbol": "d_model",
+      "value": "1,024",
+      "applies_to": "Large",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "Specifically, this variant uses $d_{\\mathrm{model}} = 1{,}024$, $d_{\\mathrm{ff}} = 4{,}096$, $d_{\\mathrm{kv}} = 64$, $16$-headed attention, and $24$ layers each in the encoder and decoder, resulting in around $770$ million parameters.",
+        "char_start": 130171,
+        "char_end": 130405
+      }
+    },
+    {
+      "name": "d_ff",
+      "symbol": "d_ff",
+      "value": "4,096",
+      "applies_to": "Large",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "Specifically, this variant uses $d_{\\mathrm{model}} = 1{,}024$, $d_{\\mathrm{ff}} = 4{,}096$, $d_{\\mathrm{kv}} = 64$, $16$-headed attention, and $24$ layers each in the encoder and decoder, resulting in around $770$ million parameters.",
+        "char_start": 130171,
+        "char_end": 130405
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "16",
+      "applies_to": "Large",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "Specifically, this variant uses $d_{\\mathrm{model}} = 1{,}024$, $d_{\\mathrm{ff}} = 4{,}096$, $d_{\\mathrm{kv}} = 64$, $16$-headed attention, and $24$ layers each in the encoder and decoder, resulting in around $770$ million parameters.",
+        "char_start": 130171,
+        "char_end": 130405
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "24",
+      "applies_to": "Large",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "Specifically, this variant uses $d_{\\mathrm{model}} = 1{,}024$, $d_{\\mathrm{ff}} = 4{,}096$, $d_{\\mathrm{kv}} = 64$, $16$-headed attention, and $24$ layers each in the encoder and decoder, resulting in around $770$ million parameters.",
+        "char_start": 130171,
+        "char_end": 130405
+      }
+    },
+    {
+      "name": "d_model",
+      "symbol": "d_model",
+      "value": "1024",
+      "applies_to": "3B and 11B",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "In both cases, we use $d_{\\mathrm{model}} = 1024$, a $24$ layer encoder and decoder, and $d_{\\mathrm{kv}} = 128$.",
+        "char_start": 130554,
+        "char_end": 130667
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "24",
+      "applies_to": "3B and 11B",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "In both cases, we use $d_{\\mathrm{model}} = 1024$, a $24$ layer encoder and decoder, and $d_{\\mathrm{kv}} = 128$.",
+        "char_start": 130554,
+        "char_end": 130667
+      }
+    },
+    {
+      "name": "d_kv",
+      "symbol": "d_kv",
+      "value": "128",
+      "applies_to": "3B and 11B",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "In both cases, we use $d_{\\mathrm{model}} = 1024$, a $24$ layer encoder and decoder, and $d_{\\mathrm{kv}} = 128$.",
+        "char_start": 130554,
+        "char_end": 130667
+      }
+    },
+    {
+      "name": "beam width",
+      "value": "4",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "Specifically, we use a beam width of $4$ and a length penalty of $\\alpha = 0.6$ \\citep{wu2016google} for the WMT translation and CNN/DM summarization tasks.",
+        "char_start": 133909,
+        "char_end": 134065
+      }
+    },
+    {
+      "name": "length penalty alpha",
+      "symbol": "\\alpha",
+      "value": "0.6",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Putting It All Together",
+        "quote": "Specifically, we use a beam width of $4$ and a length penalty of $\\alpha = 0.6$ \\citep{wu2016google} for the WMT translation and CNN/DM summarization tasks.",
+        "char_start": 133909,
+        "char_end": 134065
+      }
+    },
+    {
+      "name": "d_model",
+      "symbol": "d_model",
+      "value": "512",
+      "applies_to": "Small",
+      "confidence": "guess"
+    },
+    {
+      "name": "d_ff",
+      "symbol": "d_ff",
+      "value": "2,048",
+      "applies_to": "Small",
+      "confidence": "guess"
+    },
+    {
+      "name": "number of heads",
+      "value": "8",
+      "applies_to": "Small",
+      "confidence": "guess"
+    },
+    {
+      "name": "number of layers",
+      "value": "6",
+      "applies_to": "Small",
+      "confidence": "guess"
+    },
+    {
+      "name": "d_ff",
+      "symbol": "d_ff",
+      "value": "16,384",
+      "applies_to": "3B",
+      "confidence": "guess"
+    },
+    {
+      "name": "number of heads",
+      "value": "32",
+      "applies_to": "3B",
+      "confidence": "guess"
+    },
+    {
+      "name": "d_ff",
+      "symbol": "d_ff",
+      "value": "65,536",
+      "applies_to": "11B",
+      "confidence": "guess"
+    },
+    {
+      "name": "number of heads",
+      "value": "128",
+      "applies_to": "11B",
+      "confidence": "guess"
+    },
+    {
+      "name": "whether linear projections carry a bias in the Transformer model",
+      "value": "No additive bias is applied",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.",
+        "char_start": 13907,
+        "char_end": 14030
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "what is the activation function used in the feed-forward network",
+      "value": "ReLU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "The feed-forward networks in each block consist of a dense layer with an output dimensionality of $d_{\\mathrm{ff}} = 3072$ followed by a ReLU nonlinearity and another dense layer.",
+        "char_start": 37271,
+        "char_end": 37450
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "where dropout is applied in the Transformer model",
+      "value": "Within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "Dropout \\citep{srivastava2014dropout} is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.",
+        "char_start": 14150,
+        "char_end": 14330
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "what is the order of operations between layer normalization and the residual skip connection",
+      "value": "Layer normalization is applied to the input of each subcomponent, and the residual skip connection adds the input to the output after layer normalization.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model",
+        "quote": "Layer normalization \\citep{ba2016layer} is applied to the input of each subcomponent. We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied. After layer normalization, a residual skip connection \\citep{he2016deep} adds each subcomponent's input to its output.",
+        "char_start": 13821,
+        "char_end": 14149
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "cross-entropy loss",
+    "optimizer": "AdaFactor",
+    "schedule": "inverse square root",
+    "hyperparameters": [
+      {
+        "name": "probability",
+        "value": "0.99",
+        "confidence": "stated",
+        "provenance": {
+          "section": "The Colossal Clean Crawled Corpus",
+          "quote": "Additionally, since most of our downstream tasks are focused on English-language text, we used \\texttt{langdetect}\\footnote{\\url{https://pypi.org/project/langdetect/}} to filter out any pages that were not classified as English with a probability of at least 0.99.",
+          "char_start": 20774,
+          "char_end": 21038
+        }
+      },
+      {
+        "name": "number of pre-training steps",
+        "value": "524288",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "We pre-train each model for $2^{19} = 524{,}288$ steps on C4 before fine-tuning.",
+          "char_start": 38468,
+          "char_end": 38548
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "We use a maximum sequence length of $512$ and a batch size of $128$ sequences.",
+          "char_start": 38549,
+          "char_end": 38627
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "128",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "We use a maximum sequence length of $512$ and a batch size of $128$ sequences.",
+          "char_start": 38549,
+          "char_end": 38627
+        }
+      },
+      {
+        "name": "number of warm-up steps",
+        "symbol": "k",
+        "value": "10000",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Training",
+          "quote": "During pre-training, we use an ``inverse square root'' learning rate schedule: $1 \\big/ \\sqrt{\\max(n, k)}$ where $n$ is the current training iteration and $k$ is the number of warm-up steps (set to $10^{4}$ in all of our experiments).",
+          "char_start": 39601,
+          "char_end": 39835
+        }
+      },
+      {
+        "name": "constant learning rate",
+        "value": "0.01",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "This sets a constant learning rate of $0.01$ for the first $10^{4}$ steps, then exponentially decays the learning rate until pre-training is over.",
+          "char_start": 39836,
+          "char_end": 39982
+        }
+      },
+      {
+        "name": "number of fine-tuning steps",
+        "value": "262144",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "Our models are fine-tuned for $2^{18} = 262{,}144$ steps on all tasks.",
+          "char_start": 40322,
+          "char_end": 40392
+        }
+      },
+      {
+        "name": "constant learning rate",
+        "value": "0.001",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training",
+          "quote": "We use a constant learning rate of $0.001$ when fine-tuning.",
+          "char_start": 40723,
+          "char_end": 40783
+        }
+      },
+      {
+        "name": "token dropout probability",
+        "value": "15%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Unsupervised Objective",
+          "quote": "Inspired by BERT's ``masked language modeling'' objective and the ``word dropout'' regularization technique \\citep{bowman2015generating}, we design an objective that randomly samples and then drops out $15\\%$ of tokens in the input sequence.",
+          "char_start": 43762,
+          "char_end": 44003
+        }
+      },
+      {
+        "name": "number of times baseline model is trained from scratch",
+        "value": "10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Baseline Performance",
+          "quote": "As a cheaper alternative, we train our baseline model $10$ times from scratch (i.e.\\ with different random initializations and data set shuffling) and assume that the variance over these runs of the base model also applies to each experimental variant.",
+          "char_start": 45339,
+          "char_end": 45591
+        }
+      },
+      {
+        "name": "number of steps",
+        "value": "2^{18}",
+        "applies_to": "without pre-training",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Baseline Performance",
+          "quote": "Separately, we also measure the performance of training our model for $2^{18}$ steps (the same number we use for fine-tuning) on all downstream tasks without pre-training.",
+          "char_start": 45778,
+          "char_end": 45949
+        }
+      },
+      {
+        "name": "corruption rate",
+        "value": "15%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Disparate High-Level Approaches",
+          "quote": "MLM takes a span of text and corrupts $15\\%$ of the tokens.",
+          "char_start": 72632,
+          "char_end": 72691
+        }
+      },
+      {
+        "name": "corrupted tokens replacement percentage",
+        "value": "90%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Disparate High-Level Approaches",
+          "quote": "$90\\%$ of the corrupted tokens are replaced with a special mask token and $10\\%$ are replaced with a random token.",
+          "char_start": 72692,
+          "char_end": 72806
+        }
+      },
+      {
+        "name": "corrupted tokens replacement percentage",
+        "value": "10%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Disparate High-Level Approaches",
+          "quote": "$90\\%$ of the corrupted tokens are replaced with a special mask token and $10\\%$ are replaced with a random token.",
+          "char_start": 72692,
+          "char_end": 72806
+        }
+      },
+      {
+        "name": "corruption rate",
+        "value": "10%",
+        "applies_to": "10%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Varying the Corruption Rate",
+          "quote": "We compare corruption rates of $10\\%$, $15\\%$, $25\\%$, and $50\\%$ in \\cref{tab:objectives_rate}.",
+          "char_start": 79372,
+          "char_end": 79468
+        }
+      },
+      {
+        "name": "corruption rate",
+        "value": "25%",
+        "applies_to": "25%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Varying the Corruption Rate",
+          "quote": "We compare corruption rates of $10\\%$, $15\\%$, $25\\%$, and $50\\%$ in \\cref{tab:objectives_rate}.",
+          "char_start": 79372,
+          "char_end": 79468
+        }
+      },
+      {
+        "name": "corruption rate",
+        "value": "50%",
+        "applies_to": "50%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Varying the Corruption Rate",
+          "quote": "We compare corruption rates of $10\\%$, $15\\%$, $25\\%$, and $50\\%$ in \\cref{tab:objectives_rate}.",
+          "char_start": 79372,
+          "char_end": 79468
+        }
+      },
+      {
+        "name": "token proportion to be corrupted",
+        "value": "15%",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Corrupting Spans",
+          "quote": "For example, if we are processing a sequence of $500$ tokens and we have specified that $15\\%$ of tokens should be corrupted and that there should be $25$ total spans, then the total number of corrupted tokens would be $500 \\times 0.15 = 75$ and the average span length would be $75 / 25 = 3$.",
+          "char_start": 82122,
+          "char_end": 82415
+        }
+      },
+      {
+        "name": "total number of corrupted spans",
+        "value": "25",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Corrupting Spans",
+          "quote": "For example, if we are processing a sequence of $500$ tokens and we have specified that $15\\%$ of tokens should be corrupted and that there should be $25$ total spans, then the total number of corrupted tokens would be $500 \\times 0.15 = 75$ and the average span length would be $75 / 25 = 3$.",
+          "char_start": 82122,
+          "char_end": 82415
+        }
+      },
+      {
+        "name": "total number of corrupted tokens",
+        "value": "75",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Corrupting Spans",
+          "quote": "For example, if we are processing a sequence of $500$ tokens and we have specified that $15\\%$ of tokens should be corrupted and that there should be $25$ total spans, then the total number of corrupted tokens would be $500 \\times 0.15 = 75$ and the average span length would be $75 / 25 = 3$.",
+          "char_start": 82122,
+          "char_end": 82415
+        }
+      },
+      {
+        "name": "average span length",
+        "value": "3",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Corrupting Spans",
+          "quote": "For example, if we are processing a sequence of $500$ tokens and we have specified that $15\\%$ of tokens should be corrupted and that there should be $25$ total spans, then the total number of corrupted tokens would be $500 \\times 0.15 = 75$ and the average span length would be $75 / 25 = 3$.",
+          "char_start": 82122,
+          "char_end": 82415
+        }
+      },
+      {
+        "name": "average span length",
+        "value": "2",
+        "applies_to": "2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Corrupting Spans",
+          "quote": "We use a corruption rate of $15\\%$ in all cases and compare using average span lengths of $2$, $3$, $5$ and $10$.",
+          "char_start": 83851,
+          "char_end": 83964
+        }
+      },
+      {
+        "name": "average span length",
+        "value": "5",
+        "applies_to": "5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Corrupting Spans",
+          "quote": "We use a corruption rate of $15\\%$ in all cases and compare using average span lengths of $2$, $3$, $5$ and $10$.",
+          "char_start": 83851,
+          "char_end": 83964
+        }
+      },
+      {
+        "name": "average span length",
+        "value": "10",
+        "applies_to": "10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Corrupting Spans",
+          "quote": "We use a corruption rate of $15\\%$ in all cases and compare using average span lengths of $2$, $3$, $5$ and $10$.",
+          "char_start": 83851,
+          "char_end": 83964
+        }
+      },
+      {
+        "name": "data set size limit",
+        "value": "K = 2^{21}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "We retain the data set size limit $K$ (applied to obtain $r_m$ before temperature scaling) but set it to a large value of $K = 2^{21}$.",
+          "char_start": 110114,
+          "char_end": 110249
+        }
+      },
+      {
+        "name": "total number of steps",
+        "value": "2^{19} + 2^{18} = 786{,}432",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "To compare these mixing strategies on equal footing with our baseline pre-train-then-fine-tune results, we train multi-task models for the same total number of steps: $2^{19} + 2^{18} = 786{,}432$.",
+          "char_start": 110841,
+          "char_end": 111038
+        }
+      },
+      {
+        "name": "artificial data set size limit",
+        "value": "K = 2^{16}",
+        "applies_to": "GLUE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Examples-proportional, $K = 2^{16}$ & $80.45$ & $19.04$ & $77.25$ & $69.95$ & $24.35$ & $34.99$ & $27.10$ \\",
+          "char_start": 113068,
+          "char_end": 113203
+        }
+      },
+      {
+        "name": "artificial data set size limit",
+        "value": "K = 2^{17}",
+        "applies_to": "GLUE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Examples-proportional, $K = 2^{17}$ & $81.56$ & $19.12$ & $77.00$ & $67.91$ & $24.36$ & $35.00$ & $27.25$ \\",
+          "char_start": 113205,
+          "char_end": 113340
+        }
+      },
+      {
+        "name": "artificial data set size limit",
+        "value": "K = 2^{18}",
+        "applies_to": "GLUE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Examples-proportional, $K = 2^{18}$ & $81.67$ & $19.07$ & $78.17$ & $67.94$ & $24.57$ & $35.19$ & $27.39$ \\",
+          "char_start": 113342,
+          "char_end": 113477
+        }
+      },
+      {
+        "name": "artificial data set size limit",
+        "value": "K = 2^{19}",
+        "applies_to": "GLUE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Examples-proportional, $K = 2^{19}$ & $81.42$ & $\\*{19.24}$ & $79.78$ & $67.30$ & $25.21$ & $36.30$ & $\\*{27.76}$ \\",
+          "char_start": 113479,
+          "char_end": 113618
+        }
+      },
+      {
+        "name": "artificial data set size limit",
+        "value": "K = 2^{20}",
+        "applies_to": "GLUE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Examples-proportional, $K = 2^{20}$ & $80.80$ & $\\*{19.24}$ & $\\*{80.36}$ & $67.38$ & $25.66$ & $36.93$ & $\\*{27.68}$ \\",
+          "char_start": 113620,
+          "char_end": 113759
+        }
+      },
+      {
+        "name": "artificial data set size limit",
+        "value": "K = 2^{21}",
+        "applies_to": "GLUE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Examples-proportional, $K = 2^{21}$ & $79.83$ & $18.79$ & $79.50$ & $65.10$ & $25.82$ & $37.22$ & $27.13$ \\",
+          "char_start": 113761,
+          "char_end": 113896
+        }
+      },
+      {
+        "name": "temperature",
+        "value": "T = 2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Temperature-scaled, $T = 2$ & $81.90$ & $\\*{19.28}$ & $79.42$ & $69.92$ & $25.42$ & $36.72$ & $27.20$ \\",
+          "char_start": 113898,
+          "char_end": 114033
+        }
+      },
+      {
+        "name": "temperature",
+        "value": "T = 4",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Temperature-scaled, $T = 4$ & $80.56$ & $\\*{19.22}$ & $77.99$ & $69.54$ & $25.04$ & $35.82$ & $27.45$ \\",
+          "char_start": 114035,
+          "char_end": 114170
+        }
+      },
+      {
+        "name": "temperature",
+        "value": "T = 8",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "Temperature-scaled, $T = 8$ & $77.21$ & $19.10$ & $77.14$ & $66.07$ & $24.55$ & $35.35$ & $27.17$ \\",
+          "char_start": 114172,
+          "char_end": 114307
+        }
+      },
+      {
+        "name": "artificial data set size limit",
+        "value": "K = 2^{21}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Multi-task Learning",
+          "quote": "For temperature-scaled mixing, we use an artificial data set size limit of $K = 2^{21}$.",
+          "char_start": 114689,
+          "char_end": 114777
+        }
+      },
+      {
+        "name": "artificial data set size limit",
+        "value": "K=2^{19}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Combining Multi-Task Learning with Fine-Tuning",
+          "quote": "In the first, we simply pre-train the model on an examples-proportional mixture with an artificial data set size limit of $K=2^{19}$ before fine-tuning it on each individual downstream task.",
+          "char_start": 115512,
+          "char_end": 115702
+        }
+      },
+      {
+        "name": "pre-training steps",
+        "value": "2^{19}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Combining Multi-Task Learning with Fine-Tuning",
+          "quote": "In all of these variants, we follow our standard procedure of pre-training for $2^{19}$ steps before fine-tuning for $2^{18}$ steps.",
+          "char_start": 117166,
+          "char_end": 117298
+        }
+      },
+      {
+        "name": "fine-tuning steps",
+        "value": "2^{18}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Combining Multi-Task Learning with Fine-Tuning",
+          "quote": "In all of these variants, we follow our standard procedure of pre-training for $2^{19}$ steps before fine-tuning for $2^{18}$ steps.",
+          "char_start": 117166,
+          "char_end": 117298
+        }
+      },
+      {
+        "name": "mean span length",
+        "value": "3",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "Specifically, we use a mean span length of $3$ and corrupt $15\\%$ of the original sequence.",
+          "char_start": 127572,
+          "char_end": 127663
+        }
+      },
+      {
+        "name": "number of training steps",
+        "value": "1 million",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "We therefore pre-train our models for $1$ million steps on a batch size of $2^{11}$ sequences of length $512$, corresponding to a total of about $1$ trillion pre-training tokens (about $32\\times$ as many as our baseline).",
+          "char_start": 128469,
+          "char_end": 128690
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "2^11",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "We therefore pre-train our models for $1$ million steps on a batch size of $2^{11}$ sequences of length $512$, corresponding to a total of about $1$ trillion pre-training tokens (about $32\\times$ as many as our baseline).",
+          "char_start": 128469,
+          "char_end": 128690
+        }
+      },
+      {
+        "name": "sequence length",
+        "value": "512",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "We therefore pre-train our models for $1$ million steps on a batch size of $2^{11}$ sequences of length $512$, corresponding to a total of about $1$ trillion pre-training tokens (about $32\\times$ as many as our baseline).",
+          "char_start": 128469,
+          "char_end": 128690
+        }
+      },
+      {
+        "name": "artificial data set size",
+        "value": "710,000",
+        "applies_to": "Small",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "Based on these ideas, we substitute the following artificial data set sizes for our unlabeled data before using standard example-proportional mixing (described in \\cref{sec:multitask}): $710{,}000$ for Small, $2{,}620{,}000$ for Base, $8{,}660{,}000$ for Large, $33{,}500{,}000$ for 3B, and $133{,}000{,}000$ for 11B.",
+          "char_start": 132136,
+          "char_end": 132453
+        }
+      },
+      {
+        "name": "artificial data set size",
+        "value": "2,620,000",
+        "applies_to": "Base",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "Based on these ideas, we substitute the following artificial data set sizes for our unlabeled data before using standard example-proportional mixing (described in \\cref{sec:multitask}): $710{,}000$ for Small, $2{,}620{,}000$ for Base, $8{,}660{,}000$ for Large, $33{,}500{,}000$ for 3B, and $133{,}000{,}000$ for 11B.",
+          "char_start": 132136,
+          "char_end": 132453
+        }
+      },
+      {
+        "name": "artificial data set size",
+        "value": "8,660,000",
+        "applies_to": "Large",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "Based on these ideas, we substitute the following artificial data set sizes for our unlabeled data before using standard example-proportional mixing (described in \\cref{sec:multitask}): $710{,}000$ for Small, $2{,}620{,}000$ for Base, $8{,}660{,}000$ for Large, $33{,}500{,}000$ for 3B, and $133{,}000{,}000$ for 11B.",
+          "char_start": 132136,
+          "char_end": 132453
+        }
+      },
+      {
+        "name": "artificial data set size",
+        "value": "33,500,000",
+        "applies_to": "3B",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "Based on these ideas, we substitute the following artificial data set sizes for our unlabeled data before using standard example-proportional mixing (described in \\cref{sec:multitask}): $710{,}000$ for Small, $2{,}620{,}000$ for Base, $8{,}660{,}000$ for Large, $33{,}500{,}000$ for 3B, and $133{,}000{,}000$ for 11B.",
+          "char_start": 132136,
+          "char_end": 132453
+        }
+      },
+      {
+        "name": "artificial data set size",
+        "value": "133,000,000",
+        "applies_to": "11B",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "Based on these ideas, we substitute the following artificial data set sizes for our unlabeled data before using standard example-proportional mixing (described in \\cref{sec:multitask}): $710{,}000$ for Small, $2{,}620{,}000$ for Base, $8{,}660{,}000$ for Large, $33{,}500{,}000$ for 3B, and $133{,}000{,}000$ for 11B.",
+          "char_start": 132136,
+          "char_end": 132453
+        }
+      },
+      {
+        "name": "effective data set size cap",
+        "value": "1M",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "For all model variants, we also capped the effective data set size of the WMT English to French and WMT English to German data sets to $1\\mathrm{M}$ examples during pre-training.",
+          "char_start": 132454,
+          "char_end": 132632
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "8",
+        "applies_to": "GLUE and SuperGLUE task fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "We therefore use a smaller batch size of $8$ length-$512$ sequences during fine-tuning for each GLUE and SuperGLUE task.",
+          "char_start": 133429,
+          "char_end": 133549
+        }
+      },
+      {
+        "name": "checkpoint saving frequency",
+        "value": "1,000 steps",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Putting It All Together",
+          "quote": "We also save checkpoints every $1{,}000$ steps rather than every $5{,}000$ steps to ensure we have access to the model's parameters before it overfits.",
+          "char_start": 133550,
+          "char_end": 133701
+        }
+      }
+    ],
+    "datasets": [
+      "C4"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "what value is used for padding input sequences",
+      "why_it_matters": "A non-zero padding value or incorrect padding ID can corrupt attention calculations and embedding lookups.",
+      "severity": "significant",
+      "searched": [
+        "Training",
+        "Simplifying the BERT Objective",
+        "Corrupting Spans",
+        "Fine-tuning Methods",
+        "Model Structures"
+      ],
+      "conventional_default": "0",
+      "phase": "build"
+    },
+    {
+      "question": "what is the numerical precision used during training",
+      "why_it_matters": "Using single precision where mixed precision or bfloat16 is assumed can cause out-of-memory errors or overflow.",
+      "severity": "significant",
+      "searched": [],
+      "conventional_default": "float32",
+      "phase": "build"
+    },
+    {
+      "question": "What are the optimizer's coefficients and weight decay in AdaFactor?",
+      "why_it_matters": "Using incorrect coefficients or weight decay will lead to divergence or suboptimal convergence of the model during pre-training.",
+      "severity": "significant",
+      "searched": [
+        "Putting It All Together",
+        "Training",
+        "The Colossal Clean Crawled Corpus",
+        "Model Structures"
+      ],
+      "conventional_default": "optimizer = AdaFactor()",
+      "phase": "run"
+    },
+    {
+      "question": "Is gradient clipping used during optimization?",
+      "why_it_matters": "Without gradient clipping, exploding gradients can cause training to fail unpredictably.",
+      "severity": "significant",
+      "searched": [
+        "Training",
+        "Putting It All Together"
+      ],
+      "conventional_default": "clip_grad_norm_ = 1.0",
+      "phase": "run"
+    },
+    {
+      "question": "How is the cross-entropy loss reduced over sequence tokens (sum, mean, or sum over non-masked)?",
+      "why_it_matters": "Incorrect loss reduction scales the gradients improperly, causing unstable learning rates.",
+      "severity": "significant",
+      "searched": [
+        "Training",
+        "Pre-training Data set Size",
+        "Takeaways",
+        "Simplifying the BERT Objective"
+      ],
+      "conventional_default": "loss.mean()",
+      "phase": "run"
+    },
+    {
+      "question": "what is the epsilon used for simplified layer normalization",
+      "why_it_matters": "An incorrect epsilon value can lead to division by zero or numerical instability during training.",
+      "severity": "minor",
+      "searched": [
+        "Model",
+        "Fine-tuning Methods",
+        "Comparing Different Model Structures"
+      ],
+      "conventional_default": "1e-6",
+      "phase": "build"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/google-research/text-to-text-transfer-transformer"
+}

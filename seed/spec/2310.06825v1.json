@@ -1,0 +1,248 @@
+{
+  "arxiv_id": "2310.06825v1",
+  "title": "Mistral 7B",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:44.129593Z"
+  },
+  "summary": "We introduce Mistral 7B v0.1, a 7-billion-parameter language model engineered for superior performance and efficiency. Mistral 7B outperforms Llama 2 13B across all evaluated benchmarks, and Llama 1 34B in reasoning, mathematics, and code generation. Our model leverages grouped-query attention (GQA) for faster inference, coupled with sliding window attention (SWA) to effectively handle sequences of arbitrary length with a reduced inference cost. We also provide a model fine-tuned to follow instructions, Mistral 7B -- Instruct, that surpasses the Llama 2 13B -- Chat model both on human and automated benchmarks. Our models are released under the Apache 2.0 license.",
+  "components": [
+    {
+      "name": "Rolling Buffer Cache",
+      "kind": "procedure",
+      "role": "Limits the cache size to a fixed window $W$ by storing keys and values for timestep $i$ in position $i \\bmod W$ of the cache.",
+      "procedure": [
+        {
+          "text": "The cache has a fixed size of W, and the keys and values for the timestep i are stored in position i \\bmod W of the cache.",
+          "provenance": {
+            "section": "Architectural details",
+            "quote": "The cache has a fixed size of $W$, and the keys and values for the timestep $i$ are stored in position $i \\bmod W$ of the cache.",
+            "char_start": 8070,
+            "char_end": 8198
+          }
+        },
+        {
+          "text": "As a result, when the position i is larger than W, past values in the cache are overwritten, and the size of the cache stops increasing.",
+          "provenance": {
+            "section": "Architectural details",
+            "quote": "As a result, when the position $i$ is larger than $W$, past values in the cache are overwritten, and the size of the cache stops increasing.",
+            "char_start": 8199,
+            "char_end": 8339
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "The cache has a fixed size of $W$, and the keys and values for the timestep $i$ are stored in position $i \\bmod W$ of the cache.",
+        "char_start": 8070,
+        "char_end": 8198
+      }
+    },
+    {
+      "name": "Sliding Window Attention",
+      "kind": "module",
+      "role": "Performs attention where each token attends to at most W tokens from the previous layer.",
+      "procedure": [
+        {
+          "text": "The hidden state in position i of the layer k, h_i, attends to all hidden states from the previous layer with positions between i-W and i.",
+          "provenance": {
+            "section": "Architectural details",
+            "quote": "The hidden state in position $i$ of the layer $k$, $h_i$, attends to all hidden states from the previous layer with positions between $i-W$ and $i$.",
+            "char_start": 7306,
+            "char_end": 7454
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "To alleviate this issue, we use sliding window attention: each token can attend to at most $W$ tokens from the previous layer (here, $W=3$).",
+        "char_start": 5808,
+        "char_end": 5948
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "dim",
+      "value": "4096",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "dim} & $4096",
+        "char_start": 6380,
+        "char_end": 6404
+      }
+    },
+    {
+      "name": "n_layers",
+      "value": "32",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "n\\_layers} & $32",
+        "char_start": 6427,
+        "char_end": 6449
+      }
+    },
+    {
+      "name": "head_dim",
+      "value": "128",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "head\\_dim} & $128",
+        "char_start": 6474,
+        "char_end": 6497
+      }
+    },
+    {
+      "name": "hidden_dim",
+      "value": "14336",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "hidden\\_dim} & $14336",
+        "char_start": 6521,
+        "char_end": 6546
+      }
+    },
+    {
+      "name": "n_heads",
+      "value": "32",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "n\\_heads} & $32",
+        "char_start": 6568,
+        "char_end": 6590
+      }
+    },
+    {
+      "name": "n_kv_heads",
+      "value": "8",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "n\\_kv\\_heads} & $8",
+        "char_start": 6615,
+        "char_end": 6636
+      }
+    },
+    {
+      "name": "window_size",
+      "value": "4096",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "window\\_size} & $4096",
+        "char_start": 6662,
+        "char_end": 6686
+      }
+    },
+    {
+      "name": "context_len",
+      "value": "8192",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "context\\_len} & $8192",
+        "char_start": 6709,
+        "char_end": 6733
+      }
+    },
+    {
+      "name": "vocab_size",
+      "value": "32000",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Architectural details",
+        "quote": "vocab\\_size} & $32000",
+        "char_start": 6756,
+        "char_end": 6781
+      }
+    }
+  ],
+  "training": {
+    "hyperparameters": [],
+    "datasets": [],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What activation function and variant is used in Mistral 7B?",
+      "why_it_matters": "Using the wrong activation function changes the feature representations and prevents loading pretrained weights.",
+      "severity": "significant",
+      "searched": [
+        "Mistral 7B",
+        "Introduction",
+        "Results"
+      ],
+      "conventional_default": "silu",
+      "phase": "build"
+    },
+    {
+      "question": "What normalization type, location, and epsilon are used in Mistral 7B?",
+      "why_it_matters": "Incorrect normalization will cause training divergence or failure to load weights correctly.",
+      "severity": "significant",
+      "searched": [
+        "Mistral 7B",
+        "Introduction",
+        "Results"
+      ],
+      "conventional_default": "RMSNorm",
+      "phase": "build"
+    },
+    {
+      "question": "Do linear projections carry a bias term in Mistral 7B?",
+      "why_it_matters": "Mismatched bias configurations alter tensor shapes and model weights, causing loading errors.",
+      "severity": "significant",
+      "searched": [
+        "Architectural details",
+        "System prompt to enforce guardrails",
+        "Mistral 7B",
+        "Introduction",
+        "Results"
+      ],
+      "conventional_default": "False",
+      "phase": "build"
+    },
+    {
+      "question": "How are weights initialized in Mistral 7B?",
+      "why_it_matters": "Incorrect weight initialization can lead to gradient explosion or vanishing gradients during training.",
+      "severity": "significant",
+      "searched": [
+        "Mistral 7B",
+        "Introduction",
+        "Results"
+      ],
+      "conventional_default": "normal",
+      "phase": "build"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/mistralai/mistral-src"
+}

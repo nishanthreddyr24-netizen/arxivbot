@@ -1,0 +1,690 @@
+{
+  "arxiv_id": "2003.08934v2",
+  "title": "NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:04:09.599181Z"
+  },
+  "summary": "We present a method that achieves state-of-the-art results for synthesizing novel views of complex scenes by optimizing an underlying continuous volumetric scene function using a sparse set of input views. Our algorithm represents a scene using a fully-connected (non-convolutional) deep network, whose input is a single continuous 5D coordinate (spatial location $(x,y,z)$ and viewing direction $(θ, φ)$) and whose output is the volume density and view-dependent emitted radiance at that spatial location. We synthesize views by querying 5D coordinates along camera rays and use classic volume rendering techniques to project the output colors and densities into an image. Because volume rendering is naturally differentiable, the only input required to optimize our representation is a set of images with known camera poses. We describe how to effectively optimize neural radiance fields to render photorealistic novel views of scenes with complicated geometry and appearance, and demonstrate results that outperform prior work on neural rendering and view synthesis. View synthesis results are best viewed as videos, so we urge readers to view our supplementary video for convincing comparisons.",
+  "components": [
+    {
+      "name": "MLP network",
+      "kind": "module",
+      "role": "Approximates the continuous 5D scene representation by mapping each input coordinate to volume density and directional emitted color.",
+      "procedure": [
+        {
+          "text": "processes the input 3D coordinate x with 8 fully-connected layers (using ReLU activations and 256 channels per layer), and outputs sigma and a 256-dimensional feature vector",
+          "provenance": {
+            "section": "Neural Radiance Field Scene Representation",
+            "quote": "To accomplish this, the MLP $F_\\modeltheta$ first processes the input 3D coordinate $\\mathbf{x}$ with 8 fully-connected layers (using ReLU activations and 256 channels per layer), and outputs $\\sigma$ and a 256-dimensional feature vector.",
+            "char_start": 16651,
+            "char_end": 16889
+          }
+        },
+        {
+          "text": "concatenated with the camera ray's viewing direction and passed to one additional fully-connected layer (using a ReLU activation and 128 channels) that output the view-dependent RGB color",
+          "provenance": {
+            "section": "Neural Radiance Field Scene Representation",
+            "quote": "This feature vector is then concatenated with the camera ray's viewing direction and passed to one additional fully-connected layer (using a ReLU activation and 128 channels) that output the view-dependent RGB color.",
+            "char_start": 16890,
+            "char_end": 17106
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": [
+            "x",
+            "y",
+            "z"
+          ],
+          "description": "3D location"
+        },
+        {
+          "name": "d",
+          "shape": [
+            "3"
+          ],
+          "description": "2D viewing direction expressed as a 3D Cartesian unit vector"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "c",
+          "shape": [
+            "r",
+            "g",
+            "b"
+          ],
+          "description": "Emitted color"
+        },
+        {
+          "name": "sigma",
+          "shape": [],
+          "description": "Volume density"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "F_{\\modeltheta} : (\\mathbf{x}, \\mathbf{d}) \\to (\\mathbf{c},\\sigma)",
+          "description": "Approximates the continuous 5D scene representation by mapping each input coordinate to volume density and directional emitted color.",
+          "provenance": {
+            "section": "Neural Radiance Field Scene Representation",
+            "quote": "We approximate this continuous 5D scene representation with an MLP network $F_{\\modeltheta} : (\\mathbf{x}, \\mathbf{d}) \\to (\\mathbf{c},\\sigma)$ and optimize its weights $\\modeltheta$ to map from each input 5D coordinate to its corresponding volume density and directional emitted color.",
+            "char_start": 16076,
+            "char_end": 16362
+          },
+          "implements": "MLP network"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "number of fully-connected layers",
+          "value": "8",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Neural Radiance Field Scene Representation",
+            "quote": "To accomplish this, the MLP $F_\\modeltheta$ first processes the input 3D coordinate $\\mathbf{x}$ with 8 fully-connected layers (using ReLU activations and 256 channels per layer), and outputs $\\sigma$ and a 256-dimensional feature vector.",
+            "char_start": 16651,
+            "char_end": 16889
+          }
+        },
+        {
+          "name": "activation",
+          "value": "ReLU",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Neural Radiance Field Scene Representation",
+            "quote": "To accomplish this, the MLP $F_\\modeltheta$ first processes the input 3D coordinate $\\mathbf{x}$ with 8 fully-connected layers (using ReLU activations and 256 channels per layer), and outputs $\\sigma$ and a 256-dimensional feature vector.",
+            "char_start": 16651,
+            "char_end": 16889
+          }
+        },
+        {
+          "name": "number of channels",
+          "value": "256",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Neural Radiance Field Scene Representation",
+            "quote": "To accomplish this, the MLP $F_\\modeltheta$ first processes the input 3D coordinate $\\mathbf{x}$ with 8 fully-connected layers (using ReLU activations and 256 channels per layer), and outputs $\\sigma$ and a 256-dimensional feature vector.",
+            "char_start": 16651,
+            "char_end": 16889
+          }
+        },
+        {
+          "name": "number of fully-connected layers",
+          "value": "one",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Neural Radiance Field Scene Representation",
+            "quote": "This feature vector is then concatenated with the camera ray's viewing direction and passed to one additional fully-connected layer (using a ReLU activation and 128 channels) that output the view-dependent RGB color.",
+            "char_start": 16890,
+            "char_end": 17106
+          }
+        },
+        {
+          "name": "number of channels",
+          "value": "128",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Neural Radiance Field Scene Representation",
+            "quote": "This feature vector is then concatenated with the camera ray's viewing direction and passed to one additional fully-connected layer (using a ReLU activation and 128 channels) that output the view-dependent RGB color.",
+            "char_start": 16890,
+            "char_end": 17106
+          }
+        },
+        {
+          "name": "number of fully-connected ReLU layers",
+          "value": "8",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "The positional encoding of the input location ($\\gamma(\\mathbf{x})$) is passed through 8 fully-connected ReLU layers, each with 256 channels.",
+            "char_start": 49934,
+            "char_end": 50075
+          }
+        },
+        {
+          "name": "feature vector dimension",
+          "value": "256",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Network Architecture",
+            "quote": "An additional layer outputs the volume density $\\sigma$ (which is rectified using a ReLU to ensure that the output volume density is nonnegative) and a 256-dimensional feature vector.",
+            "char_start": 50218,
+            "char_end": 50401
+          }
+        },
+        {
+          "name": "mean of Gaussian noise",
+          "value": "zero",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Training Details",
+            "quote": "For real scene data, we regularize our network by adding random Gaussian noise with zero mean and unit variance to the output $\\sigma$ values (before passing them through the ReLU) during optimization, finding that this slightly improves visual performance for rendering novel views.",
+            "char_start": 51621,
+            "char_end": 51904
+          }
+        },
+        {
+          "name": "variance of Gaussian noise",
+          "value": "unit",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Training Details",
+            "quote": "For real scene data, we regularize our network by adding random Gaussian noise with zero mean and unit variance to the output $\\sigma$ values (before passing them through the ReLU) during optimization, finding that this slightly improves visual performance for rendering novel views.",
+            "char_start": 51621,
+            "char_end": 51904
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Neural Radiance Field Scene Representation",
+        "quote": "We approximate this continuous 5D scene representation with an MLP network $F_{\\modeltheta} : (\\mathbf{x}, \\mathbf{d}) \\to (\\mathbf{c},\\sigma)$ and optimize its weights $\\modeltheta$ to map from each input 5D coordinate to its corresponding volume density and directional emitted color.",
+        "char_start": 16076,
+        "char_end": 16362
+      }
+    },
+    {
+      "name": "Positional encoding",
+      "kind": "data",
+      "role": "Maps input coordinates into a higher dimensional space using high frequency functions to enable the MLP to represent higher frequency variations.",
+      "procedure": [
+        {
+          "text": "applied separately to each of the three coordinate values in x (which are normalized to lie in [-1, 1]) and to the three components of the Cartesian viewing direction unit vector d",
+          "provenance": {
+            "section": "Positional encoding",
+            "quote": "This function $\\gamma(\\cdot)$ is applied separately to each of the three coordinate values in $\\mathbf{x}$ (which are normalized to lie in $[-1, 1]$) and to the three components of the Cartesian viewing direction unit vector $\\mathbf{d}$ (which by construction lie in $[-1, 1]$).",
+            "char_start": 24482,
+            "char_end": 24761
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "dummypos",
+          "shape": [],
+          "description": "coordinate value in x or component of d"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "gamma(dummypos)",
+          "shape": [
+            "2L"
+          ],
+          "description": "Higher dimensional space mapping"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\gamma(\\dummypos) = \\left(\\begin{array}{ccccc}\\sin\\left(2^0 \\pi \\dummypos\\right), & \\cos\\left(2^0 \\pi \\dummypos\\right), & \\cdots, & \\sin\\left(2^{\\numfrequencies-1} \\pi \\dummypos\\right), & \\cos\\left(2^{\\numfrequencies-1} \\pi \\dummypos\\right)\\end{array} \\right) \\,",
+          "description": "Maps input coordinates into a higher dimensional space using high frequency functions.",
+          "provenance": {
+            "section": "Positional encoding",
+            "quote": "(\\dummypos) = \\left( \\begin{array}{ccccc} \\sin\\left(2^0 \\pi \\dummypos\\right), & \\cos\\left(2^0 \\pi \\dummypos\\right), & \\cdots, & \\sin\\left(2^{\\numfrequencies-1} \\pi \\dummypos\\right), & \\cos\\left(2^{\\numfrequencies-1} \\pi \\dummypos\\right) \\end{array} \\right) \\,",
+            "char_start": 24163,
+            "char_end": 24450
+          },
+          "implements": "Positional encoding"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Positional encoding",
+        "quote": "Here $\\gamma$ is a mapping from $\\mathbb{R}$ into a higher dimensional space $\\mathbb{R}^{2\\numfrequencies}$, and $F'_\\modeltheta$ is still simply a regular MLP.",
+        "char_start": 23930,
+        "char_end": 24091
+      }
+    },
+    {
+      "name": "Hierarchical volume sampling",
+      "kind": "procedure",
+      "role": "Allocates more samples to regions expected to contain visible content by simultaneously optimizing coarse and fine networks.",
+      "procedure": [
+        {
+          "text": "first sample a set of N_c locations using stratified sampling, and evaluate the coarse network at these locations",
+          "provenance": {
+            "section": "Hierarchical volume sampling",
+            "quote": "We first sample a set of $\\numsamplescoarse$ locations using stratified sampling, and evaluate the ``coarse'' network at these locations as described in Eqns.~\\ref{eq:stratified} and \\ref{eqn:render_coarse}.",
+            "char_start": 26207,
+            "char_end": 26414
+          }
+        },
+        {
+          "text": "normalize these weights as w_hat_i = w_i / sum(w_j) to produce a piecewise-constant PDF along the ray",
+          "provenance": {
+            "section": "Hierarchical volume sampling",
+            "quote": "Normalizing these weights as $\\normpweight_i = \\nicefrac{\\pweight_i}{\\sum_{j=1}^{\\numsamplescoarse} \\pweight_j}$ produces a piecewise-constant PDF along the ray.",
+            "char_start": 26955,
+            "char_end": 27116
+          }
+        },
+        {
+          "text": "sample a second set of N_f locations from this distribution using inverse transform sampling, evaluate our fine network at the union of the first and second set of samples, and compute the final rendered color of the ray C_fine",
+          "provenance": {
+            "section": "Hierarchical volume sampling",
+            "quote": "We sample a second set of $\\numsamplesfine$ locations from this distribution using inverse transform sampling, evaluate our ``fine'' network at the union of the first and second set of samples, and compute the final rendered color of the ray $\\Cfine$ using Eqn.~\\ref{eqn:render_coarse} but using all $\\numsamplescoarse+\\numsamplesfine$ samples.",
+            "char_start": 27117,
+            "char_end": 27461
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "r",
+          "shape": [],
+          "description": "camera ray"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Cfine",
+          "shape": [],
+          "description": "Final rendered color of the ray computed using all N_c + N_f samples"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "t_i \\sim \\mathcal{U} \\left[ \\timenear + \\frac{i-1}{\\numsamples}(\\timefar-\\timenear),\\,\\, \\timenear + \\frac{i}{\\numsamples}(\\timefar-\\timenear) \\right]\\,",
+          "description": "Draws one sample uniformly at random from within each bin.",
+          "provenance": {
+            "section": "Volume Rendering with Radiance Fields",
+            "quote": "t_i \\sim \\mathcal{U} \\left[ \\timenear + \\frac{i-1}{\\numsamples}(\\timefar-\\timenear),\\,\\, \\timenear + \\frac{i}{\\numsamples}(\\timefar-\\timenear) \\right]\\,",
+            "char_start": 19985,
+            "char_end": 20137
+          },
+          "implements": "Hierarchical volume sampling"
+        },
+        {
+          "latex": "\\Ccoarse=\\sum_{i=1}^{\\numsamplescoarse}\\pweight_i c_i\\,, \\quad\\,\\, \\pweight_i = T_i(1-\\expo{-\\absrp_i \\deltatime_i})\\,.",
+          "description": "Rewrites the alpha composited color from the coarse network as a weighted sum of all sampled colors along the ray.",
+          "provenance": {
+            "section": "Hierarchical volume sampling",
+            "quote": "=\\sum_{i=1}^{\\numsamplescoarse}\\pweight_i c_i\\,, \\quad\\,\\, \\pweight_i = T_i(1-\\expo{-\\absrp_i \\deltatime_i})\\,.",
+            "char_start": 26804,
+            "char_end": 26917
+          },
+          "implements": "Hierarchical volume sampling"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "points per ray sampled through coarse network",
+          "value": "64",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Rendering Details",
+            "quote": "To render new views at test time, we sample $64$ points per ray through the coarse network and $64+128=192$ points per ray through the fine network, for a total of $256$ network queries per ray.",
+            "char_start": 52001,
+            "char_end": 52195
+          }
+        },
+        {
+          "name": "points per ray sampled through fine network",
+          "value": "64+128=192",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Rendering Details",
+            "quote": "To render new views at test time, we sample $64$ points per ray through the coarse network and $64+128=192$ points per ray through the fine network, for a total of $256$ network queries per ray.",
+            "char_start": 52001,
+            "char_end": 52195
+          }
+        },
+        {
+          "name": "total network queries per ray",
+          "value": "256",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Rendering Details",
+            "quote": "To render new views at test time, we sample $64$ points per ray through the coarse network and $64+128=192$ points per ray through the fine network, for a total of $256$ network queries per ray.",
+            "char_start": 52001,
+            "char_end": 52195
+          }
+        }
+      ],
+      "depends_on": [
+        "MLP network"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Hierarchical volume sampling",
+        "quote": "We draw inspiration from early work in volume rendering~\\cite{levoy90} and propose a hierarchical representation that increases rendering efficiency by allocating samples proportionally to their expected effect on the final rendering.",
+        "char_start": 25834,
+        "char_end": 26068
+      }
+    },
+    {
+      "name": "Volume rendering",
+      "kind": "procedure",
+      "role": "Accumulates colors and densities along camera rays into a 2D image using numerical quadrature.",
+      "procedure": [
+        {
+          "text": "partition [t_near, t_far] into N evenly-spaced bins and then draw one sample uniformly at random from within each bin",
+          "provenance": {
+            "section": "Volume Rendering with Radiance Fields",
+            "quote": "umsamples$ evenly-spaced bins and then draw one sample uniformly at random from within each bin",
+            "char_start": 19867,
+            "char_end": 19962
+          }
+        },
+        {
+          "text": "estimate C(r) with the quadrature rule",
+          "provenance": {
+            "section": "Volume Rendering with Radiance Fields",
+            "quote": "We use these samples to estimate $\\Ctrue$ with the quadrature rule discussed in the volume rendering review by Max",
+            "char_start": 20430,
+            "char_end": 20544
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\Ctrue = \\int_{\timenear}^{\timefar}T(t)\\absrp(\\mathbf{r}(t))\\mathbf{c}(\\mathbf{r}(t),\\mathbf{d})dt\\,, \\textrm{ where }\nT(t) = \\expo{-\\int_{\timenear}^{t}\\absrp(\\mathbf{r}(s))ds}\\,.",
+          "description": "The expected color C(r) of camera ray r(t) with near and far bounds t_near and t_far.",
+          "provenance": {
+            "section": "Volume Rendering with Radiance Fields",
+            "quote": "The expected color $C(\\mathbf{r})$ of camera ray $\\mathbf{r}(t)=\\mathbf{o} + t\\mathbf{d}$ with near and far bounds $\\timenear$ and $\\timefar$ is",
+            "char_start": 18745,
+            "char_end": 18889
+          },
+          "implements": "Volume rendering"
+        },
+        {
+          "latex": "t_i \\sim \\mathcal{U} \\left[ \\timenear + \\frac{i-1}{\\numsamples}(\\timefar-\\timenear),\\,\\, \\timenear + \\frac{i}{\\numsamples}(\\timefar-\\timenear) \\right]\\,",
+          "description": "Partitioning [t_near, t_far] into N evenly-spaced bins and drawing one sample uniformly at random from within each bin.",
+          "provenance": {
+            "section": "Volume Rendering with Radiance Fields",
+            "quote": "t_i \\sim \\mathcal{U} \\left[ \\timenear + \\frac{i-1}{\\numsamples}(\\timefar-\\timenear),\\,\\, \\timenear + \\frac{i}{\\numsamples}(\\timefar-\\timenear) \\right]\\,",
+            "char_start": 19985,
+            "char_end": 20137
+          },
+          "implements": "Volume rendering"
+        },
+        {
+          "latex": "\\hat{C}(\\mathbf{r})=\\sum_{i=1}^{\\numsamples}T_i (1-\\expo{-\\absrp_i \\deltatime_i}) \\mathbf{c}_i\\,, \\textrm{ where }\nT_i=\\expo{- \\sum_{j=1}^{i-1} \\absrp_j \\deltatime_j}\\,.",
+          "description": "Estimating C(r) with the quadrature rule.",
+          "provenance": {
+            "section": "Volume Rendering with Radiance Fields",
+            "quote": "We use these samples to estimate $\\Ctrue$ with the quadrature rule discussed in the volume rendering review by Max~\\cite{max95}: \\begin{equation} \\label{eqn:render_coarse} \\hat{C}(\\mathbf{r})=\\sum_{i=1}^{\\numsamples}T_i (1-\\expo{-\\absrp_i \\deltatime_i}) \\mathbf{c}_i\\,, \\textrm{ where } T_i=\\expo{- \\sum_{j=1}^{i-1} \\absrp_j \\deltatime_j}\\,, \\end{equation}",
+            "char_start": 20430,
+            "char_end": 20786
+          },
+          "implements": "Volume rendering"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Volume Rendering with Radiance Fields",
+        "quote": "We render the color of any ray passing through the scene using principles from classical volume rendering~\\cite{kajiya84}.",
+        "char_start": 18455,
+        "char_end": 18577
+      }
+    },
+    {
+      "name": "Loss",
+      "kind": "loss",
+      "role": "Computes the total squared error between the rendered and true pixel colors for both the coarse and fine renderings.",
+      "procedure": [
+        {
+          "text": "compute the total squared error between the rendered and true pixel colors for both the coarse and fine renderings",
+          "provenance": {
+            "section": "Implementation details",
+            "quote": "Our loss is simply the total squared error between the rendered and true pixel colors for both the coarse and fine renderings",
+            "char_start": 28717,
+            "char_end": 28842
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\Ltrain=\\sum_{\\ray\\in\\raybatch}\\left[\\norm{\\Ccoarse-\\Ctrue}_2^2+\\norm{\\Cfine-\\Ctrue}_2^2\\right]",
+          "description": "Total squared error between the rendered and true pixel colors for both the coarse and fine renderings.",
+          "provenance": {
+            "section": "Implementation details",
+            "quote": "Our loss is simply the total squared error between the rendered and true pixel colors for both the coarse and fine renderings: \\begin{equation} \\Ltrain=\\sum_{\\ray\\in\\raybatch}\\left[\\norm{\\Ccoarse-\\Ctrue}_2^2+\\norm{\\Cfine-\\Ctrue}_2^2\\right] \\end{equation}",
+            "char_start": 28717,
+            "char_end": 28971
+          },
+          "implements": "Loss"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "Our loss is simply the total squared error between the rendered and true pixel colors for both the coarse and fine renderings: \\begin{equation} \\Ltrain=\\sum_{\\ray\\in\\raybatch}\\left[\\norm{\\Ccoarse-\\Ctrue}_2^2+\\norm{\\Cfine-\\Ctrue}_2^2\\right] \\end{equation",
+        "char_start": 28717,
+        "char_end": 28970
+      }
+    }
+  ],
+  "hyperparameters": [],
+  "training": {
+    "objective": "Our loss is simply the total squared error between the rendered and true pixel colors for both the coarse and fine renderings",
+    "optimizer": "Adam",
+    "schedule": "a learning rate that begins at $5 \\times 10^{-4}$ and decays exponentially to $5 \\times 10^{-5}$ over the course of optimization",
+    "hyperparameters": [
+      {
+        "name": "batch size",
+        "value": "4096",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "In our experiments, we use a batch size of 4096 rays, each sampled at $\\numsamplescoarse=64$ coordinates in the coarse volume and $\\numsamplesfine=128$ additional coordinates in the fine volume.",
+          "char_start": 29389,
+          "char_end": 29583
+        }
+      },
+      {
+        "name": "number of coarse samples",
+        "symbol": "\\numsamplescoarse",
+        "value": "64",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "In our experiments, we use a batch size of 4096 rays, each sampled at $\\numsamplescoarse=64$ coordinates in the coarse volume and $\\numsamplesfine=128$ additional coordinates in the fine volume.",
+          "char_start": 29389,
+          "char_end": 29583
+        }
+      },
+      {
+        "name": "number of fine samples",
+        "symbol": "\\numsamplesfine",
+        "value": "128",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "In our experiments, we use a batch size of 4096 rays, each sampled at $\\numsamplescoarse=64$ coordinates in the coarse volume and $\\numsamplesfine=128$ additional coordinates in the fine volume.",
+          "char_start": 29389,
+          "char_end": 29583
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use the Adam optimizer~\\cite{KingmaB15} with a learning rate that begins at $5 \\times 10^{-4}$ and decays exponentially to $5 \\times 10^{-5}$ over the course of optimization (other Adam hyperparameters are left at default values of $\\beta_1=0.9$, $\\beta_2=0.999$, and $\\epsilon=10^{-7}$).",
+          "char_start": 29584,
+          "char_end": 29875
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "5 \\times 10^{-4}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use the Adam optimizer~\\cite{KingmaB15} with a learning rate that begins at $5 \\times 10^{-4}$ and decays exponentially to $5 \\times 10^{-5}$ over the course of optimization (other Adam hyperparameters are left at default values of $\\beta_1=0.9$, $\\beta_2=0.999$, and $\\epsilon=10^{-7}$).",
+          "char_start": 29584,
+          "char_end": 29875
+        }
+      },
+      {
+        "name": "final learning rate",
+        "value": "5 \\times 10^{-5}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use the Adam optimizer~\\cite{KingmaB15} with a learning rate that begins at $5 \\times 10^{-4}$ and decays exponentially to $5 \\times 10^{-5}$ over the course of optimization (other Adam hyperparameters are left at default values of $\\beta_1=0.9$, $\\beta_2=0.999$, and $\\epsilon=10^{-7}$).",
+          "char_start": 29584,
+          "char_end": 29875
+        }
+      },
+      {
+        "name": "beta_1",
+        "symbol": "\\beta_1",
+        "value": "0.9",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use the Adam optimizer~\\cite{KingmaB15} with a learning rate that begins at $5 \\times 10^{-4}$ and decays exponentially to $5 \\times 10^{-5}$ over the course of optimization (other Adam hyperparameters are left at default values of $\\beta_1=0.9$, $\\beta_2=0.999$, and $\\epsilon=10^{-7}$).",
+          "char_start": 29584,
+          "char_end": 29875
+        }
+      },
+      {
+        "name": "beta_2",
+        "symbol": "\\beta_2",
+        "value": "0.999",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use the Adam optimizer~\\cite{KingmaB15} with a learning rate that begins at $5 \\times 10^{-4}$ and decays exponentially to $5 \\times 10^{-5}$ over the course of optimization (other Adam hyperparameters are left at default values of $\\beta_1=0.9$, $\\beta_2=0.999$, and $\\epsilon=10^{-7}$).",
+          "char_start": 29584,
+          "char_end": 29875
+        }
+      },
+      {
+        "name": "epsilon",
+        "symbol": "\\epsilon",
+        "value": "10^{-7}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use the Adam optimizer~\\cite{KingmaB15} with a learning rate that begins at $5 \\times 10^{-4}$ and decays exponentially to $5 \\times 10^{-5}$ over the course of optimization (other Adam hyperparameters are left at default values of $\\beta_1=0.9$, $\\beta_2=0.999$, and $\\epsilon=10^{-7}$).",
+          "char_start": 29584,
+          "char_end": 29875
+        }
+      },
+      {
+        "name": "optimization iterations",
+        "value": "100--300k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "The optimization for a single scene typically take around 100--300k iterations to converge on a single NVIDIA V100 GPU (about 1--2 days).",
+          "char_start": 29876,
+          "char_end": 30013
+        }
+      }
+    ],
+    "datasets": [
+      "DeepVoxels",
+      "Realistic Synthetic 360",
+      "Diffuse Synthetic 360"
+    ],
+    "hardware": "NVIDIA V100 GPU",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "How are the training data images preprocessed, tokenised, normalised or augmented?",
+      "why_it_matters": "Without preprocessing details, pixel value ranges and normalisation protocols are unknown, breaking training.",
+      "severity": "significant",
+      "searched": [
+        "Training Details",
+        "Discussion",
+        "Per-scene breakdown",
+        "Real images of complex scenes",
+        "Implementation details"
+      ],
+      "conventional_default": "pixel values scaled to [0, 1]",
+      "phase": "run"
+    },
+    {
+      "question": "What is the weight decay used by the optimizer?",
+      "why_it_matters": "Omitting weight decay makes regularisation choices non-reproducible and can alter generalisation.",
+      "severity": "minor",
+      "searched": [
+        "Implementation details",
+        "Hierarchical volume sampling",
+        "NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis",
+        "Related Work",
+        "Neural Radiance Field Scene Representation"
+      ],
+      "conventional_default": "0.0",
+      "phase": "run"
+    },
+    {
+      "question": "Is gradient clipping used during optimisation, and if so, what is the maximum gradient norm?",
+      "why_it_matters": "Lack of gradient clipping can lead to exploding gradients and training instability in deep MLPs.",
+      "severity": "minor",
+      "searched": [
+        "Volume Bounds",
+        "NDC ray space derivation",
+        "Ablation studies",
+        "View synthesis and image-based rendering",
+        "Introduction"
+      ],
+      "conventional_default": "none",
+      "phase": "run"
+    },
+    {
+      "question": "How is the final model checkpoint chosen at the end of training?",
+      "why_it_matters": "Without a checkpoint selection rule, one might pick an overfitted final iteration or a suboptimal early one.",
+      "severity": "minor",
+      "searched": [
+        "Neural Volumes (NV)~citeneuralvolumes",
+        "Training Details",
+        "Conclusion",
+        "Hierarchical volume sampling"
+      ],
+      "conventional_default": "the final iteration checkpoint",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/facebookresearch/neuralvolumes"
+}

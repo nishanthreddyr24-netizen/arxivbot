@@ -1,0 +1,644 @@
+{
+  "arxiv_id": "1607.06450v1",
+  "title": "Layer Normalization",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:13:09.320306Z"
+  },
+  "summary": "Training state-of-the-art, deep neural networks is computationally expensive. One way to reduce the training time is to normalize the activities of the neurons. A recently introduced technique called batch normalization uses the distribution of the summed input to a neuron over a mini-batch of training cases to compute a mean and variance which are then used to normalize the summed input to that neuron on each training case. This significantly reduces the training time in feed-forward neural networks. However, the effect of batch normalization is dependent on the mini-batch size and it is not obvious how to apply it to recurrent neural networks. In this paper, we transpose batch normalization into layer normalization by computing the mean and variance used for normalization from all of the summed inputs to the neurons in a layer on a single training case. Like batch normalization, we also give each neuron its own adaptive bias and gain which are applied after the normalization but before the non-linearity. Unlike batch normalization, layer normalization performs exactly the same computation at training and test times. It is also straightforward to apply to recurrent neural networks by computing the normalization statistics separately at each time step. Layer normalization is very effective at stabilizing the hidden state dynamics in recurrent networks. Empirically, we show that layer normalization can substantially reduce the training time compared with previously published techniques.",
+  "components": [
+    {
+      "name": "Layer normalization",
+      "kind": "module",
+      "role": "Re-centers and re-scales summed inputs across all the hidden units in the same layer using shared mean and variance statistics.",
+      "procedure": [
+        {
+          "text": "Compute the mean over all the hidden units in the same layer",
+          "provenance": {
+            "section": "Layer normalization",
+            "quote": "We, thus, compute the layer normalization statistics over all the hidden units in the same layer as follows:",
+            "char_start": 10535,
+            "char_end": 10643
+          }
+        },
+        {
+          "text": "Compute the standard deviation over all the hidden units in the same layer",
+          "provenance": {
+            "section": "Layer normalization",
+            "quote": "We, thus, compute the layer normalization statistics over all the hidden units in the same layer as follows:",
+            "char_start": 10535,
+            "char_end": 10643
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "a^l",
+          "shape": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "\\mu^l",
+          "shape": []
+        },
+        {
+          "name": "\\sigma^l",
+          "shape": []
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\mu^l = \\frac{1}{H}\\sum_{i = 1}^H  \\act^l_i\n\\qquad\n\\sigma^l = \\sqrt{\\frac{1}{H}\\sum_{i = 1}^H  \\left( \\act^l_i  - \\mu^l \\right)^2}",
+          "description": "Computes the mean and variance across all the hidden units in the same layer.",
+          "provenance": {
+            "section": "Layer normalization",
+            "quote": "\\mu^l = \\frac{1}{H}\\sum_{i = 1}^H \\act^l_i \\qquad \\sigma^l = \\sqrt{\\frac{1}{H}\\sum_{i = 1}^H \\left( \\act^l_i - \\mu^l \\right)^2}",
+            "char_start": 10661,
+            "char_end": 10791
+          },
+          "implements": "Layer normalization"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "initialization of alpha",
+          "value": "zeros",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Order embeddings and skip-thoughts",
+            "quote": "just as before, $\\bm{\\alpha}_i$ is initialized to a vector of zeros and each $\\bm{\\beta}_i$ is initialized to a vector of ones.",
+            "char_start": 50135,
+            "char_end": 50262
+          }
+        },
+        {
+          "name": "initialization of beta",
+          "value": "ones",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Order embeddings and skip-thoughts",
+            "quote": "just as before, $\\bm{\\alpha}_i$ is initialized to a vector of zeros and each $\\bm{\\beta}_i$ is initialized to a vector of ones.",
+            "char_start": 50135,
+            "char_end": 50262
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Layer normalization",
+        "quote": "We, thus, compute the layer normalization statistics over all the hidden units in the same layer as follows",
+        "char_start": 10535,
+        "char_end": 10642
+      }
+    },
+    {
+      "name": "Layer normalized recurrent layer",
+      "kind": "module",
+      "role": "Re-centers and re-scales recurrent layer activations using normalization terms computed at the current time-step.",
+      "procedure": [
+        {
+          "text": "Re-center and re-scale its activations using the extra normalization terms",
+          "provenance": {
+            "section": "Layer normalized recurrent neural networks",
+            "quote": "The layer normalized recurrent layer re-centers and re-scales its activations using the extra normalization terms similar to Eq. (3):",
+            "char_start": 12425,
+            "char_end": 12558
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "a^t",
+          "shape": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "h^t",
+          "shape": []
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\Hidden^t = \\actFunc\\left[{\\Gain\\over\\sigma^t}\\odot\\left(\\Act^t - \\mu^t\\right) + \\Bias \\right]\n\\qquad\n\\mu^t = \\frac{1}{H}\\sum_{i = 1}^H  {a_i^t}\n\\qquad\n\\sigma^t = \\sqrt{\\frac{1}{H}\\sum_{i = 1}^H  \\left( {a_i^t} - \\mu^t \\right)^2}",
+          "description": "Computes the hidden state at time-step t using layer normalization terms.",
+          "provenance": {
+            "section": "Layer normalized recurrent neural networks",
+            "quote": "\\Hidden^t = \\actFunc\\left[{\\Gain\\over\\sigma^t}\\odot\\left(\\Act^t - \\mu^t\\right) + \\Bias \\right] \\qquad \\mu^t = \\frac{1}{H}\\sum_{i = 1}^H {a_i^t} \\qquad \\sigma^t = \\sqrt{\\frac{1}{H}\\sum_{i = 1}^H \\left( {a_i^t} - \\mu^t \\right)^2}",
+            "char_start": 12576,
+            "char_end": 12805
+          },
+          "implements": "Layer normalized recurrent layer"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "Layer normalization"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Layer normalized recurrent neural networks",
+        "quote": "The layer normalized recurrent layer re-centers and re-scales its activations using the extra normalization terms similar to Eq. (3)",
+        "char_start": 12425,
+        "char_end": 12557
+      }
+    },
+    {
+      "name": "Standard RNN recurrent layer",
+      "kind": "module",
+      "role": "Computes summed inputs in the recurrent layer from the current input and previous hidden states.",
+      "procedure": [
+        {
+          "text": "Compute summed inputs in the recurrent layer from the current input and previous vector of hidden states",
+          "provenance": {
+            "section": "Layer normalized recurrent neural networks",
+            "quote": "In a standard RNN, the summed inputs in the recurrent layer are computed from the current input $\\data^t$ and previous vector of hidden states $\\Hidden^{t-1}$ which are computed as $\\Act^t = \\Weights_{hh} \\hidden^{t-1} + \\Weights_{xh} \\data^t$.",
+            "char_start": 12180,
+            "char_end": 12424
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "h^{t-1}",
+          "shape": [],
+          "description": "previous vector of hidden states"
+        },
+        {
+          "name": "data^t",
+          "shape": [],
+          "description": "current input"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "A^t",
+          "shape": [],
+          "description": "summed inputs"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\Act^t = \\Weights_{hh} \\hidden^{t-1} + \\Weights_{xh} \\data^t",
+          "description": "Computes summed inputs in the recurrent layer from current input and previous hidden states.",
+          "provenance": {
+            "section": "Layer normalized recurrent neural networks",
+            "quote": "In a standard RNN, the summed inputs in the recurrent layer are computed from the current input $\\data^t$ and previous vector of hidden states $\\Hidden^{t-1}$ which are computed as $\\Act^t = \\Weights_{hh} \\hidden^{t-1} + \\Weights_{xh} \\data^t$.",
+            "char_start": 12180,
+            "char_end": 12424
+          },
+          "implements": "Standard RNN recurrent layer"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Layer normalized recurrent neural networks",
+        "quote": "In a standard RNN, the summed inputs in the recurrent layer are computed from the current input $\\data^t$ and previous vector of hidden states $\\Hidden^{t-1}$ which are computed as $\\Act^t = \\Weights_{hh} \\hidden^{t-1} + \\Weights_{xh} \\data^t$.",
+        "char_start": 12180,
+        "char_end": 12424
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "adaptive gains initialization",
+      "value": "1",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experimental results",
+        "quote": "Unless otherwise noted, the default initialization of layer normalization is to set the adaptive gains to $1$ and the biases to $0$ in the experiments.",
+        "char_start": 29541,
+        "char_end": 29692
+      }
+    },
+    {
+      "name": "biases initialization",
+      "value": "0",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experimental results",
+        "quote": "Unless otherwise noted, the default initialization of layer normalization is to set the adaptive gains to $1$ and the biases to $0$ in the experiments.",
+        "char_start": 29541,
+        "char_end": 29692
+      }
+    },
+    {
+      "name": "scale initialization",
+      "value": "0.1",
+      "applies_to": "recurrent batch normalization",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Teaching machines to read and comprehend",
+        "quote": "In \\citet{cooijmans2016recurrent}, it is argued that the scale parameter in BN must be carefully chosen and is set to 0.1 in their experiments.",
+        "char_start": 35544,
+        "char_end": 35687
+      }
+    },
+    {
+      "name": "scale initialization",
+      "value": "1.0",
+      "applies_to": "layer normalization",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Teaching machines to read and comprehend",
+        "quote": "We experimented with layer normalization for both 1.0 and 0.1 scale initialization and found that the former model performed significantly better.",
+        "char_start": 35688,
+        "char_end": 35834
+      }
+    },
+    {
+      "name": "scale initialization",
+      "value": "0.1",
+      "applies_to": "layer normalization",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Teaching machines to read and comprehend",
+        "quote": "We experimented with layer normalization for both 1.0 and 0.1 scale initialization and found that the former model performed significantly better.",
+        "char_start": 35688,
+        "char_end": 35834
+      }
+    },
+    {
+      "name": "hidden dimensions",
+      "value": "2400",
+      "applies_to": "skip-thought vectors",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Skip-thought vectors",
+        "quote": "We adhere to the experimental setup used in \\citet{kiros2015skip}, training a 2400-dimensional sentence encoder with the same hyperparameters.",
+        "char_start": 38947,
+        "char_end": 39089
+      }
+    },
+    {
+      "name": "glimpses count",
+      "value": "64",
+      "applies_to": "Modeling binarized MNIST using DRAW",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Modeling binarized MNIST using DRAW",
+        "quote": "We evaluate the effect of layer normalization on a DRAW model using 64 glimpses and 256 LSTM hidden units.",
+        "char_start": 41220,
+        "char_end": 41326
+      }
+    },
+    {
+      "name": "hidden units count",
+      "value": "256",
+      "applies_to": "Modeling binarized MNIST using DRAW",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Modeling binarized MNIST using DRAW",
+        "quote": "We evaluate the effect of layer normalization on a DRAW model using 64 glimpses and 256 LSTM hidden units.",
+        "char_start": 41220,
+        "char_end": 41326
+      }
+    },
+    {
+      "name": "hidden layers count",
+      "value": "3",
+      "applies_to": "Handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Handwriting sequence generation",
+        "quote": "The model architecture consists of three hidden layers",
+        "char_start": 43296,
+        "char_end": 43350
+      }
+    },
+    {
+      "name": "LSTM cells count",
+      "value": "400",
+      "applies_to": "Handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Handwriting sequence generation",
+        "quote": "of 400 LSTM cells, which produce 20 bivariate Gaussian mixture components at the output layer, and a size 3 input layer.",
+        "char_start": 43351,
+        "char_end": 43471
+      }
+    },
+    {
+      "name": "bivariate Gaussian mixture components count",
+      "value": "20",
+      "applies_to": "Handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Handwriting sequence generation",
+        "quote": "of 400 LSTM cells, which produce 20 bivariate Gaussian mixture components at the output layer, and a size 3 input layer.",
+        "char_start": 43351,
+        "char_end": 43471
+      }
+    },
+    {
+      "name": "input layer size",
+      "value": "3",
+      "applies_to": "Handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Handwriting sequence generation",
+        "quote": "of 400 LSTM cells, which produce 20 bivariate Gaussian mixture components at the output layer, and a size 3 input layer.",
+        "char_start": 43351,
+        "char_end": 43471
+      }
+    },
+    {
+      "name": "window vectors size",
+      "value": "57",
+      "applies_to": "Handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Handwriting sequence generation",
+        "quote": "The character sequence was encoded with one-hot vectors, and hence the window vectors were size 57.",
+        "char_start": 43472,
+        "char_end": 43571
+      }
+    },
+    {
+      "name": "Gaussian functions count",
+      "value": "10",
+      "applies_to": "Handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Handwriting sequence generation",
+        "quote": "A mixture of 10 Gaussian functions was used for the window parameters, requiring a size 30 parameter vector.",
+        "char_start": 43572,
+        "char_end": 43680
+      }
+    },
+    {
+      "name": "parameter vector size",
+      "value": "30",
+      "applies_to": "Handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Handwriting sequence generation",
+        "quote": "A mixture of 10 Gaussian functions was used for the window parameters, requiring a size 30 parameter vector.",
+        "char_start": 43572,
+        "char_end": 43680
+      }
+    },
+    {
+      "name": "additive parameters initialization",
+      "value": "vector of zeros",
+      "applies_to": "Teaching machines to read and comprehend and handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Teaching machines to read and comprehend and handwriting sequence generation",
+        "quote": "Each $\\bm{\\alpha}_i$ is initialized to a vector of zeros and each $\\bm{\\beta}_i$ is initialized to a vector of ones.",
+        "char_start": 49046,
+        "char_end": 49162
+      }
+    },
+    {
+      "name": "multiplicative parameters initialization",
+      "value": "vector of ones",
+      "applies_to": "Teaching machines to read and comprehend and handwriting sequence generation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Teaching machines to read and comprehend and handwriting sequence generation",
+        "quote": "Each $\\bm{\\alpha}_i$ is initialized to a vector of zeros and each $\\bm{\\beta}_i$ is initialized to a vector of ones.",
+        "char_start": 49046,
+        "char_end": 49162
+      }
+    },
+    {
+      "name": "What is the element-wise non-linear function used in feed-forward layers",
+      "value": "element-wise non-linear function",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Background",
+        "quote": "where $\\actFunc(\\cdot)$ is an element-wise non-linear function and $\\weights^l_i$ is the incoming weights to the $i^{th}$ hidden units and $\\bias^l_i$ is the scalar bias parameter.",
+        "char_start": 8130,
+        "char_end": 8310
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "optimizer": "Adam",
+    "hyperparameters": [
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Order embeddings of images and language",
+          "quote": "Both models use Adam \\citep{adam} with the same initial hyperparameters and both models are trained using the same architectural choices as used in \\citet{vendrov2015order}.",
+          "char_start": 32618,
+          "char_end": 32791
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "value": "128",
+        "applies_to": "Modeling binarized MNIST using DRAW",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Modeling binarized MNIST using DRAW",
+          "quote": "The model is trained with the default setting of Adam \\citep{adam} optimizer and the minibatch size of 128.",
+          "char_start": 41327,
+          "char_end": 41434
+        }
+      },
+      {
+        "name": "training data points count",
+        "value": "50000",
+        "applies_to": "Modeling binarized MNIST using DRAW",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Modeling binarized MNIST using DRAW",
+          "quote": "The dataset has been split into 50,000 training, 10,000 validation and 10,000 test images.",
+          "char_start": 41617,
+          "char_end": 41707
+        }
+      },
+      {
+        "name": "validation data points count",
+        "value": "10000",
+        "applies_to": "Modeling binarized MNIST using DRAW",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Modeling binarized MNIST using DRAW",
+          "quote": "The dataset has been split into 50,000 training, 10,000 validation and 10,000 test images.",
+          "char_start": 41617,
+          "char_end": 41707
+        }
+      },
+      {
+        "name": "test data points count",
+        "value": "10000",
+        "applies_to": "Modeling binarized MNIST using DRAW",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Modeling binarized MNIST using DRAW",
+          "quote": "The dataset has been split into 50,000 training, 10,000 validation and 10,000 test images.",
+          "char_start": 41617,
+          "char_end": 41707
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "value": "8",
+        "applies_to": "Handwriting sequence generation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Handwriting sequence generation",
+          "quote": "The models are trained with mini-batch size of 8 and sequence length of 500,",
+          "char_start": 42377,
+          "char_end": 42453
+        }
+      },
+      {
+        "name": "sequence length",
+        "value": "500",
+        "applies_to": "Handwriting sequence generation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Handwriting sequence generation",
+          "quote": "The models are trained with mini-batch size of 8 and sequence length of 500,",
+          "char_start": 42377,
+          "char_end": 42453
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "128",
+        "applies_to": "Permutation invariant MNIST",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Permutation invariant MNIST",
+          "quote": "(Left) The models are trained with batch-size of 128.",
+          "char_start": 44985,
+          "char_end": 45038
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4",
+        "applies_to": "Permutation invariant MNIST",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Permutation invariant MNIST",
+          "quote": "(Right) The models are trained with batch-size of 4.",
+          "char_start": 45039,
+          "char_end": 45091
+        }
+      },
+      {
+        "name": "training data points count",
+        "value": "55000",
+        "applies_to": "Permutation invariant MNIST",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Permutation invariant MNIST",
+          "quote": "All the models were trained using 55000 training data points and the Adam \\citep{adam} optimizer.",
+          "char_start": 45161,
+          "char_end": 45258
+        }
+      }
+    ],
+    "datasets": [
+      "Microsoft COCO dataset",
+      "CNN corpus",
+      "BookCorpus dataset",
+      "MNIST",
+      "IAM Online Handwriting Database"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "Is there an epsilon added inside the square root for numerical stability in layer normalization?",
+      "why_it_matters": "Without an epsilon, division by zero can occur when all hidden units have identical values, producing NaN gradients.",
+      "severity": "significant",
+      "searched": [
+        "Layer normalization",
+        "Skip-thought vectors",
+        "Weights re-scaling and re-centering",
+        "Modeling binarized MNIST using DRAW",
+        "Invariance under weights and data transformations"
+      ],
+      "conventional_default": "1e-5",
+      "applies_to": "Layer normalization",
+      "phase": "build"
+    },
+    {
+      "question": "What are the learning rate, its warmup and its decay for training the models?",
+      "why_it_matters": "Without learning rate and schedule details, the model may diverge or fail to converge.",
+      "severity": "significant",
+      "searched": [
+        "Layer Normalization",
+        "The geometry of normalized generalized linear models",
+        "Order embeddings of images and language",
+        "Geometry of parameter space during learning",
+        "Layer normalization"
+      ],
+      "conventional_default": "0.001",
+      "phase": "run"
+    },
+    {
+      "question": "Are gradients clipped by norm or value during training, and what is the threshold?",
+      "why_it_matters": "Unclipped gradients in recurrent networks often lead to numerical overflow and NaN losses.",
+      "severity": "significant",
+      "searched": [
+        "Introduction",
+        "Background",
+        "The geometry of normalized generalized linear models",
+        "Order embeddings of images and language",
+        "Layer normalized recurrent neural networks"
+      ],
+      "phase": "run"
+    },
+    {
+      "question": "What are the optimiser's coefficients and weight decay values?",
+      "why_it_matters": "Different optimiser hyperparameters can drastically change training stability and final performance.",
+      "severity": "minor",
+      "searched": [
+        "Order embeddings of images and language",
+        "Invariance under weights and data transformations",
+        "The geometry of normalized generalized linear models",
+        "Weights re-scaling and re-centering",
+        "Background"
+      ],
+      "conventional_default": "beta_1=0.9, beta_2=0.999, epsilon=1e-8",
+      "phase": "run"
+    },
+    {
+      "question": "How are outputs produced at inference for generation tasks like handwriting or binarized MNIST?",
+      "why_it_matters": "Different sampling or search strategies change the generated sequence quality and likelihood evaluation.",
+      "severity": "minor",
+      "searched": [
+        "Modeling binarized MNIST using DRAW",
+        "Experimental results",
+        "Skip-thought vectors",
+        "Handwriting sequence generation"
+      ],
+      "conventional_default": "greedy decoding or ancestral sampling",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/ivendrov/order-embedding"
+}

@@ -1,0 +1,1059 @@
+{
+  "arxiv_id": "1703.03400v3",
+  "title": "Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:07:53.659303Z"
+  },
+  "summary": "We propose an algorithm for meta-learning that is model-agnostic, in the sense that it is compatible with any model trained with gradient descent and applicable to a variety of different learning problems, including classification, regression, and reinforcement learning. The goal of meta-learning is to train a model on a variety of learning tasks, such that it can solve new learning tasks using only a small number of training samples. In our approach, the parameters of the model are explicitly trained such that a small number of gradient steps with a small amount of training data from a new task will produce good generalization performance on that task. In effect, our method trains the model to be easy to fine-tune. We demonstrate that this approach leads to state-of-the-art performance on two few-shot image classification benchmarks, produces good results on few-shot regression, and accelerates fine-tuning for policy gradient reinforcement learning with neural network policies.",
+  "components": [
+    {
+      "name": "mean-squared error",
+      "kind": "loss",
+      "role": "Computes the regression loss for supervised tasks.",
+      "procedure": [
+        {
+          "text": "Compute the squared L2 norm of the difference between the model's output for an input and the corresponding target value",
+          "provenance": {
+            "section": "Supervised Regression and Classification",
+            "quote": "the task loss is represented by the error between the model's output for $\\inp$ and the corresponding target values $\\target$ for that observation and task.",
+            "char_start": 24827,
+            "char_end": 24983
+          }
+        },
+        {
+          "text": "Sum the squared errors over input/output pairs sampled from task i",
+          "provenance": {
+            "section": "Supervised Regression and Classification",
+            "quote": "For regression tasks using mean-squared error, the loss takes the form",
+            "char_start": 25202,
+            "char_end": 25272
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "inp^{(j)}",
+          "shape": [],
+          "description": "input sampled from task"
+        },
+        {
+          "name": "target^{(j)}",
+          "shape": [],
+          "description": "target value for that observation and task"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "loss",
+          "shape": [],
+          "description": "mean-squared error loss"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\lossi(\\learner_\\phi ) = \\notagspacetwosign \\sum_{\\inp^{(j)}, \\target^{(j)} \\sim \\task_i}  \\lVert \\learner_\\phi(\\inp^{(j)}) - \\target^{(j)}  \\rVert_2^2",
+          "description": "Computes the regression loss for supervised tasks.",
+          "provenance": {
+            "section": "Supervised Regression and Classification",
+            "quote": "For regression tasks using mean-squared error, the loss takes the form:",
+            "char_start": 25202,
+            "char_end": 25273
+          },
+          "implements": "mean-squared error"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Supervised Regression and Classification",
+        "quote": "For regression tasks using mean-squared error, the loss takes the form",
+        "char_start": 25202,
+        "char_end": 25272
+      }
+    },
+    {
+      "name": "cross-entropy",
+      "kind": "loss",
+      "role": "Computes the discrete classification loss for supervised tasks.",
+      "procedure": [
+        {
+          "text": "Compute cross-entropy term between target and model prediction for each sampled input/output pair",
+          "provenance": {
+            "section": "Supervised Regression and Classification",
+            "quote": "Similarly, for discrete classification tasks with a cross-entropy loss, the loss takes the form",
+            "char_start": 25679,
+            "char_end": 25774
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "inp^{(j)}",
+          "shape": [],
+          "description": "input sampled from task"
+        },
+        {
+          "name": "target^{(j)}",
+          "shape": [],
+          "description": "target value for that observation and task"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "loss",
+          "shape": [],
+          "description": "cross-entropy loss"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\lossi( \\learner_\\phi ) = \\notagspacetwosign \\sum_{\\inp^{(j)}, \\target^{(j)} \\sim \\task_i} \\notagspacetwosign &\\target^{(j)} \\log \\learner_\\phi(\\inp^{(j)}) \\\\ &+(1-\\target^{(j)}) \\log (1-\\learner_\\phi(\\inp^{(j)}))",
+          "description": "Computes the discrete classification loss for supervised tasks.",
+          "provenance": {
+            "section": "Supervised Regression and Classification",
+            "quote": "Similarly, for discrete classification tasks with a cross-entropy loss, the loss takes the form:",
+            "char_start": 25679,
+            "char_end": 25775
+          },
+          "implements": "cross-entropy"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Supervised Regression and Classification",
+        "quote": "Similarly, for discrete classification tasks with a cross-entropy loss, the loss takes the form",
+        "char_start": 25679,
+        "char_end": 25774
+      }
+    },
+    {
+      "name": "reinforcement learning loss",
+      "kind": "loss",
+      "role": "Computes the negative expected reward for reinforcement learning tasks.",
+      "procedure": [
+        {
+          "text": "Compute the sum of rewards along the trajectory up to horizon H"
+        },
+        {
+          "text": "Take the negative expectation over trajectories sampled from the policy and task dynamics"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "inp_t",
+          "shape": [
+            "H"
+          ],
+          "description": "states at timestep t"
+        },
+        {
+          "name": "action_t",
+          "shape": [
+            "H"
+          ],
+          "description": "actions at timestep t"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "loss",
+          "shape": [],
+          "description": "negative expected reward loss"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\lossi( \\learner_\\phi) = - \\mathbb{E}_{\\inp_t, \\action_t \\sim \\learner_\\phi, q_{\\task_i}}\\left[ \\sum_{t=1}^H \\reward_i(\\inp_t, \\action_t)  \\right]",
+          "description": "Computes the negative expected reward for reinforcement learning tasks.",
+          "provenance": {
+            "section": "Reinforcement Learning",
+            "quote": "\\lossi( \\learner_\\phi) = - \\mathbb{E}_{\\inp_t, \\action_t \\sim \\learner_\\phi, q_{\\task_i}}\\left[ \\sum_{t=1}^H \\reward_i(\\inp_t, \\action_t) \\right]",
+            "char_start": 28926,
+            "char_end": 29072
+          },
+          "implements": "reinforcement learning loss"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "rl_on_policy",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "horizon",
+      "symbol": "H",
+      "value": "1",
+      "applies_to": "i.i.d. supervised learning problems",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Meta-Learning Problem Set-Up",
+        "quote": "In i.i.d. supervised learning problems, the length $H\\!=\\!1$.",
+        "char_start": 16361,
+        "char_end": 16422
+      }
+    },
+    {
+      "name": "horizon",
+      "symbol": "H",
+      "value": "1",
+      "applies_to": "supervised regression and classification problems",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Supervised Regression and Classification",
+        "quote": "To formalize the supervised regression and classification problems in the context of the meta-learning definitions in Section~\\ref{sec:problem}, we can define the horizon $H=1$ and drop the timestep subscript on $\\inp_t$, since the model accepts a single input and produces a single output, rather than a sequence of inputs and outputs.",
+        "char_start": 24413,
+        "char_end": 24750
+      }
+    },
+    {
+      "name": "number of hidden layers",
+      "value": "2",
+      "applies_to": "Regression",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Regression",
+        "quote": "The regressor is a neural network model with $2$ hidden layers of size $40$ with ReLU nonlinearities.",
+        "char_start": 39899,
+        "char_end": 40000
+      }
+    },
+    {
+      "name": "hidden layer size",
+      "value": "40",
+      "applies_to": "Regression",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Regression",
+        "quote": "The regressor is a neural network model with $2$ hidden layers of size $40$ with ReLU nonlinearities.",
+        "char_start": 39899,
+        "char_end": 40000
+      }
+    },
+    {
+      "name": "activation function",
+      "value": "ReLU",
+      "applies_to": "Regression",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Regression",
+        "quote": "The regressor is a neural network model with $2$ hidden layers of size $40$ with ReLU nonlinearities.",
+        "char_start": 39899,
+        "char_end": 40000
+      }
+    },
+    {
+      "name": "number of modules",
+      "value": "4",
+      "applies_to": "Classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "Our model follows the same architecture as the embedding function used by~\\citet{matchingnets}, which has 4 modules with a $3\\times3$ convolutions and $64$ filters, followed by batch normalization~\\cite{batchnorm}, a ReLU nonlinearity, and $2\\times2$ max-pooling.",
+        "char_start": 45980,
+        "char_end": 46243
+      }
+    },
+    {
+      "name": "convolution filter size",
+      "value": "3\\times3",
+      "applies_to": "Classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "Our model follows the same architecture as the embedding function used by~\\citet{matchingnets}, which has 4 modules with a $3\\times3$ convolutions and $64$ filters, followed by batch normalization~\\cite{batchnorm}, a ReLU nonlinearity, and $2\\times2$ max-pooling.",
+        "char_start": 45980,
+        "char_end": 46243
+      }
+    },
+    {
+      "name": "number of filters",
+      "value": "64",
+      "applies_to": "Classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "Our model follows the same architecture as the embedding function used by~\\citet{matchingnets}, which has 4 modules with a $3\\times3$ convolutions and $64$ filters, followed by batch normalization~\\cite{batchnorm}, a ReLU nonlinearity, and $2\\times2$ max-pooling.",
+        "char_start": 45980,
+        "char_end": 46243
+      }
+    },
+    {
+      "name": "activation function",
+      "value": "ReLU",
+      "applies_to": "Classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "Our model follows the same architecture as the embedding function used by~\\citet{matchingnets}, which has 4 modules with a $3\\times3$ convolutions and $64$ filters, followed by batch normalization~\\cite{batchnorm}, a ReLU nonlinearity, and $2\\times2$ max-pooling.",
+        "char_start": 45980,
+        "char_end": 46243
+      }
+    },
+    {
+      "name": "max-pooling size",
+      "value": "2\\times2",
+      "applies_to": "Classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "Our model follows the same architecture as the embedding function used by~\\citet{matchingnets}, which has 4 modules with a $3\\times3$ convolutions and $64$ filters, followed by batch normalization~\\cite{batchnorm}, a ReLU nonlinearity, and $2\\times2$ max-pooling.",
+        "char_start": 45980,
+        "char_end": 46243
+      }
+    },
+    {
+      "name": "number of filters per layer",
+      "value": "32",
+      "applies_to": "MiniImagenet",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "For MiniImagenet, we used $32$ filters per layer to reduce overfitting, as done by~\\cite{hugo}.",
+        "char_start": 46518,
+        "char_end": 46613
+      }
+    },
+    {
+      "name": "number of hidden layers",
+      "value": "4",
+      "applies_to": "non-convolutional network for classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "For this, we use a network with $4$ hidden layers with sizes $256$, $128$, $64$, $64$, each including batch normalization and ReLU nonlinearities, followed by a linear layer and softmax.",
+        "char_start": 46806,
+        "char_end": 46992
+      }
+    },
+    {
+      "name": "hidden layer size",
+      "value": "256",
+      "applies_to": "non-convolutional network for classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "For this, we use a network with $4$ hidden layers with sizes $256$, $128$, $64$, $64$, each including batch normalization and ReLU nonlinearities, followed by a linear layer and softmax.",
+        "char_start": 46806,
+        "char_end": 46992
+      }
+    },
+    {
+      "name": "hidden layer size",
+      "value": "128",
+      "applies_to": "non-convolutional network for classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "For this, we use a network with $4$ hidden layers with sizes $256$, $128$, $64$, $64$, each including batch normalization and ReLU nonlinearities, followed by a linear layer and softmax.",
+        "char_start": 46806,
+        "char_end": 46992
+      }
+    },
+    {
+      "name": "hidden layer size",
+      "value": "64",
+      "applies_to": "non-convolutional network for classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "For this, we use a network with $4$ hidden layers with sizes $256$, $128$, $64$, $64$, each including batch normalization and ReLU nonlinearities, followed by a linear layer and softmax.",
+        "char_start": 46806,
+        "char_end": 46992
+      }
+    },
+    {
+      "name": "activation function",
+      "value": "ReLU",
+      "applies_to": "non-convolutional network for classification",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "For this, we use a network with $4$ hidden layers with sizes $256$, $128$, $64$, $64$, each including batch normalization and ReLU nonlinearities, followed by a linear layer and softmax.",
+        "char_start": 46806,
+        "char_end": 46992
+      }
+    },
+    {
+      "name": "hidden layers size",
+      "value": "100",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Reinforcement Learning",
+        "quote": "In all of the domains, the model trained by MAML is a neural network policy with two hidden layers of size $100$, with ReLU nonlinearities.",
+        "char_start": 52700,
+        "char_end": 52839
+      }
+    },
+    {
+      "name": "hidden layers activation",
+      "value": "ReLU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Reinforcement Learning",
+        "quote": "In all of the domains, the model trained by MAML is a neural network policy with two hidden layers of size $100$, with ReLU nonlinearities.",
+        "char_start": 52700,
+        "char_end": 52839
+      }
+    },
+    {
+      "name": "gradient updates count",
+      "value": "4",
+      "applies_to": "2D Navigation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Reinforcement Learning",
+        "quote": "In our evaluation, we compare adaptation to a new task with up to 4 gradient updates, each with $40$ samples.",
+        "char_start": 54625,
+        "char_end": 54734
+      }
+    },
+    {
+      "name": "samples count",
+      "value": "40",
+      "applies_to": "2D Navigation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Reinforcement Learning",
+        "quote": "In our evaluation, we compare adaptation to a new task with up to 4 gradient updates, each with $40$ samples.",
+        "char_start": 54625,
+        "char_end": 54734
+      }
+    },
+    {
+      "name": "gradient steps count",
+      "value": "3",
+      "applies_to": "Omniglot, 5-way convolutional and non-convolutional MAML models",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "The network was evaluated using $3$ gradient steps with the same step size $\\alpha=0.4$.",
+        "char_start": 59383,
+        "char_end": 59471
+      }
+    },
+    {
+      "name": "step size",
+      "symbol": "\\alpha",
+      "value": "0.4",
+      "applies_to": "Omniglot, 5-way convolutional and non-convolutional MAML models",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "The network was evaluated using $3$ gradient steps with the same step size $\\alpha=0.4$.",
+        "char_start": 59383,
+        "char_end": 59471
+      }
+    },
+    {
+      "name": "gradient steps count",
+      "value": "5",
+      "applies_to": "20-way convolutional MAML model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "The 20-way convolutional MAML model was trained and evaluated with $5$ gradient steps with step size $\\alpha=0.1$.",
+        "char_start": 59472,
+        "char_end": 59586
+      }
+    },
+    {
+      "name": "step size",
+      "symbol": "\\alpha",
+      "value": "0.1",
+      "applies_to": "20-way convolutional MAML model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "The 20-way convolutional MAML model was trained and evaluated with $5$ gradient steps with step size $\\alpha=0.1$.",
+        "char_start": 59472,
+        "char_end": 59586
+      }
+    },
+    {
+      "name": "gradient steps count",
+      "value": "10",
+      "applies_to": "MiniImagenet",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Classification",
+        "quote": "For MiniImagenet, both models were trained using $5$ gradient steps of size $\\alpha=0.01$, and evaluated using $10$ gradient steps at test time.",
+        "char_start": 59647,
+        "char_end": 59791
+      }
+    },
+    {
+      "name": "step size",
+      "symbol": "\\alpha",
+      "value": "0.1",
+      "applies_to": "first step",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Reinforcement Learning",
+        "quote": "Thus, the step size during adaptation was set to $\\alpha=0.1$ for the first step, and $\\alpha=0.05$ for all future steps.",
+        "char_start": 60376,
+        "char_end": 60497
+      }
+    },
+    {
+      "name": "step size",
+      "symbol": "\\alpha",
+      "value": "0.05",
+      "applies_to": "all future steps",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Reinforcement Learning",
+        "quote": "Thus, the step size during adaptation was set to $\\alpha=0.1$ for the first step, and $\\alpha=0.05$ for all future steps.",
+        "char_start": 60376,
+        "char_end": 60497
+      }
+    },
+    {
+      "name": "What is the batch size (meta batch-size) used during meta-training across domains",
+      "value": "32 tasks for 5-way Omniglot, 16 tasks for 20-way Omniglot, 4 tasks for 1-shot MiniImagenet, 2 tasks for 5-shot MiniImagenet, 20 tasks for 2D navigation, and 40 tasks for locomotion problems.",
+      "confidence": "derived",
+      "provenance": {
+        "section": "Classification",
+        "quote": "For Omniglot, the 5-way convolutional and non-convolutional MAML models were each trained with $1$ gradient step with step size $\\alpha=0.4$ and a meta batch-size of $32$ tasks.",
+        "char_start": 59205,
+        "char_end": 59382
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "For all models, the loss function is the cross-entropy error between the predicted and true class.",
+    "optimizer": "stochastic gradient descent (SGD)",
+    "schedule": "null",
+    "hyperparameters": [
+      {
+        "name": "number of gradient updates",
+        "value": "one",
+        "applies_to": "Regression",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Regression",
+          "quote": "When training with MAML, we use one gradient update with $K=10$ examples with a fixed step size $\\alpha=0.01$, and use Adam as the meta-optimizer~\\cite{adam}.",
+          "char_start": 40001,
+          "char_end": 40160
+        }
+      },
+      {
+        "name": "number of examples",
+        "symbol": "K",
+        "value": "10",
+        "applies_to": "Regression",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Regression",
+          "quote": "When training with MAML, we use one gradient update with $K=10$ examples with a fixed step size $\\alpha=0.01$, and use Adam as the meta-optimizer~\\cite{adam}.",
+          "char_start": 40001,
+          "char_end": 40160
+        }
+      },
+      {
+        "name": "step size",
+        "symbol": "\\alpha",
+        "value": "0.01",
+        "applies_to": "Regression",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Regression",
+          "quote": "When training with MAML, we use one gradient update with $K=10$ examples with a fixed step size $\\alpha=0.01$, and use Adam as the meta-optimizer~\\cite{adam}.",
+          "char_start": 40001,
+          "char_end": 40160
+        }
+      },
+      {
+        "name": "meta-optimizer",
+        "value": "Adam",
+        "applies_to": "Regression",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Regression",
+          "quote": "When training with MAML, we use one gradient update with $K=10$ examples with a fixed step size $\\alpha=0.01$, and use Adam as the meta-optimizer~\\cite{adam}.",
+          "char_start": 40001,
+          "char_end": 40160
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "vanilla policy gradient (REINFORCE)",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The gradient updates are computed using vanilla policy gradient (REINFORCE)~\\cite{reinforce}, and we use trust-region policy optimization (TRPO) as the meta-optimizer~\\cite{trpo}.",
+          "char_start": 52840,
+          "char_end": 53019
+        }
+      },
+      {
+        "name": "meta-optimizer",
+        "value": "trust-region policy optimization (TRPO)",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The gradient updates are computed using vanilla policy gradient (REINFORCE)~\\cite{reinforce}, and we use trust-region policy optimization (TRPO) as the meta-optimizer~\\cite{trpo}.",
+          "char_start": 52840,
+          "char_end": 53019
+        }
+      },
+      {
+        "name": "actions range",
+        "value": "[-0.1,0.1]",
+        "applies_to": "2D Navigation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The observation is the current 2D position, and actions correspond to velocity commands clipped to be in the range $[-0.1,0.1]$.",
+          "char_start": 54110,
+          "char_end": 54238
+        }
+      },
+      {
+        "name": "termination distance threshold",
+        "value": "0.01",
+        "applies_to": "2D Navigation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The reward is the negative squared distance to the goal, and episodes terminate when the agent is within $0.01$ of the goal or at the horizon of $H=100$.",
+          "char_start": 54239,
+          "char_end": 54392
+        }
+      },
+      {
+        "name": "horizon",
+        "symbol": "H",
+        "value": "100",
+        "applies_to": "2D Navigation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The reward is the negative squared distance to the goal, and episodes terminate when the agent is within $0.01$ of the goal or at the horizon of $H=100$.",
+          "char_start": 54239,
+          "char_end": 54392
+        }
+      },
+      {
+        "name": "policy gradient updates count",
+        "value": "1",
+        "applies_to": "2D Navigation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The policy was trained with MAML to maximize performance after $1$ policy gradient update using $20$ trajectories.",
+          "char_start": 54393,
+          "char_end": 54507
+        }
+      },
+      {
+        "name": "trajectories count",
+        "value": "20",
+        "applies_to": "2D Navigation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The policy was trained with MAML to maximize performance after $1$ policy gradient update using $20$ trajectories.",
+          "char_start": 54393,
+          "char_end": 54507
+        }
+      },
+      {
+        "name": "cheetah goal velocity range",
+        "value": "0.0 and 2.0",
+        "applies_to": "goal velocity experiments, cheetah",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "In the goal velocity experiments, the reward is the negative absolute value between the current velocity of the agent and a goal, which is chosen uniformly at random between $0.0$ and $2.0$ for the cheetah and between $0.0$ and $3.0$ for the ant.",
+          "char_start": 55524,
+          "char_end": 55770
+        }
+      },
+      {
+        "name": "ant goal velocity range",
+        "value": "0.0 and 3.0",
+        "applies_to": "goal velocity experiments, ant",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "In the goal velocity experiments, the reward is the negative absolute value between the current velocity of the agent and a goal, which is chosen uniformly at random between $0.0$ and $2.0$ for the cheetah and between $0.0$ and $3.0$ for the ant.",
+          "char_start": 55524,
+          "char_end": 55770
+        }
+      },
+      {
+        "name": "horizon",
+        "symbol": "H",
+        "value": "200",
+        "applies_to": "Locomotion",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The horizon is $H=200$, with $20$ rollouts per gradient step for all problems except the ant forward/backward task, which used $40$ rollouts per step.",
+          "char_start": 55941,
+          "char_end": 56091
+        }
+      },
+      {
+        "name": "rollouts per gradient step",
+        "value": "20",
+        "applies_to": "Locomotion except the ant forward/backward task",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The horizon is $H=200$, with $20$ rollouts per gradient step for all problems except the ant forward/backward task, which used $40$ rollouts per step.",
+          "char_start": 55941,
+          "char_end": 56091
+        }
+      },
+      {
+        "name": "rollouts per gradient step",
+        "value": "40",
+        "applies_to": "ant forward/backward task",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The horizon is $H=200$, with $20$ rollouts per gradient step for all problems except the ant forward/backward task, which used $40$ rollouts per step.",
+          "char_start": 55941,
+          "char_end": 56091
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "NK",
+        "applies_to": "N-way, K-shot classification",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "For N-way, K-shot classification, each gradient is computed using a batch size of $NK$ examples.",
+          "char_start": 59107,
+          "char_end": 59203
+        }
+      },
+      {
+        "name": "gradient steps count",
+        "value": "1",
+        "applies_to": "Omniglot, 5-way convolutional and non-convolutional MAML models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "For Omniglot, the 5-way convolutional and non-convolutional MAML models were each trained with $1$ gradient step with step size $\\alpha=0.4$ and a meta batch-size of $32$ tasks.",
+          "char_start": 59205,
+          "char_end": 59382
+        }
+      },
+      {
+        "name": "step size",
+        "symbol": "\\alpha",
+        "value": "0.4",
+        "applies_to": "Omniglot, 5-way convolutional and non-convolutional MAML models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "For Omniglot, the 5-way convolutional and non-convolutional MAML models were each trained with $1$ gradient step with step size $\\alpha=0.4$ and a meta batch-size of $32$ tasks.",
+          "char_start": 59205,
+          "char_end": 59382
+        }
+      },
+      {
+        "name": "meta batch-size",
+        "value": "32",
+        "applies_to": "Omniglot, 5-way convolutional and non-convolutional MAML models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "For Omniglot, the 5-way convolutional and non-convolutional MAML models were each trained with $1$ gradient step with step size $\\alpha=0.4$ and a meta batch-size of $32$ tasks.",
+          "char_start": 59205,
+          "char_end": 59382
+        }
+      },
+      {
+        "name": "gradient steps count",
+        "value": "5",
+        "applies_to": "20-way convolutional MAML model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "The 20-way convolutional MAML model was trained and evaluated with $5$ gradient steps with step size $\\alpha=0.1$.",
+          "char_start": 59472,
+          "char_end": 59586
+        }
+      },
+      {
+        "name": "step size",
+        "symbol": "\\alpha",
+        "value": "0.1",
+        "applies_to": "20-way convolutional MAML model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "The 20-way convolutional MAML model was trained and evaluated with $5$ gradient steps with step size $\\alpha=0.1$.",
+          "char_start": 59472,
+          "char_end": 59586
+        }
+      },
+      {
+        "name": "meta batch-size",
+        "value": "16",
+        "applies_to": "20-way convolutional MAML model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "During training, the meta batch-size was set to $16$ tasks.",
+          "char_start": 59587,
+          "char_end": 59646
+        }
+      },
+      {
+        "name": "gradient steps count",
+        "value": "5",
+        "applies_to": "MiniImagenet",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "For MiniImagenet, both models were trained using $5$ gradient steps of size $\\alpha=0.01$, and evaluated using $10$ gradient steps at test time.",
+          "char_start": 59647,
+          "char_end": 59791
+        }
+      },
+      {
+        "name": "step size",
+        "symbol": "\\alpha",
+        "value": "0.01",
+        "applies_to": "MiniImagenet",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "For MiniImagenet, both models were trained using $5$ gradient steps of size $\\alpha=0.01$, and evaluated using $10$ gradient steps at test time.",
+          "char_start": 59647,
+          "char_end": 59791
+        }
+      },
+      {
+        "name": "examples per class count",
+        "value": "15",
+        "applies_to": "MiniImagenet",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "Following~\\citet{hugo}, $15$ examples per class were used for evaluating the post-update meta-gradient.",
+          "char_start": 59792,
+          "char_end": 59895
+        }
+      },
+      {
+        "name": "meta batch-size",
+        "value": "4",
+        "applies_to": "1-shot training",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "We used a meta batch-size of $4$ and $2$ tasks for $1$-shot and $5$-shot training respectively.",
+          "char_start": 59896,
+          "char_end": 59991
+        }
+      },
+      {
+        "name": "meta batch-size",
+        "value": "2",
+        "applies_to": "5-shot training",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "We used a meta batch-size of $4$ and $2$ tasks for $1$-shot and $5$-shot training respectively.",
+          "char_start": 59896,
+          "char_end": 59991
+        }
+      },
+      {
+        "name": "iterations count",
+        "value": "60000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "All models were trained for $60000$ iterations on a single NVIDIA Pascal Titan X GPU.",
+          "char_start": 59992,
+          "char_end": 60077
+        }
+      },
+      {
+        "name": "hardware",
+        "value": "NVIDIA Pascal Titan X GPU",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Classification",
+          "quote": "All models were trained for $60000$ iterations on a single NVIDIA Pascal Titan X GPU.",
+          "char_start": 59992,
+          "char_end": 60077
+        }
+      },
+      {
+        "name": "gradient steps count",
+        "value": "1",
+        "applies_to": "reinforcement learning experiments",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "In all reinforcement learning experiments, the MAML policy was trained using a single gradient step with $\\alpha=0.1$.",
+          "char_start": 60137,
+          "char_end": 60255
+        }
+      },
+      {
+        "name": "step size",
+        "symbol": "\\alpha",
+        "value": "0.1",
+        "applies_to": "reinforcement learning experiments",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "In all reinforcement learning experiments, the MAML policy was trained using a single gradient step with $\\alpha=0.1$.",
+          "char_start": 60137,
+          "char_end": 60255
+        }
+      },
+      {
+        "name": "meta batch size",
+        "value": "20",
+        "applies_to": "2D navigation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "In the 2D navigation, we used a meta batch size of $20$; in the locomotion problems, we used a meta batch size of $40$ tasks.",
+          "char_start": 60575,
+          "char_end": 60700
+        }
+      },
+      {
+        "name": "meta batch size",
+        "value": "40",
+        "applies_to": "locomotion problems",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "In the 2D navigation, we used a meta batch size of $20$; in the locomotion problems, we used a meta batch size of $40$ tasks.",
+          "char_start": 60575,
+          "char_end": 60700
+        }
+      },
+      {
+        "name": "meta-iterations count",
+        "value": "500",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Reinforcement Learning",
+          "quote": "The MAML models were trained for up to $500$ meta-iterations, and the model with the best average return during training was used for evaluation.",
+          "char_start": 60701,
+          "char_end": 60846
+        }
+      }
+    ],
+    "datasets": [
+      "Omniglot",
+      "MiniImagenet"
+    ],
+    "hardware": "null",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "How is input data preprocessed, tokenised, normalised, or augmented for regression, classification, and reinforcement learning?",
+      "why_it_matters": "Different input normalization or augmentation changes the feature distribution and prevents reproducing the reported accuracies or returns.",
+      "severity": "blocking",
+      "searched": [
+        "Supervised Regression and Classification",
+        "Species of MAML",
+        "Experimental Evaluation",
+        "Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks",
+        "Discussion and Future Work"
+      ],
+      "phase": "run"
+    },
+    {
+      "question": "How are the weights of the model initialized?",
+      "why_it_matters": "A wrong initialization scale can cause vanishing or exploding gradients during early meta-training iterations.",
+      "severity": "significant",
+      "searched": [
+        "Reinforcement Learning",
+        "Multi-task baselines",
+        "Introduction",
+        "Classification"
+      ],
+      "conventional_default": "Glorot / Xavier initialization",
+      "phase": "build"
+    },
+    {
+      "question": "What optimiser coefficients and weight decay are used for training?",
+      "why_it_matters": "Without knowing optimizer coefficients like beta1, beta2, epsilon for Adam or weight decay values, replication of the reported training trajectories and final performance is impossible.",
+      "severity": "significant",
+      "searched": [
+        "Multi-task baselines",
+        "Reinforcement Learning",
+        "Discussion and Future Work",
+        "Related Work",
+        "Introduction"
+      ],
+      "phase": "run"
+    },
+    {
+      "question": "What is the learning rate schedule, including warmup and decay, for the meta-optimizer and task-level gradient steps?",
+      "why_it_matters": "Using a constant learning rate when a schedule was used, or vice versa, can lead to divergence or suboptimal convergence during meta-training.",
+      "severity": "significant",
+      "searched": [
+        "Reinforcement Learning",
+        "Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks",
+        "Discussion and Future Work",
+        "Regression",
+        "Introduction"
+      ],
+      "phase": "run"
+    },
+    {
+      "question": "Are gradient clipping or gradient accumulation applied during meta-training or task adaptation?",
+      "why_it_matters": "Unclipped gradients in meta-learning (especially involving second derivatives or policy gradients) can cause numerical instability and NaN values.",
+      "severity": "significant",
+      "searched": [
+        "Discussion and Future Work",
+        "Introduction",
+        "Species of MAML",
+        "Related Work"
+      ],
+      "phase": "run"
+    },
+    {
+      "question": "How is the final checkpoint chosen for evaluation?",
+      "why_it_matters": "Selecting the final checkpoint based on an unstated criterion (e.g., best validation performance vs. final iteration) can lead to reporting overfitted or suboptimal models.",
+      "severity": "significant",
+      "searched": [
+        "Reinforcement Learning",
+        "Introduction",
+        "Experimental Evaluation"
+      ],
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true
+}

@@ -1,0 +1,1283 @@
+{
+  "arxiv_id": "1706.03762v7",
+  "title": "Attention Is All You Need",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T06:20:50.267405Z"
+  },
+  "summary": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data.",
+  "components": [
+    {
+      "name": "Scaled Dot-Product Attention",
+      "kind": "module",
+      "role": "Computes attention weights from queries and keys scaled by the square root of their dimension, and applies them to values.",
+      "procedure": [
+        {
+          "text": "We compute the dot products of the query with all keys, divide each by $\\sqrt{d_k}$, and apply a softmax function to obtain the weights on the values.",
+          "provenance": {
+            "section": "Scaled Dot-Product Attention",
+            "quote": "We compute the dot products of the query with all keys, divide each by $\\sqrt{d_k}$, and apply a softmax function to obtain the weights on the values.",
+            "char_start": 11807,
+            "char_end": 11957
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "Q",
+          "shape": [],
+          "description": "queries packed together into a matrix"
+        },
+        {
+          "name": "K",
+          "shape": [],
+          "description": "keys packed together into a matrix"
+        },
+        {
+          "name": "V",
+          "shape": [],
+          "description": "values packed together into a matrix"
+        }
+      ],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\mathrm{Attention}(Q, K, V) = \\mathrm{softmax}(\\frac{QK^T}{\\sqrt{d_k}})V",
+          "description": "Computes the matrix of outputs as the softmax of scaled query-key dot products multiplied by the value matrix.",
+          "provenance": {
+            "section": "Scaled Dot-Product Attention",
+            "quote": "\\mathrm{Attention}(Q, K, V) = \\mathrm{softmax}(\\frac{QK^T}{\\sqrt{d_k}})V",
+            "char_start": 12210,
+            "char_end": 12282
+          },
+          "implements": "Scaled Dot-Product Attention"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Scaled Dot-Product Attention",
+        "quote": "We call our particular attention \"Scaled Dot-Product Attention\" (Figure~\\ref{fig:multi-head-att}).",
+        "char_start": 11615,
+        "char_end": 11713
+      }
+    },
+    {
+      "name": "Multi-Head Attention",
+      "kind": "module",
+      "role": "Jointly attends to information from different representation subspaces by running multiple attention heads in parallel with learned linear projections.",
+      "procedure": [
+        {
+          "text": "linearly project the queries, keys and values h times with different, learned linear projections to d_k, d_k and d_v dimensions, respectively.",
+          "provenance": {
+            "section": "Multi-Head Attention",
+            "quote": "Instead of performing a single attention function with $\\dmodel$-dimensional keys, values and queries, we found it beneficial to linearly project the queries, keys and values $h$ times with different, learned linear projections to $d_k$, $d_k$ and $d_v$ dimensions, respectively.",
+            "char_start": 14185,
+            "char_end": 14464
+          }
+        },
+        {
+          "text": "perform the attention function in parallel",
+          "provenance": {
+            "section": "Multi-Head Attention",
+            "quote": "On each of these projected versions of queries, keys and values we then perform the attention function in parallel, yielding $d_v$-dimensional output values.",
+            "char_start": 14465,
+            "char_end": 14622
+          }
+        },
+        {
+          "text": "concatenated and once again projected",
+          "provenance": {
+            "section": "Multi-Head Attention",
+            "quote": "These are concatenated and once again projected, resulting in the final values, as depicted in Figure~\\ref{fig:multi-head-att}.",
+            "char_start": 14623,
+            "char_end": 14750
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "Q",
+          "shape": []
+        },
+        {
+          "name": "K",
+          "shape": []
+        },
+        {
+          "name": "V",
+          "shape": []
+        }
+      ],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\mathrm{MultiHead}(Q, K, V) = \\mathrm{Concat}(\\mathrm{head_1}, ..., \\mathrm{head_h})W^O",
+          "description": "Computes multi-head attention by concatenating parallel attention heads and applying a final linear projection.",
+          "provenance": {
+            "section": "Multi-Head Attention",
+            "quote": "MultiHead}(Q, K, V) &= \\mathrm{Concat}(\\mathrm{head_1}, ..., \\mathrm{head_h})W^O",
+            "char_start": 14970,
+            "char_end": 15050
+          },
+          "implements": "Multi-Head Attention"
+        },
+        {
+          "latex": "\\text{where}~\\mathrm{head_i} = \\mathrm{Attention}(QW^Q_i, KW^K_i, VW^V_i)",
+          "description": "Computes an individual attention head using linearly projected queries, keys, and values.",
+          "provenance": {
+            "section": "Multi-Head Attention",
+            "quote": "where}~\\mathrm{head_i} &= \\mathrm{Attention}(QW^Q_i, KW^K_i, VW^V_i)",
+            "char_start": 15064,
+            "char_end": 15132
+          },
+          "implements": "Multi-Head Attention"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "number of heads",
+          "symbol": "h",
+          "value": "8",
+          "applies_to": "base",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "base & 6 & 512 & 2048 & 8 & 64 & 64 & 0.1 & 0.1 & 100K & 4.92 & 25.8 & 65 \\\\",
+            "char_start": 31071,
+            "char_end": 31147
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "64",
+          "applies_to": "base",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "base & 6 & 512 & 2048 & 8 & 64 & 64 & 0.1 & 0.1 & 100K & 4.92 & 25.8 & 65 \\\\",
+            "char_start": 31071,
+            "char_end": 31147
+          }
+        },
+        {
+          "name": "value dimensionality",
+          "symbol": "d_v",
+          "value": "64",
+          "applies_to": "base",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "base & 6 & 512 & 2048 & 8 & 64 & 64 & 0.1 & 0.1 & 100K & 4.92 & 25.8 & 65 \\\\",
+            "char_start": 31071,
+            "char_end": 31147
+          }
+        },
+        {
+          "name": "number of heads",
+          "symbol": "h",
+          "value": "1",
+          "applies_to": "Table 2 variation A row 1",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "1 & 512 & 512 & & & & 5.29 & 24.9",
+            "char_start": 31201,
+            "char_end": 31234
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "512",
+          "applies_to": "Table 2 variation A row 1",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "1 & 512 & 512 & & & & 5.29 & 24.9",
+            "char_start": 31201,
+            "char_end": 31234
+          }
+        },
+        {
+          "name": "value dimensionality",
+          "symbol": "d_v",
+          "value": "512",
+          "applies_to": "Table 2 variation A row 1",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "1 & 512 & 512 & & & & 5.29 & 24.9",
+            "char_start": 31201,
+            "char_end": 31234
+          }
+        },
+        {
+          "name": "number of heads",
+          "symbol": "h",
+          "value": "4",
+          "applies_to": "Table 2 variation A row 2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "4 & 128 & 128 & & & & 5.00 & 25.5",
+            "char_start": 31249,
+            "char_end": 31282
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "128",
+          "applies_to": "Table 2 variation A row 2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "4 & 128 & 128 & & & & 5.00 & 25.5",
+            "char_start": 31249,
+            "char_end": 31282
+          }
+        },
+        {
+          "name": "value dimensionality",
+          "symbol": "d_v",
+          "value": "128",
+          "applies_to": "Table 2 variation A row 2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "4 & 128 & 128 & & & & 5.00 & 25.5",
+            "char_start": 31249,
+            "char_end": 31282
+          }
+        },
+        {
+          "name": "number of heads",
+          "symbol": "h",
+          "value": "16",
+          "applies_to": "Table 2 variation A row 3",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "16 & 32 & 32 & & & & 4.91 & 25.8",
+            "char_start": 31297,
+            "char_end": 31329
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "32",
+          "applies_to": "Table 2 variation A row 3",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "16 & 32 & 32 & & & & 4.91 & 25.8",
+            "char_start": 31297,
+            "char_end": 31329
+          }
+        },
+        {
+          "name": "value dimensionality",
+          "symbol": "d_v",
+          "value": "32",
+          "applies_to": "Table 2 variation A row 3",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "16 & 32 & 32 & & & & 4.91 & 25.8",
+            "char_start": 31297,
+            "char_end": 31329
+          }
+        },
+        {
+          "name": "number of heads",
+          "symbol": "h",
+          "value": "32",
+          "applies_to": "Table 2 variation A row 4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "32 & 16 & 16 & & & & 5.01 & 25.4",
+            "char_start": 31344,
+            "char_end": 31376
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "16",
+          "applies_to": "Table 2 variation A row 4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "32 & 16 & 16 & & & & 5.01 & 25.4",
+            "char_start": 31344,
+            "char_end": 31376
+          }
+        },
+        {
+          "name": "value dimensionality",
+          "symbol": "d_v",
+          "value": "16",
+          "applies_to": "Table 2 variation A row 4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "32 & 16 & 16 & & & & 5.01 & 25.4",
+            "char_start": 31344,
+            "char_end": 31376
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "16",
+          "applies_to": "Table 2 variation B row 1",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "& & & & & 16 & & & & & 5.16 & 25.1 & 58 \\\\",
+            "char_start": 31428,
+            "char_end": 31470
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "32",
+          "applies_to": "Table 2 variation B row 2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "& & & & & 32 & & & & & 5.01 & 25.4 & 60 \\\\",
+            "char_start": 31471,
+            "char_end": 31513
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "32",
+          "applies_to": "Table 2 variation C row 4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "256 & & & 32 & 32 & & & & 5.75 & 24.5 & 28",
+            "char_start": 31722,
+            "char_end": 31767
+          }
+        },
+        {
+          "name": "value dimensionality",
+          "symbol": "d_v",
+          "value": "32",
+          "applies_to": "Table 2 variation C row 4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "256 & & & 32 & 32 & & & & 5.75 & 24.5 & 28",
+            "char_start": 31722,
+            "char_end": 31767
+          }
+        },
+        {
+          "name": "key dimensionality",
+          "symbol": "d_k",
+          "value": "128",
+          "applies_to": "Table 2 variation C row 5",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "& & 1024 & & & 128 & 128 & & & & 4.66 & 26.0 & 168 \\\\",
+            "char_start": 31771,
+            "char_end": 31824
+          }
+        },
+        {
+          "name": "value dimensionality",
+          "symbol": "d_v",
+          "value": "128",
+          "applies_to": "Table 2 variation C row 5",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "& & 1024 & & & 128 & 128 & & & & 4.66 & 26.0 & 168 \\\\",
+            "char_start": 31771,
+            "char_end": 31824
+          }
+        },
+        {
+          "name": "number of heads",
+          "symbol": "h",
+          "value": "16",
+          "applies_to": "big",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "big & 6 & 1024 & 4096 & 16 & & & 0.3 & & 300K & \\textbf{4.33} & \\textbf{26.4} & 213 \\\\",
+            "char_start": 32283,
+            "char_end": 32369
+          }
+        }
+      ],
+      "depends_on": [
+        "Scaled Dot-Product Attention"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Multi-Head Attention",
+        "quote": "Instead of performing a single attention function with $\\dmodel$-dimensional keys, values and queries, we found it beneficial to linearly project the queries, keys and values $h$ times with different, learned linear projections to $d_k$, $d_k$ and $d_v$ dimensions, respectively.",
+        "char_start": 14185,
+        "char_end": 14464
+      }
+    },
+    {
+      "name": "Position-wise Feed-Forward Networks",
+      "kind": "module",
+      "role": "Applies two linear transformations with a ReLU activation in between to each position separately and identically.",
+      "procedure": [
+        {
+          "text": "Applies two linear transformations with a ReLU activation in between to each position separately and identically.",
+          "provenance": {
+            "section": "Position-wise Feed-Forward Networks",
+            "quote": "This consists of two linear transformations with a ReLU activation in between.",
+            "char_start": 17260,
+            "char_end": 17338
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": []
+        }
+      ],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\mathrm{FFN}(x)=\\max(0, xW_1 + b_1) W_2 + b_2",
+          "description": "Computes two linear transformations with a ReLU activation in between.",
+          "provenance": {
+            "section": "Position-wise Feed-Forward Networks",
+            "quote": "\\mathrm{FFN}(x)=\\max(0, xW_1 + b_1) W_2 + b_2",
+            "char_start": 17360,
+            "char_end": 17405
+          },
+          "implements": "Position-wise Feed-Forward Networks"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "inner-layer dimensionality",
+          "symbol": "d_ff",
+          "value": "2048",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Position-wise Feed-Forward Networks",
+            "quote": "The dimensionality of input and output is $\\dmodel=512$, and the inner-layer has dimensionality $d_{ff}=2048$.",
+            "char_start": 17622,
+            "char_end": 17732
+          }
+        },
+        {
+          "name": "inner-layer size",
+          "symbol": "d_{ff}",
+          "value": "1024",
+          "applies_to": "Table 2 variation C row 6",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "1024 & & & & & & & 5.12 & 25.4 & 53",
+            "char_start": 31831,
+            "char_end": 31874
+          }
+        },
+        {
+          "name": "inner-layer size",
+          "symbol": "d_{ff}",
+          "value": "4096",
+          "applies_to": "Table 2 variation C row 7",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "4096 & & & & & & & 4.75 & 26.2 & 90",
+            "char_start": 31884,
+            "char_end": 31927
+          }
+        },
+        {
+          "name": "inner-layer size",
+          "symbol": "d_{ff}",
+          "value": "4096",
+          "applies_to": "big",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "big & 6 & 1024 & 4096 & 16 & & & 0.3 & & 300K & \\textbf{4.33} & \\textbf{26.4} & 213 \\\\",
+            "char_start": 32283,
+            "char_end": 32369
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Position-wise Feed-Forward Networks",
+        "quote": "In addition to attention sub-layers, each of the layers in our encoder and decoder contains a fully connected feed-forward network, which is applied to each position separately and identically.",
+        "char_start": 17065,
+        "char_end": 17258
+      }
+    },
+    {
+      "name": "Positional Encoding",
+      "kind": "data",
+      "role": "Injects information about the relative or absolute position of the tokens in the sequence by adding sinusoidal functions to the input embeddings.",
+      "procedure": [
+        {
+          "text": "add positional encodings to the input embeddings at the bottoms of the encoder and decoder stacks",
+          "provenance": {
+            "section": "Positional Encoding",
+            "quote": "To this end, we add \"positional encodings\" to the input embeddings at the bottoms of the encoder and decoder stacks.",
+            "char_start": 18580,
+            "char_end": 18696
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "PE_{(pos,2i)} = sin(pos / 10000^{2i/\ndmodel})",
+          "description": "Computes the even indices of the positional encoding using a sine function.",
+          "implements": "Positional Encoding"
+        },
+        {
+          "latex": "PE_{(pos,2i+1)} = cos(pos / 10000^{2i/\ndmodel})",
+          "description": "Computes the odd indices of the positional encoding using a cosine function.",
+          "implements": "Positional Encoding"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Positional Encoding",
+        "quote": "To this end, we add \"positional encodings\" to the input embeddings at the bottoms of the encoder and decoder stacks.",
+        "char_start": 18580,
+        "char_end": 18696
+      }
+    },
+    {
+      "name": "Encoder",
+      "kind": "module",
+      "role": "Maps an input sequence of symbol representations to a sequence of continuous representations using stacked self-attention and feed-forward layers.",
+      "procedure": [
+        {
+          "text": "map an input sequence of symbol representations (x_1, ..., x_n) to a sequence of continuous representations z = (z_1, ..., z_n)",
+          "provenance": {
+            "section": "Model Architecture",
+            "quote": "Here, the encoder maps an input sequence of symbol representations $(x_1, ..., x_n)$ to a sequence of continuous representations $\\mathbf{z} = (z_1, ..., z_n)$.",
+            "char_start": 9019,
+            "char_end": 9179
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "input sequence",
+          "shape": [
+            "n"
+          ],
+          "description": "input sequence of symbol representations"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "shape": [
+            "n"
+          ],
+          "description": "sequence of continuous representations"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of layers",
+          "symbol": "N",
+          "value": "6",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Encoder:",
+            "quote": "The encoder is composed of a stack of $N=6$ identical layers.",
+            "char_start": 9753,
+            "char_end": 9814
+          }
+        },
+        {
+          "name": "number of layers",
+          "value": "4",
+          "applies_to": "English Constituency Parsing",
+          "confidence": "stated",
+          "provenance": {
+            "section": "English Constituency Parsing",
+            "quote": "We trained a 4-layer transformer with $d_{model} = 1024$ on the Wall Street Journal (WSJ) portion of the Penn Treebank \\citep{marcus1993building}, about 40K training sentences.",
+            "char_start": 35488,
+            "char_end": 35664
+          }
+        },
+        {
+          "name": "number of layers",
+          "symbol": "N",
+          "value": "2",
+          "applies_to": "Table 2 variation C row 1",
+          "confidence": "guess"
+        },
+        {
+          "name": "number of layers",
+          "symbol": "N",
+          "value": "4",
+          "applies_to": "Table 2 variation C row 2",
+          "confidence": "guess"
+        },
+        {
+          "name": "number of layers",
+          "symbol": "N",
+          "value": "8",
+          "applies_to": "Table 2 variation C row 3",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [
+        "Multi-Head Attention",
+        "Position-wise Feed-Forward Networks"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Encoder:",
+        "quote": "The encoder is composed of a stack of $N=6$ identical layers.",
+        "char_start": 9753,
+        "char_end": 9814
+      }
+    },
+    {
+      "name": "Decoder",
+      "kind": "module",
+      "role": "Generates an output sequence one element at a time using masked self-attention, encoder-decoder attention, and feed-forward sub-layers.",
+      "procedure": [
+        {
+          "text": "generate an output sequence (y_1, ..., y_m) of symbols one element at a time",
+          "provenance": {
+            "section": "Model Architecture",
+            "quote": "Given $\\mathbf{z}$, the decoder then generates an output sequence $(y_1,...,y_m)$ of symbols one element at a time.",
+            "char_start": 9180,
+            "char_end": 9295
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "z",
+          "shape": [
+            "n"
+          ],
+          "description": "output of the encoder stack"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output sequence",
+          "shape": [
+            "m"
+          ],
+          "description": "output sequence of symbols"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of layers",
+          "symbol": "N",
+          "value": "6",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Decoder:",
+            "quote": "The decoder is also composed of a stack of $N=6$ identical layers.",
+            "char_start": 10462,
+            "char_end": 10528
+          }
+        }
+      ],
+      "depends_on": [
+        "Multi-Head Attention",
+        "Position-wise Feed-Forward Networks"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Decoder:",
+        "quote": "The decoder is also composed of a stack of $N=6$ identical layers.",
+        "char_start": 10462,
+        "char_end": 10528
+      }
+    },
+    {
+      "name": "Residual Dropout",
+      "kind": "module",
+      "role": "Applies dropout to sub-layer outputs and embedding sums to prevent overfitting.",
+      "procedure": [
+        {
+          "text": "We apply dropout to the output of each sub-layer, before it is added to the sub-layer input and normalized.",
+          "provenance": {
+            "section": "Residual Dropout",
+            "quote": "to the output of each sub-layer, before it is added to the sub-layer input and normalized.",
+            "char_start": 26202,
+            "char_end": 26292
+          }
+        },
+        {
+          "text": "In addition, we apply dropout to the sums of the embeddings and the positional encodings in both the encoder and decoder stacks.",
+          "provenance": {
+            "section": "Residual Dropout",
+            "quote": "In addition, we apply dropout to the sums of the embeddings and the positional encodings in both the encoder and decoder stacks.",
+            "char_start": 26295,
+            "char_end": 26423
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "dropout rate",
+          "symbol": "P_{drop}",
+          "value": "0.1",
+          "applies_to": "English-to-French big model",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Machine Translation",
+            "quote": "The Transformer (big) model trained for English-to-French used dropout rate $P_{drop}=0.1$, instead of $0.3$.",
+            "char_start": 29157,
+            "char_end": 29266
+          }
+        },
+        {
+          "name": "dropout rate",
+          "symbol": "P_{drop}",
+          "value": "0.1",
+          "applies_to": "base",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "base & 6 & 512 & 2048 & 8 & 64 & 64 & 0.1 & 0.1 & 100K & 4.92 & 25.8 & 65 \\\\",
+            "char_start": 31071,
+            "char_end": 31147
+          }
+        },
+        {
+          "name": "dropout rate",
+          "symbol": "P_{drop}",
+          "value": "0.3",
+          "applies_to": "big",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Model Variations",
+            "quote": "big & 6 & 1024 & 4096 & 16 & & & 0.3 & & 300K & \\textbf{4.33} & \\textbf{26.4} & 213 \\\\",
+            "char_start": 32283,
+            "char_end": 32369
+          }
+        },
+        {
+          "name": "dropout rate",
+          "symbol": "P_{drop}",
+          "value": "0.0",
+          "applies_to": "Table 2 variation D row 1",
+          "confidence": "guess"
+        },
+        {
+          "name": "dropout rate",
+          "symbol": "P_{drop}",
+          "value": "0.2",
+          "applies_to": "Table 2 variation D row 2",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Residual Dropout",
+        "quote": "We apply dropout \\citep{srivastava2014dropout} to the output of each sub-layer, before it is added to the sub-layer input and normalized.",
+        "char_start": 26155,
+        "char_end": 26292
+      }
+    },
+    {
+      "name": "Label Smoothing",
+      "kind": "loss",
+      "role": "Computes loss with label smoothing to improve accuracy and BLEU score.",
+      "procedure": [
+        {
+          "text": "During training, we employed label smoothing of value Ε_ls = 0.1"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Label Smoothing",
+        "quote": "During training, we employed label smoothing of value $\\epsilon_{ls}=0.1$ \\citep{DBLP:journals/corr/SzegedyVISW15}.",
+        "char_start": 26522,
+        "char_end": 26637
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "output dimension",
+      "symbol": "d_model",
+      "value": "512",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Encoder:",
+        "quote": "To facilitate these residual connections, all sub-layers in the model, as well as the embedding layers, produce outputs of dimension $\\dmodel=512$.",
+        "char_start": 10293,
+        "char_end": 10440
+      }
+    },
+    {
+      "name": "number of parallel attention layers",
+      "symbol": "h",
+      "value": "8",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Multi-Head Attention",
+        "quote": "In this work we employ $h=8$ parallel attention layers, or heads.",
+        "char_start": 15380,
+        "char_end": 15445
+      }
+    },
+    {
+      "name": "dimension of keys",
+      "symbol": "d_k",
+      "value": "64",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Multi-Head Attention",
+        "quote": "For each of these we use $d_k=d_v=\\dmodel/h=64$.",
+        "char_start": 15446,
+        "char_end": 15494
+      }
+    },
+    {
+      "name": "dimension of values",
+      "symbol": "d_v",
+      "value": "64",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Multi-Head Attention",
+        "quote": "For each of these we use $d_k=d_v=\\dmodel/h=64$.",
+        "char_start": 15446,
+        "char_end": 15494
+      }
+    },
+    {
+      "name": "beam size",
+      "value": "4",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Machine Translation",
+        "quote": "We used beam search with a beam size of $4$ and length penalty $\\alpha=0.6$ \\citep{wu2016google}.",
+        "char_start": 29459,
+        "char_end": 29556
+      }
+    },
+    {
+      "name": "length penalty",
+      "symbol": "α",
+      "value": "0.6",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Machine Translation",
+        "quote": "We used beam search with a beam size of $4$ and length penalty $\\alpha=0.6$ \\citep{wu2016google}.",
+        "char_start": 29459,
+        "char_end": 29556
+      }
+    },
+    {
+      "name": "maximum output length",
+      "value": "input length + 50",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Machine Translation",
+        "quote": "We set the maximum output length during inference to input length + $50$, but terminate early when possible \\citep{wu2016google}.",
+        "char_start": 29639,
+        "char_end": 29768
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "d_{model}",
+      "value": "256",
+      "applies_to": "Table 2 variation C row 4",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model Variations",
+        "quote": "256 & & & 32 & 32 & & & & 5.75 & 24.5 & 28",
+        "char_start": 31722,
+        "char_end": 31767
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "d_{model}",
+      "value": "1024",
+      "applies_to": "Table 2 variation C row 5",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model Variations",
+        "quote": "& & 1024 & & & 128 & 128 & & & & 4.66 & 26.0 & 168 \\\\",
+        "char_start": 31771,
+        "char_end": 31824
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "d_{model}",
+      "value": "1024",
+      "applies_to": "big",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Model Variations",
+        "quote": "big & 6 & 1024 & 4096 & 16 & & & 0.3 & & 300K & \\textbf{4.33} & \\textbf{26.4} & 213 \\\\",
+        "char_start": 32283,
+        "char_end": 32369
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "d_{model}",
+      "value": "1024",
+      "applies_to": "English Constituency Parsing",
+      "confidence": "stated",
+      "provenance": {
+        "section": "English Constituency Parsing",
+        "quote": "We trained a 4-layer transformer with $d_{model} = 1024$ on the Wall Street Journal (WSJ) portion of the Penn Treebank \\citep{marcus1993building}, about 40K training sentences.",
+        "char_start": 35488,
+        "char_end": 35664
+      }
+    },
+    {
+      "name": "maximum output length",
+      "value": "input length + 300",
+      "applies_to": "English Constituency Parsing",
+      "confidence": "stated",
+      "provenance": {
+        "section": "English Constituency Parsing",
+        "quote": "During inference, we increased the maximum output length to input length + $300$.",
+        "char_start": 36234,
+        "char_end": 36315
+      }
+    },
+    {
+      "name": "beam size",
+      "value": "21",
+      "applies_to": "English Constituency Parsing",
+      "confidence": "stated",
+      "provenance": {
+        "section": "English Constituency Parsing",
+        "quote": "We used a beam size of $21$ and $\\alpha=0.3$ for both WSJ only and the semi-supervised setting.",
+        "char_start": 36316,
+        "char_end": 36411
+      }
+    },
+    {
+      "name": "length penalty",
+      "symbol": "α",
+      "value": "0.3",
+      "applies_to": "English Constituency Parsing",
+      "confidence": "stated",
+      "provenance": {
+        "section": "English Constituency Parsing",
+        "quote": "We used a beam size of $21$ and $\\alpha=0.3$ for both WSJ only and the semi-supervised setting.",
+        "char_start": 36316,
+        "char_end": 36411
+      }
+    }
+  ],
+  "training": {
+    "optimizer": "Adam optimizer",
+    "schedule": "increasing the learning rate linearly for the first warmup_steps training steps, and decreasing it thereafter proportionally to the inverse square root of the step number",
+    "hyperparameters": [
+      {
+        "name": "step count",
+        "value": "100000",
+        "applies_to": "base models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hardware and Schedule",
+          "quote": "We trained the base models for a total of 100,000 steps or 12 hours.",
+          "char_start": 25206,
+          "char_end": 25274
+        }
+      },
+      {
+        "name": "step count",
+        "value": "300000",
+        "applies_to": "big models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Hardware and Schedule",
+          "quote": "The big models were trained for 300,000 steps (3.5 days).",
+          "char_start": 25385,
+          "char_end": 25442
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimizer",
+          "quote": "We used the Adam optimizer~\\citep{kingma2014adam} with $\\beta_1=0.9$, $\\beta_2=0.98$ and $\\epsilon=10^{-9}$.",
+          "char_start": 25467,
+          "char_end": 25575
+        }
+      },
+      {
+        "name": "beta_1",
+        "symbol": "\\beta_1",
+        "value": "0.9",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimizer",
+          "quote": "We used the Adam optimizer~\\citep{kingma2014adam} with $\\beta_1=0.9$, $\\beta_2=0.98$ and $\\epsilon=10^{-9}$.",
+          "char_start": 25467,
+          "char_end": 25575
+        }
+      },
+      {
+        "name": "beta_2",
+        "symbol": "\\beta_2",
+        "value": "0.98",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimizer",
+          "quote": "We used the Adam optimizer~\\citep{kingma2014adam} with $\\beta_1=0.9$, $\\beta_2=0.98$ and $\\epsilon=10^{-9}$.",
+          "char_start": 25467,
+          "char_end": 25575
+        }
+      },
+      {
+        "name": "epsilon",
+        "symbol": "\\epsilon",
+        "value": "10^{-9}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimizer",
+          "quote": "We used the Adam optimizer~\\citep{kingma2014adam} with $\\beta_1=0.9$, $\\beta_2=0.98$ and $\\epsilon=10^{-9}$.",
+          "char_start": 25467,
+          "char_end": 25575
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "4000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimizer",
+          "quote": "We used $warmup\\_steps=4000$.",
+          "char_start": 25992,
+          "char_end": 26021
+        }
+      },
+      {
+        "name": "dropout rate",
+        "symbol": "P_drop",
+        "value": "0.1",
+        "applies_to": "base model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Residual Dropout",
+          "quote": "For the base model, we use a rate of $P_{drop}=0.1$.",
+          "char_start": 26425,
+          "char_end": 26477
+        }
+      },
+      {
+        "name": "label smoothing",
+        "symbol": "ϵ_{ls}",
+        "value": "0.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Label Smoothing",
+          "quote": "During training, we employed label smoothing of value $\\epsilon_{ls}=0.1$ \\citep{DBLP:journals/corr/SzegedyVISW15}.",
+          "char_start": 26522,
+          "char_end": 26637
+        }
+      },
+      {
+        "name": "train steps",
+        "value": "100K",
+        "applies_to": "base",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Model Variations",
+          "quote": "base & 6 & 512 & 2048 & 8 & 64 & 64 & 0.1 & 0.1 & 100K & 4.92 & 25.8 & 65 \\\\",
+          "char_start": 31071,
+          "char_end": 31147
+        }
+      },
+      {
+        "name": "train steps",
+        "value": "300K",
+        "applies_to": "big",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Model Variations",
+          "quote": "big & 6 & 1024 & 4096 & 16 & & & 0.3 & & 300K & \\textbf{4.33} & \\textbf{26.4} & 213 \\\\",
+          "char_start": 32283,
+          "char_end": 32369
+        }
+      },
+      {
+        "name": "label smoothing",
+        "symbol": "\\epsilon_{ls}",
+        "value": "0.0",
+        "applies_to": "Table 2 variation D row 3",
+        "confidence": "guess"
+      },
+      {
+        "name": "label smoothing",
+        "symbol": "\\epsilon_{ls}",
+        "value": "0.2",
+        "applies_to": "Table 2 variation D row 4",
+        "confidence": "guess"
+      }
+    ],
+    "datasets": [
+      "WMT 2014 English-German",
+      "WMT 2014 English-French",
+      "Wall Street Journal (WSJ) portion of the Penn Treebank"
+    ],
+    "hardware": "one machine with 8 NVIDIA P100 GPUs",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "How is the loss reduced or averaged across tokens and batches?",
+      "why_it_matters": "Wrong loss reduction scales gradients improperly, ruining training dynamics.",
+      "severity": "blocking",
+      "searched": [
+        "Machine Translation",
+        "Training",
+        "English Constituency Parsing",
+        "Background",
+        "Multi-Head Attention"
+      ],
+      "phase": "run"
+    },
+    {
+      "question": "How are the weights of the linear projections and feed-forward layers initialized?",
+      "why_it_matters": "Incorrect weight initialization can lead to exploding or vanishing gradients, preventing the model from training successfully.",
+      "severity": "significant",
+      "searched": [
+        "Two Feed-Forward Layers = Attention over Parameters",
+        "Embeddings and Softmax",
+        "Multi-Head Attention",
+        "Position-wise Feed-Forward Networks"
+      ],
+      "conventional_default": "Xavier/Glorot uniform or normal initialization",
+      "phase": "build"
+    },
+    {
+      "question": "Do the linear projections for $W^Q_i, W^K_i, W^V_i$ and $W^O$ in Multi-Head Attention carry bias terms?",
+      "why_it_matters": "Omitting or including bias terms incorrectly changes the capacity of the projection layers and causes shape mismatches if loading pre-trained weights.",
+      "severity": "significant",
+      "searched": [
+        "Multi-Head Attention",
+        "Attention Visualizations",
+        "Why Self-Attention",
+        "Background"
+      ],
+      "conventional_default": "nn.Linear(d_model, d_k, bias=False)",
+      "applies_to": "Multi-Head Attention",
+      "phase": "build"
+    },
+    {
+      "question": "What is the epsilon value used in the Layer Normalization layers?",
+      "why_it_matters": "Without an explicit epsilon, division by zero or extreme numerical instability can occur during normalization.",
+      "severity": "significant",
+      "searched": [
+        "Encoder and Decoder Stacks",
+        "Model Architecture",
+        "Residual Dropout",
+        "Multi-Head Attention",
+        "Positional Encoding"
+      ],
+      "conventional_default": "1e-5",
+      "phase": "build"
+    },
+    {
+      "question": "Is gradient clipping used during training?",
+      "why_it_matters": "Without gradient clipping, exploding gradients can cause training to diverge.",
+      "severity": "significant",
+      "searched": [
+        "Background",
+        "Scaled Dot-Product Attention",
+        "Why Self-Attention",
+        "Attention Is All You Need",
+        "Training"
+      ],
+      "phase": "run"
+    }
+  ],
+  "official_repo": "https://github.com/tensorflow/tensor2tensor"
+}

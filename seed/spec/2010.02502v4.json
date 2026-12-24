@@ -1,0 +1,399 @@
+{
+  "arxiv_id": "2010.02502v4",
+  "title": "Denoising Diffusion Implicit Models",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:58.389309Z"
+  },
+  "summary": "Denoising diffusion probabilistic models (DDPMs) have achieved high quality image generation without adversarial training, yet they require simulating a Markov chain for many steps to produce a sample. To accelerate sampling, we present denoising diffusion implicit models (DDIMs), a more efficient class of iterative implicit probabilistic models with the same training procedure as DDPMs. In DDPMs, the generative process is defined as the reverse of a Markovian diffusion process. We construct a class of non-Markovian diffusion processes that lead to the same training objective, but whose reverse process can be much faster to sample from. We empirically demonstrate that DDIMs can produce high quality samples $10 \\times$ to $50 \\times$ faster in terms of wall-clock time compared to DDPMs, allow us to trade off computation for sample quality, and can perform semantically meaningful image interpolation directly in the latent space.",
+  "components": [
+    {
+      "name": "denoising objective",
+      "kind": "loss",
+      "role": "Optimizes the set of denoising functions to match the added noise across timesteps.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "L_\\theta(\\begin{epsilon}_\\theta) & := \\begin{sum}_{t=1}^{T}\nu_t\\bb{E}_{\\begin{vx}_0 \\times q(\\begin{vx}_0), \\begin{epsilon}_t \\times \\begin{gN}(\\begin{vzero}, \\begin{mI})}\\begin{left}[  \norm{\\begin{epsilon}_{\\theta}^{(t)}(\\begin{sqrt}{\\begin{alpha}_t} \\begin{vx}_0 + \\begin{sqrt}{1 - \\begin{alpha}_t} \\begin{epsilon}_t) - \\begin{epsilon}_t}_2^2 \\right]",
+          "description": "Optimizes the set of denoising functions to match the added noise across timesteps.",
+          "provenance": {
+            "section": "Background",
+            "quote": "If all the conditionals are modeled as Gaussians with trainable mean functions and fixed variances, the objective in \\eqref{eq:elbo} can be simplified to",
+            "char_start": 21948,
+            "char_end": 22102
+          },
+          "implements": "denoising objective"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Background",
+        "quote": "If all the conditionals are modeled as Gaussians with trainable mean functions and fixed variances, the objective in \\eqref{eq:elbo} can be simplified to",
+        "char_start": 21948,
+        "char_end": 22102
+      }
+    },
+    {
+      "name": "non-Markovian inference process",
+      "kind": "procedure",
+      "role": "Defines a family of generalized inference distributions indexed by a real vector sigma that share the same marginals as the Markovian diffusion process.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "q_\\begin{sigma}(\\begin{vx}_{1:T} | \\begin{vx}_0) := q_\\begin{sigma}(\\begin{vx}_T | \\begin{vx}_0) \\begin{prod}_{t=2}^{T} q_\\begin{sigma}(\\begin{vx}_{t-1} | \\begin{vx}_{t}, \\begin{vx}_0)",
+          "description": "Defines a family of generalized inference distributions indexed by a real vector sigma that share the same marginals as the Markovian diffusion process.",
+          "implements": "non-Markovian inference process"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "denoised observation",
+      "kind": "procedure",
+      "role": "Predicts the original clean observation x_0 given a noisy observation x_t and its predicted noise.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "f_\\theta^{(t)}(\\begin{vx}_t) := (\\begin{vx}_t - \\begin{sqrt}{1 - \\begin{alpha}_t} \\times \\begin{epsilon}_{\\theta}^{(t)}(\\begin{vx}_t)) / \\begin{sqrt}{\\begin{alpha}_t}.",
+          "description": "Predicts the original clean observation x_0 given a noisy observation x_t and its predicted noise.",
+          "implements": "denoised observation"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "generative process",
+      "kind": "procedure",
+      "role": "Defines the backward process that progressively denoises a noisy observation to generate a sample.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "p_\\theta(\\rho_{0:T}) := p_\\theta(\\rho_T) \rrod_{t=1}^{T} p^{(t)}_\\theta(\\rho_{t-1} | \\rho_t)",
+          "description": "Defines the generative process as a joint distribution over latent variables.",
+          "provenance": {
+            "section": "Background",
+            "quote": "Denoising diffusion probabilistic models (DDPMs,~\\citet{sohl-dickstein2015deep,ho2020denoising}) are latent variable models of the form \\begin{align} p_\\theta(\\vx_0) = \\int p_\\theta(\\vx_{0:T}) \\diff \\vx_{1:T}, \\quad \\text{where} \\quad p_\\theta(\\vx_{0:T}) := p_\\theta(\\vx_T) \\prod_{t=1}^{T} p^{(t)}_\\theta(\\vx_{t-1} | \\vx_t) \\label{eq:gen} \\end{align",
+            "char_start": 19093,
+            "char_end": 19447
+          },
+          "implements": "generative process"
+        },
+        {
+          "latex": "p_\\theta^{(t)}(\\rho_{t-1} | \\rho_t) = \\begin{cases}    \\gN(f_\\theta^{(1)}(\\rho_1), \\rho_1^2 \\rhoI)  & \\text{if} \\ t = 1 \\\\    q_\\rho(\\rho_{t-1} | \\rho_t, f_{\\theta}^{(t)}(\\rho_t)) & \\text{otherwise,} \\end{cases}",
+          "description": "Defines the conditional distribution of the generative process for different time steps.",
+          "provenance": {
+            "section": "Generative process and unified variational inference objective",
+            "quote": "p_\\theta^{(t)}(\\vx_{t-1} | \\vx_t) = \\begin{cases} \\gN(f_\\theta^{(1)}(\\vx_1), \\sigma_1^2 \\mI) & \\text{if} \\ t = 1 \\\\ q_\\sigma(\\vx_{t-1} | \\vx_t, f_{\\theta}^{(t)}(\\vx_t)) & \\text{otherwise,} \\end{cases",
+            "char_start": 28186,
+            "char_end": 28398
+          },
+          "implements": "generative process"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "denoised observation",
+        "non-Markovian inference process"
+      ],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "not_applicable",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "denoising diffusion implicit model",
+      "kind": "procedure",
+      "role": "Generates samples from latent variables with a fixed deterministic procedure when sigma is set to zero.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\rho_{t-1} = \\sqrt{\\alpha_{t-1}} \\underbrace{\\left(\\frac{\\rho_t - \\sqrt{1 - \\alpha_t} \\rho_\\theta^{(t)}(\\rho_t)}{\\sqrt{\\alpha_t}}\\right)}_{text{\" predicted } \\rho_0 \\text{\"}} + \\underbrace{\\sqrt{1 - \\alpha_{t-1} - \\rho_t^2} \\cdot \\rho_\\theta^{(t)}(\\rho_t)}_{text{\"direction pointing to } \\rho_t \\text{\"}} + \\underbrace{\\rho_t \\rho_t}_{text{random noise}}",
+          "description": "Defines how to generate a sample \\rho_{t-1} from a sample \\rho_t when sigma is set to zero.",
+          "provenance": {
+            "section": "Denoising Diffusion Implicit Models",
+            "quote": "From $p_\\theta(\\vx_{1:T})$ in \\eqref{eq:new-reverse}, one can generate a sample $\\vx_{t-1}$ from a sample $\\vx_{t}$ via: \\begin{align} \\vx_{t-1} & = \\sqrt{\\alpha_{t-1}} \\underbrace{\\left(\\frac{\\vx_t - \\sqrt{1 - \\alpha_t} \\epsilon_\\theta^{(t)}(\\vx_t)}{\\sqrt{\\alpha_t}}\\right)}_{\\text{`` predicted } \\vx_0 \\text{''}} + \\underbrace{\\sqrt{1 - \\alpha_{t-1} - \\sigma_t^2} \\cdot \\epsilon_\\theta^{(t)}(\\vx_t)}_{\\text{``direction pointing to } \\vx_t \\text{''}} + \\underbrace{\\sigma_t \\epsilon_t}_{\\text{random noise}} \\label{eq:sample-eq-gen} \\end{align",
+            "char_start": 31550,
+            "char_end": 32098
+          },
+          "implements": "denoising diffusion implicit model"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "generative process"
+      ],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "not_applicable",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "accelerated generation processes",
+      "kind": "procedure",
+      "role": "Accelerates generation by defining the forward process on a subset of latent variables instead of all steps.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "generative process"
+      ],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "not_applicable",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "number of feature map resolutions",
+      "value": "five",
+      "applies_to": "CelebA $64 \\times 64$",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Datasets and architectures",
+        "quote": "Our CelebA model has five feature map resolutions from $64 \\times 64$ to $4 \\times 4$, and we use the original CelebA dataset (not CelebA-HQ) using the \\href{https://github.com/NVlabs/stylegan/blob/master/dataset_tool.py#L484-L499}{\\underline{pre-processing technique}} from the StyleGAN~\\citep{karras2018a} repository.",
+        "char_start": 74804,
+        "char_end": 75123
+      }
+    },
+    {
+      "name": "finest feature map resolution",
+      "value": "64 \\times 64",
+      "applies_to": "CelebA $64 \\times 64$",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Datasets and architectures",
+        "quote": "Our CelebA model has five feature map resolutions from $64 \\times 64$ to $4 \\times 4$, and we use the original CelebA dataset (not CelebA-HQ) using the \\href{https://github.com/NVlabs/stylegan/blob/master/dataset_tool.py#L484-L499}{\\underline{pre-processing technique}} from the StyleGAN~\\citep{karras2018a} repository.",
+        "char_start": 74804,
+        "char_end": 75123
+      }
+    },
+    {
+      "name": "coarsest feature map resolution",
+      "value": "4 \\times 4",
+      "applies_to": "CelebA $64 \\times 64$",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Datasets and architectures",
+        "quote": "Our CelebA model has five feature map resolutions from $64 \\times 64$ to $4 \\times 4$, and we use the original CelebA dataset (not CelebA-HQ) using the \\href{https://github.com/NVlabs/stylegan/blob/master/dataset_tool.py#L484-L499}{\\underline{pre-processing technique}} from the StyleGAN~\\citep{karras2018a} repository.",
+        "char_start": 74804,
+        "char_end": 75123
+      }
+    },
+    {
+      "name": "number of steps",
+      "value": "1000",
+      "applies_to": "CIFAR10, DDIM",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Samples and Consistency",
+        "quote": "CIFAR10 samples from 1000 step DDPM, 1000 step DDIM and 100 step DDIM.",
+        "char_start": 78750,
+        "char_end": 78820
+      }
+    },
+    {
+      "name": "number of steps",
+      "value": "100",
+      "applies_to": "CIFAR10, DDIM",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Samples and Consistency",
+        "quote": "CIFAR10 samples from 1000 step DDPM, 1000 step DDIM and 100 step DDIM.",
+        "char_start": 78750,
+        "char_end": 78820
+      }
+    },
+    {
+      "name": "number of steps",
+      "value": "1000",
+      "applies_to": "CelebA, DDIM",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Samples and Consistency",
+        "quote": "CelebA samples from 1000 step DDPM, 1000 step DDIM and 100 step DDIM.",
+        "char_start": 79393,
+        "char_end": 79462
+      }
+    },
+    {
+      "name": "number of steps",
+      "value": "100",
+      "applies_to": "CelebA, DDIM",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Samples and Consistency",
+        "quote": "CelebA samples from 1000 step DDPM, 1000 step DDIM and 100 step DDIM.",
+        "char_start": 79393,
+        "char_end": 79462
+      }
+    },
+    {
+      "name": "number of steps",
+      "value": "100",
+      "applies_to": "Church, DDIM",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Samples and Consistency",
+        "quote": "Church samples from 100 step DDPM and 100 step DDIM.",
+        "char_start": 80119,
+        "char_end": 80171
+      }
+    },
+    {
+      "name": "dim(tau)",
+      "symbol": "\\tau",
+      "value": "50",
+      "applies_to": "CelebA DDIM",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Interpolation",
+        "quote": "More interpolations from the CelebA DDIM with $\\dim(\\tau) = 50$.",
+        "char_start": 81431,
+        "char_end": 81495
+      }
+    },
+    {
+      "name": "dim(tau)",
+      "symbol": "\\tau",
+      "value": "50",
+      "applies_to": "Bedroom DDIM",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Interpolation",
+        "quote": "More interpolations from the Bedroom DDIM with $\\dim(\\tau) = 50$.",
+        "char_start": 81670,
+        "char_end": 81735
+      }
+    },
+    {
+      "name": "dim(tau)",
+      "symbol": "\\tau",
+      "value": "50",
+      "applies_to": "Church DDIM",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Interpolation",
+        "quote": "More interpolations from the Church DDIM with $\\dim(\\tau) = 50$.",
+        "char_start": 81910,
+        "char_end": 81974
+      }
+    }
+  ],
+  "training": {
+    "objective": "L_gamma",
+    "hyperparameters": [
+      {
+        "name": "timesteps",
+        "symbol": "T",
+        "value": "1000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "For each dataset, we use the \\textbf{same trained model} with $T = 1000$ and the objective being $L_\\gamma$ from \\eqref{eq:l-gamma} with $\\gamma = \\vone$; as we argued in Section~\\ref{sec:variational}, no changes are needed with regards to the training procedure.",
+          "char_start": 39760,
+          "char_end": 40023
+        }
+      },
+      {
+        "name": "objective",
+        "value": "L_\\gamma",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "For each dataset, we use the \\textbf{same trained model} with $T = 1000$ and the objective being $L_\\gamma$ from \\eqref{eq:l-gamma} with $\\gamma = \\vone$; as we argued in Section~\\ref{sec:variational}, no changes are needed with regards to the training procedure.",
+          "char_start": 39760,
+          "char_end": 40023
+        }
+      },
+      {
+        "name": "gamma",
+        "symbol": "\\gamma",
+        "value": "\\vone",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "For each dataset, we use the \\textbf{same trained model} with $T = 1000$ and the objective being $L_\\gamma$ from \\eqref{eq:l-gamma} with $\\gamma = \\vone$; as we argued in Section~\\ref{sec:variational}, no changes are needed with regards to the training procedure.",
+          "char_start": 39760,
+          "char_end": 40023
+        }
+      }
+    ],
+    "datasets": [
+      "CIFAR10",
+      "CelebA",
+      "LSUN Bedroom",
+      "LSUN Church"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What batch size is used during training of the CelebA model?",
+      "why_it_matters": "A wrong batch size can lead to unstable training or out-of-memory errors.",
+      "severity": "blocking",
+      "searched": [
+        "Sample quality and efficiency",
+        "Introduction",
+        "Denoising Diffusion Implicit Models",
+        "Accelerated generation processes"
+      ],
+      "phase": "run"
+    },
+    {
+      "question": "What is the learning rate used during training of the CelebA model?",
+      "why_it_matters": "An incorrect learning rate can cause the model to diverge or fail to converge.",
+      "severity": "blocking",
+      "searched": [
+        "Introduction",
+        "Denoising Diffusion Implicit Models",
+        "Generative process and unified variational inference objective",
+        "Accelerated generation processes"
+      ],
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/ajbrock/BigGAN-PyTorch"
+}

@@ -1,0 +1,919 @@
+{
+  "arxiv_id": "2006.11239v2",
+  "title": "Denoising Diffusion Probabilistic Models",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:58.077032Z"
+  },
+  "summary": "",
+  "components": [
+    {
+      "name": "U-Net backbone",
+      "kind": "module",
+      "role": "To represent the reverse process.",
+      "procedure": [
+        {
+          "text": "To represent the reverse process, we use a U-Net backbone similar to an unmasked PixelCNN++ with group normalization throughout.",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "To represent the reverse process, we use a U-Net backbone similar to an unmasked \\mbox{PixelCNN++}~\\citep{salimans2017pixelcnn++,ronneberger2015unet} with group normalization throughout~\\citep{wu2018group}.",
+            "char_start": 22854,
+            "char_end": 23060
+          }
+        },
+        {
+          "text": "Parameters are shared across time, which is specified to the network using the Transformer sinusoidal position embedding.",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "Parameters are shared across time, which is specified to the network using the Transformer sinusoidal position embedding~\\citep{vaswani2017attention}.",
+            "char_start": 23061,
+            "char_end": 23211
+          }
+        },
+        {
+          "text": "We use self-attention at the 16 x 16 feature map resolution.",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "We use self-attention at the $16 \\times 16$ feature map resolution~\\citep{wang2018non,vaswani2017attention}.",
+            "char_start": 23212,
+            "char_end": 23320
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "backbone architecture",
+          "value": "U-Net",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "To represent the reverse process, we use a U-Net backbone similar to an unmasked \\mbox{PixelCNN++}~\\citep{salimans2017pixelcnn++,ronneberger2015unet} with group normalization throughout~\\citep{wu2018group}.",
+            "char_start": 22854,
+            "char_end": 23060
+          }
+        },
+        {
+          "name": "normalization",
+          "value": "group normalization",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental details",
+            "quote": "We replaced weight normalization~\\citep{salimans2016weight} with group normalization~\\citep{wu2018group} to make the implementation simpler.",
+            "char_start": 48214,
+            "char_end": 48354
+          }
+        },
+        {
+          "name": "number of feature map resolutions",
+          "value": "four",
+          "applies_to": "32 x 32 models",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental details",
+            "quote": "Our $32 \\times 32$ models use four feature map resolutions ($32 \\times 32$ to $4 \\times 4$), and our $256 \\times 256$ models use six.",
+            "char_start": 48355,
+            "char_end": 48488
+          }
+        },
+        {
+          "name": "number of feature map resolutions",
+          "value": "six",
+          "applies_to": "256 x 256 models",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental details",
+            "quote": "Our $32 \\times 32$ models use four feature map resolutions ($32 \\times 32$ to $4 \\times 4$), and our $256 \\times 256$ models use six.",
+            "char_start": 48355,
+            "char_end": 48488
+          }
+        },
+        {
+          "name": "number of convolutional residual blocks per resolution level",
+          "value": "two",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental details",
+            "quote": "All models have two convolutional residual blocks per resolution level and self-attention blocks at the $16 \\times 16$ resolution between the convolutional blocks~\\citep{chen2018pixelsnail}.",
+            "char_start": 48489,
+            "char_end": 48679
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Experiments",
+        "quote": "To represent the reverse process, we use a U-Net backbone similar to an unmasked \\mbox{PixelCNN++}~\\citep{salimans2017pixelcnn++,ronneberger2015unet} with group normalization throughout~\\citep{wu2018group}.",
+        "char_start": 22854,
+        "char_end": 23060
+      }
+    },
+    {
+      "name": "group normalization",
+      "kind": "module",
+      "role": "Provides normalization throughout the U-Net backbone.",
+      "procedure": [
+        {
+          "text": "We replaced weight normalization with group normalization to make the implementation simpler.",
+          "provenance": {
+            "section": "Experimental details",
+            "quote": "We replaced weight normalization~\\citep{salimans2016weight} with group normalization~\\citep{wu2018group} to make the implementation simpler.",
+            "char_start": 48214,
+            "char_end": 48354
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "normalization",
+          "value": "group normalization",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "To represent the reverse process, we use a U-Net backbone similar to an unmasked \\mbox{PixelCNN++}~\\citep{salimans2017pixelcnn++,ronneberger2015unet} with group normalization throughout~\\citep{wu2018group}.",
+            "char_start": 22854,
+            "char_end": 23060
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Experiments",
+        "quote": "To represent the reverse process, we use a U-Net backbone similar to an unmasked \\mbox{PixelCNN++}~\\citep{salimans2017pixelcnn++,ronneberger2015unet} with group normalization throughout~\\citep{wu2018group}.",
+        "char_start": 22854,
+        "char_end": 23060
+      }
+    },
+    {
+      "name": "Transformer sinusoidal position embedding",
+      "kind": "module",
+      "role": "Specifies diffusion time to the network.",
+      "procedure": [
+        {
+          "text": "Parameters are shared across time, which is specified to the network using the Transformer sinusoidal position embedding.",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "Parameters are shared across time, which is specified to the network using the Transformer sinusoidal position embedding~\\citep{vaswani2017attention}.",
+            "char_start": 23061,
+            "char_end": 23211
+          }
+        },
+        {
+          "text": "Diffusion time t is specified by adding the Transformer sinusoidal position embedding into each residual block.",
+          "provenance": {
+            "section": "Experimental details",
+            "quote": "Diffusion time $t$ is specified by adding the Transformer sinusoidal position embedding~\\citep{vaswani2017attention} into each residual block.",
+            "char_start": 48680,
+            "char_end": 48822
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "position embedding",
+          "value": "Transformer sinusoidal position embedding",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "Parameters are shared across time, which is specified to the network using the Transformer sinusoidal position embedding~\\citep{vaswani2017attention}.",
+            "char_start": 23061,
+            "char_end": 23211
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "state",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Experiments",
+        "quote": "Parameters are shared across time, which is specified to the network using the Transformer sinusoidal position embedding~\\citep{vaswani2017attention}.",
+        "char_start": 23061,
+        "char_end": 23211
+      }
+    },
+    {
+      "name": "self-attention",
+      "kind": "module",
+      "role": "Applies self-attention at the 16x16 feature map resolution.",
+      "procedure": [
+        {
+          "text": "Applies self-attention at the 16x16 feature map resolution.",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "We use self-attention at the $16 \\times 16$ feature map resolution~\\citep{wang2018non,vaswani2017attention}.",
+            "char_start": 23212,
+            "char_end": 23320
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "self-attention resolution",
+          "value": "16 \\times 16",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "We use self-attention at the $16 \\times 16$ feature map resolution~\\citep{wang2018non,vaswani2017attention}.",
+            "char_start": 23212,
+            "char_end": 23320
+          }
+        },
+        {
+          "name": "self-attention block resolution",
+          "value": "16 x 16",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental details",
+            "quote": "All models have two convolutional residual blocks per resolution level and self-attention blocks at the $16 \\times 16$ resolution between the convolutional blocks~\\citep{chen2018pixelsnail}.",
+            "char_start": 48489,
+            "char_end": 48679
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "unspecified"
+      }
+    },
+    {
+      "name": "Training",
+      "kind": "procedure",
+      "role": "Optimizes the simplified training objective with gradient descent steps.",
+      "procedure": [
+        {
+          "text": "Optimizes the simplified training objective with gradient descent steps."
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "L_\\text{simple}(\\theta) \\thetalarrow \\text{Eb}{t, \\bx_0, \\bepsilon}{ \\ftv{\\bepsilon - \\bepsilon_\\theta(\\bar\\beta_t \\bx_0 + \\bar\\beta_t\\bepsilon, t)}^2}",
+          "description": "Optimizes the simplified training objective with gradient descent steps.",
+          "implements": "Training"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "What is the learning rate decay schedule used during training",
+          "value": "2e-4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experimental details",
+            "quote": "We set the learning rate to $2 \\times 10^{-4}$ without any sweeping, and we lowered it to $2 \\times 10^{-5}$ for the $256\\times256$ images, which seemed unstable to train with the larger learning rate.",
+            "char_start": 50914,
+            "char_end": 51115
+          },
+          "notes": "found while checking a suspected gap"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "unspecified"
+      }
+    },
+    {
+      "name": "Sampling",
+      "kind": "procedure",
+      "role": "Performs the complete reverse sampling process from noise to data.",
+      "procedure": [
+        {
+          "text": "Performs the complete reverse sampling process from noise to data."
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "unspecified"
+      }
+    },
+    {
+      "name": "independent discrete decoder",
+      "kind": "module",
+      "role": "Sets the last term of the reverse process to obtain discrete log likelihoods.",
+      "procedure": [
+        {
+          "text": "Set the last term of the reverse process to an independent discrete decoder derived from the Gaussian",
+          "provenance": {
+            "section": "Data scaling, reverse process decoder, and $L_0$",
+            "quote": "To obtain discrete log likelihoods, we set the last term of the reverse process to an independent discrete decoder derived from the Gaussian $\\mathcal{N}(\\bx_0 ; \\bmu_\\theta(\\bx_1, 1), \\sigma_1^2 \\bI)$:",
+            "char_start": 18717,
+            "char_end": 18919
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x_1",
+          "shape": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "p_\\theta(\\bx_0 | \\bx_1)",
+          "shape": []
+        }
+      ],
+      "equations": [
+        {
+          "latex": "p_\\theta(\\bx_0 | \\bx_1) = \noindentsp\\begin{split}\n\\rho_\\theta(\\bx_0 | \\bx_1) &= \\rho_i \\rho_j ... \n\\end{split}",
+          "description": "Computes discrete log likelihoods by setting the last term of the reverse process to an independent discrete decoder derived from a Gaussian.",
+          "provenance": {
+            "section": "Data scaling, reverse process decoder, and $L_0$",
+            "quote": "To obtain discrete log likelihoods, we set the last term of the reverse process to an independent discrete decoder derived from the Gaussian $\\mathcal{N}(\\bx_0 ; \\bmu_\\theta(\\bx_1, 1), \\sigma_1^2 \\bI)$:",
+            "char_start": 18717,
+            "char_end": 18919
+          },
+          "implements": "independent discrete decoder"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "pre"
+      }
+    },
+    {
+      "name": "simplified training objective",
+      "kind": "loss",
+      "role": "Computes the unweighted mean squared error loss between epsilon and the function approximator.",
+      "procedure": [
+        {
+          "text": "Compute the unweighted mean squared error loss between epsilon and the function approximator",
+          "provenance": {
+            "section": "Simplified training objective",
+            "quote": "The $t > 1$ cases correspond to an unweighted version of \\cref{eq:vb_term_langevin_eps}, analogous to the loss weighting used by the NCSN denoising score matching model~\\citep{song2019generative}.",
+            "char_start": 21047,
+            "char_end": 21243
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x_0",
+          "shape": []
+        },
+        {
+          "name": "epsilon",
+          "shape": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "L_simple",
+          "shape": []
+        }
+      ],
+      "equations": [
+        {
+          "latex": "L_\\text{simple}(\\theta) \ndefeq \\beta_{t} ...",
+          "description": "Computes the unweighted mean squared error loss between epsilon and the function approximator.",
+          "provenance": {
+            "section": "Simplified training objective",
+            "quote": "The $t > 1$ cases correspond to an unweighted version of \\cref{eq:vb_term_langevin_eps}, analogous to the loss weighting used by the NCSN denoising score matching model~\\citep{song2019generative}.",
+            "char_start": 21047,
+            "char_end": 21243
+          },
+          "implements": "simplified training objective"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "pre"
+      }
+    },
+    {
+      "name": "data scaling",
+      "kind": "data",
+      "role": "Scales image data linearly from integers in {0, 1, ..., 255} to [-1, 1].",
+      "procedure": [
+        {
+          "text": "Scales image data linearly from integers in {0, 1, ..., 255} to [-1, 1].",
+          "provenance": {
+            "section": "Data scaling, reverse process decoder, and $L_0$",
+            "quote": "We assume that image data consists of integers in $\\{ 0, 1, \\dotsc, 255\\}$ scaled linearly to $[-1, 1]$.",
+            "char_start": 18468,
+            "char_end": 18572
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "image data",
+          "shape": [],
+          "description": "integers in {0, 1, ..., 255}"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "scaled image data",
+          "shape": [],
+          "description": "scaled linearly to [-1, 1]"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Data scaling, reverse process decoder, and $L_0$",
+        "quote": "We assume that image data consists of integers in $\\{ 0, 1,",
+        "char_start": 18468,
+        "char_end": 18527
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "number of timesteps",
+      "symbol": "T",
+      "value": "1000",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiments",
+        "quote": "We set $T=1000$ for all experiments so that the number of neural network evaluations needed during sampling matches previous work~\\citep{sohl2015deep,song2019generative}.",
+        "char_start": 22217,
+        "char_end": 22387
+      }
+    },
+    {
+      "name": "timesteps",
+      "value": "500",
+      "applies_to": "CelebA-HQ 256x256 images",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Interpolation",
+        "quote": "Interpolations of CelebA-HQ 256x256 images with 500 timesteps of diffusion.",
+        "char_start": 38940,
+        "char_end": 39015
+      }
+    },
+    {
+      "name": "number of parameters",
+      "value": "35.7 million",
+      "applies_to": "CIFAR10 model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experimental details",
+        "quote": "Our CIFAR10 model has 35.7 million parameters, and our LSUN and CelebA-HQ models have 114 million parameters.",
+        "char_start": 48823,
+        "char_end": 48932
+      }
+    },
+    {
+      "name": "number of parameters",
+      "value": "114 million",
+      "applies_to": "LSUN and CelebA-HQ models",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experimental details",
+        "quote": "Our CIFAR10 model has 35.7 million parameters, and our LSUN and CelebA-HQ models have 114 million parameters.",
+        "char_start": 48823,
+        "char_end": 48932
+      }
+    },
+    {
+      "name": "number of parameters",
+      "value": "256 million",
+      "applies_to": "larger variant of the LSUN Bedroom model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experimental details",
+        "quote": "We also trained a larger variant of the LSUN Bedroom model with approximately 256 million parameters by increasing filter count.",
+        "char_start": 48933,
+        "char_end": 49061
+      }
+    },
+    {
+      "name": "batch size",
+      "value": "256",
+      "applies_to": "CIFAR model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experimental details",
+        "quote": "Our CIFAR model trains at 21 steps per second at batch size 128 (10.6 hours to train to completion at 800k steps), and sampling a batch of 256 images takes 17 seconds.",
+        "char_start": 49126,
+        "char_end": 49293
+      }
+    },
+    {
+      "name": "batch size",
+      "value": "128",
+      "applies_to": "CelebA-HQ/LSUN (256^2) models",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experimental details",
+        "quote": "Our CelebA-HQ/LSUN (256$^2$) models train at 2.2 steps per second at batch size 64, and sampling a batch of 128 images takes 300 seconds.",
+        "char_start": 49294,
+        "char_end": 49431
+      }
+    }
+  ],
+  "training": {
+    "objective": "L_simple(\\theta) \\defeq \\Eb{t, \\bx_0, \\bepsilon}{ \\left\\| \\bepsilon - \\bepsilon_\\theta(\\sqrt{\\bar\\alpha_t} \\bx_0 + \\sqrt{1-\\bar\\alpha_t}\\bepsilon, t) \\right\\|²}",
+    "optimizer": "Adam",
+    "hyperparameters": [
+      {
+        "name": "number of timesteps",
+        "symbol": "T",
+        "value": "1000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "We set $T=1000$ for all experiments so that the number of neural network evaluations needed during sampling matches previous work~\\citep{sohl2015deep,song2019generative}.",
+          "char_start": 22217,
+          "char_end": 22387
+        }
+      },
+      {
+        "name": "initial forward process variance",
+        "symbol": "\\beta_1",
+        "value": "10^{-4}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "We set the forward process variances to constants increasing linearly from $\\beta_1 = 10^{-4}$ to $\\beta_T = 0.02$.",
+          "char_start": 22388,
+          "char_end": 22503
+        }
+      },
+      {
+        "name": "final forward process variance",
+        "symbol": "\\beta_T",
+        "value": "0.02",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiments",
+          "quote": "We set the forward process variances to constants increasing linearly from $\\beta_1 = 10^{-4}$ to $\\beta_T = 0.02$.",
+          "char_start": 22388,
+          "char_end": 22503
+        }
+      },
+      {
+        "name": "hardware",
+        "value": "TPU v3-8",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We used TPU v3-8 (similar to 8 V100 GPUs) for all experiments.",
+          "char_start": 49063,
+          "char_end": 49125
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "128",
+        "applies_to": "CIFAR model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "Our CIFAR model trains at 21 steps per second at batch size 128 (10.6 hours to train to completion at 800k steps), and sampling a batch of 256 images takes 17 seconds.",
+          "char_start": 49126,
+          "char_end": 49293
+        }
+      },
+      {
+        "name": "step count",
+        "value": "800k",
+        "applies_to": "CIFAR model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "Our CIFAR model trains at 21 steps per second at batch size 128 (10.6 hours to train to completion at 800k steps), and sampling a batch of 256 images takes 17 seconds.",
+          "char_start": 49126,
+          "char_end": 49293
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "64",
+        "applies_to": "CelebA-HQ/LSUN (256^2) models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "Our CelebA-HQ/LSUN (256$^2$) models train at 2.2 steps per second at batch size 64, and sampling a batch of 128 images takes 300 seconds.",
+          "char_start": 49294,
+          "char_end": 49431
+        }
+      },
+      {
+        "name": "step count",
+        "value": "0.5M",
+        "applies_to": "CelebA-HQ",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We trained on CelebA-HQ for 0.5M steps, LSUN Bedroom for 2.4M steps, LSUN Cat for 1.8M steps, and LSUN Church for 1.2M steps.",
+          "char_start": 49432,
+          "char_end": 49557
+        }
+      },
+      {
+        "name": "step count",
+        "value": "2.4M",
+        "applies_to": "LSUN Bedroom",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We trained on CelebA-HQ for 0.5M steps, LSUN Bedroom for 2.4M steps, LSUN Cat for 1.8M steps, and LSUN Church for 1.2M steps.",
+          "char_start": 49432,
+          "char_end": 49557
+        }
+      },
+      {
+        "name": "step count",
+        "value": "1.8M",
+        "applies_to": "LSUN Cat",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We trained on CelebA-HQ for 0.5M steps, LSUN Bedroom for 2.4M steps, LSUN Cat for 1.8M steps, and LSUN Church for 1.2M steps.",
+          "char_start": 49432,
+          "char_end": 49557
+        }
+      },
+      {
+        "name": "step count",
+        "value": "1.2M",
+        "applies_to": "LSUN Church",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We trained on CelebA-HQ for 0.5M steps, LSUN Bedroom for 2.4M steps, LSUN Cat for 1.8M steps, and LSUN Church for 1.2M steps.",
+          "char_start": 49432,
+          "char_end": 49557
+        }
+      },
+      {
+        "name": "step count",
+        "value": "1.15M",
+        "applies_to": "larger LSUN Bedroom model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "The larger LSUN Bedroom model was trained for 1.15M steps.",
+          "char_start": 49558,
+          "char_end": 49616
+        }
+      },
+      {
+        "name": "schedule type",
+        "value": "linear",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We set $T=1000$ without a sweep, and we chose a linear schedule from $\\beta_1=10^{-4}$ to $\\beta_T=0.02$.",
+          "char_start": 50046,
+          "char_end": 50151
+        }
+      },
+      {
+        "name": "dropout rate",
+        "value": "0.1",
+        "applies_to": "CIFAR10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We set the dropout rate on CIFAR10 to $0.1$ by sweeping over the values $\\{0.1, 0.2, 0.3, 0.4\\}$.",
+          "char_start": 50163,
+          "char_end": 50260
+        }
+      },
+      {
+        "name": "dropout rate",
+        "value": "zero",
+        "applies_to": "other datasets",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We set dropout rate on the other datasets to zero without sweeping.",
+          "char_start": 50420,
+          "char_end": 50487
+        }
+      },
+      {
+        "name": "data augmentation",
+        "value": "random horizontal flips",
+        "applies_to": "CIFAR10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We used random horizontal flips during training for CIFAR10; we tried training both with and without flips, and found flips to improve sample quality slightly.",
+          "char_start": 50498,
+          "char_end": 50657
+        }
+      },
+      {
+        "name": "data augmentation",
+        "value": "random horizontal flips",
+        "applies_to": "all other datasets except LSUN Bedroom",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We also used random horizontal flips for all other datasets except LSUN Bedroom.",
+          "char_start": 50658,
+          "char_end": 50738
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We tried Adam~\\citep{kingma2014adam} and RMSProp early on in our experimentation process and chose the former.",
+          "char_start": 50749,
+          "char_end": 50859
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2 \\times 10^{-4}",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We set the learning rate to $2 \\times 10^{-4}$ without any sweeping, and we lowered it to $2 \\times 10^{-5}$ for the $256\\times256$ images, which seemed unstable to train with the larger learning rate.",
+          "char_start": 50914,
+          "char_end": 51115
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2 \\times 10^{-5}",
+        "applies_to": "256x256 images",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We set the learning rate to $2 \\times 10^{-4}$ without any sweeping, and we lowered it to $2 \\times 10^{-5}$ for the $256\\times256$ images, which seemed unstable to train with the larger learning rate.",
+          "char_start": 50914,
+          "char_end": 51115
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "128",
+        "applies_to": "CIFAR10",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We set the batch size to 128 for CIFAR10 and 64 for larger images.",
+          "char_start": 51126,
+          "char_end": 51192
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "64",
+        "applies_to": "larger images",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We set the batch size to 128 for CIFAR10 and 64 for larger images.",
+          "char_start": 51126,
+          "char_end": 51192
+        }
+      },
+      {
+        "name": "EMA decay factor",
+        "value": "0.9999",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experimental details",
+          "quote": "We used EMA on model parameters with a decay factor of 0.9999.",
+          "char_start": 51239,
+          "char_end": 51301
+        }
+      }
+    ],
+    "datasets": [
+      "CIFAR10",
+      "CelebA-HQ",
+      "LSUN"
+    ],
+    "hardware": "TPU v3-8",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What activation function is used in the U-Net backbone, and which variant?",
+      "why_it_matters": "Different activation functions or variants (like SiLU vs ReLU) change network capacity and gradient flow.",
+      "severity": "blocking",
+      "searched": [
+        "Experiments",
+        "Experimental details",
+        "Simplified training objective",
+        "Discussion on related work"
+      ],
+      "applies_to": "U-Net backbone",
+      "phase": "build"
+    },
+    {
+      "question": "How are the weights of the U-Net backbone initialized?",
+      "why_it_matters": "Incorrect weight initialization can prevent the network from training or cause gradient explosion/vanishing.",
+      "severity": "significant",
+      "searched": [
+        "Experiments",
+        "Experimental details",
+        "Discussion on related work"
+      ],
+      "applies_to": "U-Net backbone",
+      "phase": "build"
+    },
+    {
+      "question": "What is the epsilon used for numerical stability in the group normalization layers of the U-Net backbone?",
+      "why_it_matters": "A different epsilon value can cause numerical instability or slightly different activation statistics during training and inference.",
+      "severity": "minor",
+      "searched": [
+        "Extended derivations",
+        "Experiments",
+        "Discussion on related work",
+        "Reverse process and $L_1:T-1$"
+      ],
+      "applies_to": "group normalization",
+      "phase": "build"
+    },
+    {
+      "question": "Whether linear projections carry a bias in the U-Net backbone?",
+      "why_it_matters": "Omitting a bias where expected or vice versa changes the representational capacity of linear layers.",
+      "severity": "minor",
+      "searched": [
+        "Experiments",
+        "Experimental details",
+        "Discussion on related work",
+        "Broader Impact",
+        "Interpolation"
+      ],
+      "applies_to": "U-Net backbone",
+      "phase": "build"
+    },
+    {
+      "question": "Are gradients clipped or accumulated during training?",
+      "why_it_matters": "Without gradient clipping, training can suffer from exploding gradients, especially in deep U-Net architectures with noise conditioning.",
+      "severity": "minor",
+      "searched": [
+        "Simplified training objective",
+        "Sample quality",
+        "Reverse process parameterization and training objective ablation",
+        "Reverse process and $L_1:T-1$"
+      ],
+      "conventional_default": "None",
+      "applies_to": "Training",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/hojonathanho/diffusion"
+}

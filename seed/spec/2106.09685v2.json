@@ -1,0 +1,2311 @@
+{
+  "arxiv_id": "2106.09685v2",
+  "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:48.105212Z"
+  },
+  "summary": "An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to particular tasks or domains. As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible. Using GPT-3 175B as an example -- deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive. We propose Low-Rank Adaptation, or LoRA, which freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks. Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times. LoRA performs on-par or better than fine-tuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency. We also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA. We release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at https://github.com/microsoft/LoRA.",
+  "components": [
+    {
+      "name": "LoRA",
+      "kind": "module",
+      "role": "It represents a pre-trained weight matrix update using a low-rank decomposition of rank r.",
+      "procedure": [
+        {
+          "text": "Multiply input x with the pre-trained weight matrix W_0 and the low-rank adaptation path BA, and sum their respective output vectors coordinate-wise.",
+          "provenance": {
+            "section": "Low-Rank-Parametrized Update Matrices",
+            "quote": "Note both $W_0$ and $\\Delta W=BA$ are multiplied with the same input, and their respective output vectors are summed coordinate-wise.",
+            "char_start": 27090,
+            "char_end": 27223
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": [
+            "k",
+            "batch"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "h",
+          "shape": [
+            "d",
+            "batch"
+          ]
+        }
+      ],
+      "equations": [
+        {
+          "latex": "h = W_0 x + \\triangle W x = W_0 x + BA x",
+          "description": "It computes the modified forward pass output combining the pre-trained weight matrix and the low-rank adaptation matrices.",
+          "provenance": {
+            "section": "Low-Rank-Parametrized Update Matrices",
+            "quote": "h = W_0 x + \\Delta W x = W_0 x + BA x",
+            "char_start": 27291,
+            "char_end": 27328
+          },
+          "implements": "LoRA"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "rank",
+          "symbol": "r",
+          "value": "8",
+          "applies_to": "adapt one type of attention weights",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Which Weight Matrices in Transformer Should We Apply LoRA to?",
+            "quote": "We set a parameter budget of 18M (roughly 35MB if stored in FP16) on GPT-3 175B, which corresponds to $r=8$ if we adapt one type of attention weights or $r=4$ if we adapt two types, for all 96 layers.",
+            "char_start": 56320,
+            "char_end": 56520
+          }
+        },
+        {
+          "name": "rank",
+          "symbol": "r",
+          "value": "4",
+          "applies_to": "adapt two types of attention weights",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Which Weight Matrices in Transformer Should We Apply LoRA to?",
+            "quote": "We set a parameter budget of 18M (roughly 35MB if stored in FP16) on GPT-3 175B, which corresponds to $r=8$ if we adapt one type of attention weights or $r=4$ if we adapt two types, for all 96 layers.",
+            "char_start": 56320,
+            "char_end": 56520
+          }
+        },
+        {
+          "name": "LoRA rank",
+          "symbol": "r_q",
+          "value": "8",
+          "confidence": "stated",
+          "provenance": {
+            "section": "RoBERTa",
+            "quote": "& LoRA Config. & \\multicolumn{8}{c}{$r_q=r_v=8$} \\\\",
+            "char_start": 76620,
+            "char_end": 76671
+          }
+        },
+        {
+          "name": "LoRA alpha",
+          "value": "8",
+          "confidence": "stated",
+          "provenance": {
+            "section": "RoBERTa",
+            "quote": "LoRA $\\alpha$ & \\multicolumn{8}{c}{8",
+            "char_start": 76704,
+            "char_end": 76740
+          }
+        },
+        {
+          "name": "LoRA rank",
+          "symbol": "r_q",
+          "value": "4",
+          "confidence": "stated",
+          "provenance": {
+            "section": "GPT-2",
+            "quote": "Adaptation & \\multicolumn{3}{c}{$r_q=r_v=4$} \\\\",
+            "char_start": 83527,
+            "char_end": 83574
+          }
+        },
+        {
+          "name": "LoRA $\\alpha$",
+          "value": "32",
+          "confidence": "stated",
+          "provenance": {
+            "section": "GPT-2",
+            "quote": "LoRA $\\alpha$ & \\multicolumn{3}{c}{32",
+            "char_start": 83575,
+            "char_end": 83612
+          }
+        },
+        {
+          "name": "training steps",
+          "value": "26,000",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Effect of $r$ on GPT-2",
+            "quote": "Using the E2E NLG Challenge dataset as an example, we report the validation loss and test metrics achieved by different choices of $r$ after training for 26,000 steps.",
+            "char_start": 101646,
+            "char_end": 101813
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "not_applicable",
+        "regime": "any",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "Transformer MLP feedforward dimension",
+      "symbol": "d_{ffn}",
+      "value": "4 \\times d_{model}",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Terminologies and Conventions",
+        "quote": "We follow the conventions set out by~\\citep{vaswani2017attention, brown_language_2020} and use Adam~\\citep{loshchilov2019decoupled, kingma2017adam} for model optimization and use a Transformer MLP feedforward dimension $d_{ffn} = 4 \\times d_{model}$.",
+        "char_start": 18407,
+        "char_end": 18657
+      }
+    },
+    {
+      "name": "number of special tokens",
+      "value": "256",
+      "applies_to": "prefix-embedding tuning",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Scaling up to GPT-3 175B",
+        "quote": "We observe a significant performance drop when we use more than 256 special tokens for prefix-embedding tuning or more than 32 special tokens for prefix-layer tuning.",
+        "char_start": 48793,
+        "char_end": 48959
+      }
+    },
+    {
+      "name": "number of special tokens",
+      "value": "32",
+      "applies_to": "prefix-layer tuning",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Scaling up to GPT-3 175B",
+        "quote": "We observe a significant performance drop when we use more than 256 special tokens for prefix-embedding tuning or more than 32 special tokens for prefix-layer tuning.",
+        "char_start": 48793,
+        "char_end": 48959
+      }
+    },
+    {
+      "name": "rank",
+      "symbol": "r_q",
+      "value": "8",
+      "applies_to": "RoBERTa base LoRA",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RoBERTa",
+        "quote": "& LoRA Config. & \\multicolumn{8}{c}{$r_q=r_v=8$} \\\\",
+        "char_start": 76620,
+        "char_end": 76671
+      }
+    },
+    {
+      "name": "rank",
+      "symbol": "r_q",
+      "value": "8",
+      "applies_to": "RoBERTa large LoRA",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RoBERTa",
+        "quote": "& LoRA Config. & \\multicolumn{8}{c}{$r_q=r_v=8$} \\\\",
+        "char_start": 76620,
+        "char_end": 76671
+      }
+    },
+    {
+      "name": "rank",
+      "symbol": "r_q",
+      "value": "8",
+      "applies_to": "RoBERTa large LoRAdagger",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RoBERTa",
+        "quote": "& LoRA Config. & \\multicolumn{8}{c}{$r_q=r_v=8$} \\\\",
+        "char_start": 76620,
+        "char_end": 76671
+      }
+    },
+    {
+      "name": "LoRA alpha",
+      "value": "8",
+      "applies_to": "RoBERTa base LoRA",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RoBERTa",
+        "quote": "LoRA $\\alpha$ & \\multicolumn{8}{c}{8",
+        "char_start": 76704,
+        "char_end": 76740
+      }
+    },
+    {
+      "name": "LoRA alpha",
+      "value": "16",
+      "applies_to": "RoBERTa large LoRA",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RoBERTa",
+        "quote": "LoRA $\\alpha$ & \\multicolumn{8}{c}{16",
+        "char_start": 77288,
+        "char_end": 77325
+      }
+    },
+    {
+      "name": "LoRA alpha",
+      "value": "16",
+      "applies_to": "RoBERTa large LoRAdagger",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RoBERTa",
+        "quote": "LoRA $\\alpha$ & \\multicolumn{8}{c}{16",
+        "char_start": 77288,
+        "char_end": 77325
+      }
+    },
+    {
+      "name": "CLS Dropout",
+      "value": "0.15",
+      "applies_to": "MNLI",
+      "confidence": "stated",
+      "provenance": {
+        "section": "DeBERTa",
+        "quote": "& CLS Dropout & 0.15 & 0 & 0 & 0.1 & 0.1 & 0.2 & 0.2 & 0.2 \\\\",
+        "char_start": 81947,
+        "char_end": 82008
+      }
+    },
+    {
+      "name": "CLS Dropout",
+      "value": "0",
+      "applies_to": "SST-2",
+      "confidence": "stated",
+      "provenance": {
+        "section": "DeBERTa",
+        "quote": "& CLS Dropout & 0.15 & 0 & 0 & 0.1 & 0.1 & 0.2 & 0.2 & 0.2 \\\\",
+        "char_start": 81947,
+        "char_end": 82008
+      }
+    },
+    {
+      "name": "CLS Dropout",
+      "value": "0",
+      "applies_to": "MRPC",
+      "confidence": "stated",
+      "provenance": {
+        "section": "DeBERTa",
+        "quote": "& CLS Dropout & 0.15 & 0 & 0 & 0.1 & 0.1 & 0.2 & 0.2 & 0.2 \\\\",
+        "char_start": 81947,
+        "char_end": 82008
+      }
+    },
+    {
+      "name": "CLS Dropout",
+      "value": "0.1",
+      "applies_to": "CoLA",
+      "confidence": "stated",
+      "provenance": {
+        "section": "DeBERTa",
+        "quote": "& CLS Dropout & 0.15 & 0 & 0 & 0.1 & 0.1 & 0.2 & 0.2 & 0.2 \\\\",
+        "char_start": 81947,
+        "char_end": 82008
+      }
+    },
+    {
+      "name": "CLS Dropout",
+      "value": "0.1",
+      "applies_to": "QNLI",
+      "confidence": "stated",
+      "provenance": {
+        "section": "DeBERTa",
+        "quote": "& CLS Dropout & 0.15 & 0 & 0 & 0.1 & 0.1 & 0.2 & 0.2 & 0.2 \\\\",
+        "char_start": 81947,
+        "char_end": 82008
+      }
+    },
+    {
+      "name": "CLS Dropout",
+      "value": "0.2",
+      "applies_to": "QQP",
+      "confidence": "stated",
+      "provenance": {
+        "section": "DeBERTa",
+        "quote": "& CLS Dropout & 0.15 & 0 & 0 & 0.1 & 0.1 & 0.2 & 0.2 & 0.2 \\\\",
+        "char_start": 81947,
+        "char_end": 82008
+      }
+    },
+    {
+      "name": "CLS Dropout",
+      "value": "0.2",
+      "applies_to": "RTE",
+      "confidence": "stated",
+      "provenance": {
+        "section": "DeBERTa",
+        "quote": "& CLS Dropout & 0.15 & 0 & 0 & 0.1 & 0.1 & 0.2 & 0.2 & 0.2 \\\\",
+        "char_start": 81947,
+        "char_end": 82008
+      }
+    },
+    {
+      "name": "CLS Dropout",
+      "value": "0.2",
+      "applies_to": "STS-B",
+      "confidence": "stated",
+      "provenance": {
+        "section": "DeBERTa",
+        "quote": "& CLS Dropout & 0.15 & 0 & 0 & 0.1 & 0.1 & 0.2 & 0.2 & 0.2 \\\\",
+        "char_start": 81947,
+        "char_end": 82008
+      }
+    },
+    {
+      "name": "Dropout Prob",
+      "value": "0.1",
+      "applies_to": "E2E",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Dropout Prob & 0.1 & 0.1 & 0.0\\\\",
+        "char_start": 83243,
+        "char_end": 83275
+      }
+    },
+    {
+      "name": "Dropout Prob",
+      "value": "0.1",
+      "applies_to": "WebNLG",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Dropout Prob & 0.1 & 0.1 & 0.0\\\\",
+        "char_start": 83243,
+        "char_end": 83275
+      }
+    },
+    {
+      "name": "Dropout Prob",
+      "value": "0.0",
+      "applies_to": "DART",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Dropout Prob & 0.1 & 0.1 & 0.0\\\\",
+        "char_start": 83243,
+        "char_end": 83275
+      }
+    },
+    {
+      "name": "Beam Size",
+      "value": "10",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Beam Size & \\multicolumn{3}{c}{10} \\\\",
+        "char_start": 83669,
+        "char_end": 83706
+      }
+    },
+    {
+      "name": "Length Penalty",
+      "value": "0.9",
+      "applies_to": "E2E",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Length Penalty & 0.9 & 0.8 & 0.8 \\\\",
+        "char_start": 83707,
+        "char_end": 83742
+      }
+    },
+    {
+      "name": "Length Penalty",
+      "value": "0.8",
+      "applies_to": "WebNLG",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Length Penalty & 0.9 & 0.8 & 0.8 \\\\",
+        "char_start": 83707,
+        "char_end": 83742
+      }
+    },
+    {
+      "name": "Length Penalty",
+      "value": "0.8",
+      "applies_to": "DART",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Length Penalty & 0.9 & 0.8 & 0.8 \\\\",
+        "char_start": 83707,
+        "char_end": 83742
+      }
+    },
+    {
+      "name": "no repeat ngram size",
+      "value": "4",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "no repeat ngram size & \\multicolumn{3}{c}{4} \\\\",
+        "char_start": 83743,
+        "char_end": 83790
+      }
+    },
+    {
+      "name": "What are the optimiser's coefficients and weight decay used for training LoRA",
+      "value": "AdamW with weight decay 0.1 for GPT-3 experiments.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "GPT-3",
+        "quote": "For all GPT-3 experiments, we train using AdamW~\\citep{loshchilov2017decoupled} for 2 epochs with a batch size of 128 samples and a weight decay factor of 0.1.",
+        "char_start": 83963,
+        "char_end": 84122
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What is the learning rate used when training LoRA",
+      "value": "0.0002 for GPT-2 and GPT-3 experiments, while it varies for RoBERTa and DeBERTa datasets.",
+      "confidence": "derived",
+      "provenance": {
+        "section": "GPT-3",
+        "quote": "Learning Rate & 5.00E-06 & 5.00E-04 & 1.00E-04 & 1.6E-03 & 1.00E-04 & 2.00E-04 \\\\",
+        "char_start": 85387,
+        "char_end": 85468
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "How many warmup steps or what warmup ratio is used for the learning rate schedule in LoRA training",
+      "value": "500 warmup steps for GPT-2, a warmup ratio of 0.06 for RoBERTa, a warmup ratio of 0.1 for DeBERTa, and 250,000 warmup tokens for GPT-3.",
+      "confidence": "derived",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Warmup Steps & \\multicolumn{3}{c}{500} \\\\",
+        "char_start": 83350,
+        "char_end": 83391
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What batch size is used during training with LoRA",
+      "value": "8 for GPT-2, 128 for GPT-3, and varying batch sizes depending on the dataset for RoBERTa and DeBERTa.",
+      "confidence": "derived",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "Batch Size & \\multicolumn{3}{c}{8} \\\\",
+        "char_start": 83276,
+        "char_end": 83313
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "How many steps or epochs are used for training LoRA",
+      "value": "5 epochs for GPT-2 on E2E, WebNLG, and DART; 30 to 80 epochs for RoBERTa on GLUE tasks",
+      "confidence": "derived",
+      "provenance": {
+        "section": "GPT-2",
+        "quote": "# Epoch & \\multicolumn{3}{c}{5",
+        "char_start": 83315,
+        "char_end": 83345
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "optimizer": "AdamW",
+    "schedule": "Linear",
+    "hyperparameters": [
+      {
+        "name": "sequence length",
+        "value": "128",
+        "applies_to": "when comparing with adapters with setup similar to Houlsby et al.",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa base/large",
+          "quote": "First, we use the same batch size for all tasks and use a sequence length of 128 to match the adapter baselines.",
+          "char_start": 42782,
+          "char_end": 42894
+        }
+      },
+      {
+        "name": "parameter budget",
+        "value": "18M",
+        "applies_to": "GPT-3 175B weight matrix study",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Which Weight Matrices in Transformer Should We Apply LoRA to?",
+          "quote": "We set a parameter budget of 18M (roughly 35MB if stored in FP16) on GPT-3 175B, which corresponds to $r=8$ if we adapt one type of attention weights or $r=4$ if we adapt two types, for all 96 layers.",
+          "char_start": 56320,
+          "char_end": 56520
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "AdamW",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "We train using AdamW with a linear learning rate decay schedule.",
+          "char_start": 74802,
+          "char_end": 74866
+        }
+      },
+      {
+        "name": "learning rate decay schedule",
+        "value": "linear",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "We train using AdamW with a linear learning rate decay schedule.",
+          "char_start": 74802,
+          "char_end": 74866
+        }
+      },
+      {
+        "name": "warmup ratio",
+        "value": "0.06",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Warmup Ratio & \\multicolumn{8}{c}{0.06} \\\\",
+          "char_start": 76110,
+          "char_end": 76152
+        }
+      },
+      {
+        "name": "learning rate schedule",
+        "value": "Linear",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "LR Schedule & \\multicolumn{8}{c}{Linear} \\\\",
+          "char_start": 76185,
+          "char_end": 76228
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "MNLI, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Batch Size & 16 & 16 & 16 & 32 & 32 & 16 & 32 & 16 \\\\",
+          "char_start": 76338,
+          "char_end": 76391
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "SST-2, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Batch Size & 16 & 16 & 16 & 32 & 32 & 16 & 32 & 16 \\\\",
+          "char_start": 76338,
+          "char_end": 76391
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "MRPC, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Batch Size & 16 & 16 & 16 & 32 & 32 & 16 & 32 & 16 \\\\",
+          "char_start": 76338,
+          "char_end": 76391
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "CoLA, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Batch Size & 16 & 16 & 16 & 32 & 32 & 16 & 32 & 16 \\\\",
+          "char_start": 76338,
+          "char_end": 76391
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "QNLI, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Batch Size & 16 & 16 & 16 & 32 & 32 & 16 & 32 & 16 \\\\",
+          "char_start": 76338,
+          "char_end": 76391
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "QQP, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Batch Size & 16 & 16 & 16 & 32 & 32 & 16 & 32 & 16 \\\\",
+          "char_start": 76338,
+          "char_end": 76391
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "RTE, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Batch Size & 16 & 16 & 16 & 32 & 32 & 16 & 32 & 16 \\\\",
+          "char_start": 76338,
+          "char_end": 76391
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "STS-B, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "Batch Size & 16 & 16 & 16 & 32 & 32 & 16 & 32 & 16 \\\\",
+          "char_start": 76338,
+          "char_end": 76391
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "30",
+        "applies_to": "MNLI, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 30 & 60 & 30 & 80 & 25 & 25 & 80 & 40 \\\\",
+          "char_start": 76422,
+          "char_end": 76476
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "60",
+        "applies_to": "SST-2, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 30 & 60 & 30 & 80 & 25 & 25 & 80 & 40 \\\\",
+          "char_start": 76422,
+          "char_end": 76476
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "30",
+        "applies_to": "MRPC, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 30 & 60 & 30 & 80 & 25 & 25 & 80 & 40 \\\\",
+          "char_start": 76422,
+          "char_end": 76476
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "80",
+        "applies_to": "CoLA, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 30 & 60 & 30 & 80 & 25 & 25 & 80 & 40 \\\\",
+          "char_start": 76422,
+          "char_end": 76476
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "25",
+        "applies_to": "QNLI, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 30 & 60 & 30 & 80 & 25 & 25 & 80 & 40 \\\\",
+          "char_start": 76422,
+          "char_end": 76476
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "25",
+        "applies_to": "QQP, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 30 & 60 & 30 & 80 & 25 & 25 & 80 & 40 \\\\",
+          "char_start": 76422,
+          "char_end": 76476
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "80",
+        "applies_to": "RTE, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 30 & 60 & 30 & 80 & 25 & 25 & 80 & 40 \\\\",
+          "char_start": 76422,
+          "char_end": 76476
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "40",
+        "applies_to": "STS-B, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 30 & 60 & 30 & 80 & 25 & 25 & 80 & 40 \\\\",
+          "char_start": 76422,
+          "char_end": 76476
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5E-04",
+        "applies_to": "MNLI, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 5E-04 & 5E-04 & 4E-04 & 4E-04 & 4E-04 & 5E-04 & 5E-04 & 4E-04 \\\\",
+          "char_start": 76507,
+          "char_end": 76589
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5E-04",
+        "applies_to": "SST-2, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 5E-04 & 5E-04 & 4E-04 & 4E-04 & 4E-04 & 5E-04 & 5E-04 & 4E-04 \\\\",
+          "char_start": 76507,
+          "char_end": 76589
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "4E-04",
+        "applies_to": "MRPC, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 5E-04 & 5E-04 & 4E-04 & 4E-04 & 4E-04 & 5E-04 & 5E-04 & 4E-04 \\\\",
+          "char_start": 76507,
+          "char_end": 76589
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "4E-04",
+        "applies_to": "CoLA, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 5E-04 & 5E-04 & 4E-04 & 4E-04 & 4E-04 & 5E-04 & 5E-04 & 4E-04 \\\\",
+          "char_start": 76507,
+          "char_end": 76589
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "4E-04",
+        "applies_to": "QNLI, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 5E-04 & 5E-04 & 4E-04 & 4E-04 & 4E-04 & 5E-04 & 5E-04 & 4E-04 \\\\",
+          "char_start": 76507,
+          "char_end": 76589
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5E-04",
+        "applies_to": "QQP, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 5E-04 & 5E-04 & 4E-04 & 4E-04 & 4E-04 & 5E-04 & 5E-04 & 4E-04 \\\\",
+          "char_start": 76507,
+          "char_end": 76589
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5E-04",
+        "applies_to": "RTE, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 5E-04 & 5E-04 & 4E-04 & 4E-04 & 4E-04 & 5E-04 & 5E-04 & 4E-04 \\\\",
+          "char_start": 76507,
+          "char_end": 76589
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "4E-04",
+        "applies_to": "STS-B, RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 5E-04 & 5E-04 & 4E-04 & 4E-04 & 4E-04 & 5E-04 & 5E-04 & 4E-04 \\\\",
+          "char_start": 76507,
+          "char_end": 76589
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "512",
+        "applies_to": "RoBERTa base LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & \\multicolumn{8}{c}{512} \\\\",
+          "char_start": 76775,
+          "char_end": 76819
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4",
+        "applies_to": "MNLI, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & 4 & 4 & 4 & 4 & 4 & 4 & 8 & 8 \\\\",
+          "char_start": 76928,
+          "char_end": 76975
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4",
+        "applies_to": "SST-2, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & 4 & 4 & 4 & 4 & 4 & 4 & 8 & 8 \\\\",
+          "char_start": 76928,
+          "char_end": 76975
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4",
+        "applies_to": "MRPC, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & 4 & 4 & 4 & 4 & 4 & 4 & 8 & 8 \\\\",
+          "char_start": 76928,
+          "char_end": 76975
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4",
+        "applies_to": "CoLA, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & 4 & 4 & 4 & 4 & 4 & 4 & 8 & 8 \\\\",
+          "char_start": 76928,
+          "char_end": 76975
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4",
+        "applies_to": "QNLI, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & 4 & 4 & 4 & 4 & 4 & 4 & 8 & 8 \\\\",
+          "char_start": 76928,
+          "char_end": 76975
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4",
+        "applies_to": "QQP, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & 4 & 4 & 4 & 4 & 4 & 4 & 8 & 8 \\\\",
+          "char_start": 76928,
+          "char_end": 76975
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "8",
+        "applies_to": "RTE, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & 4 & 4 & 4 & 4 & 4 & 4 & 8 & 8 \\\\",
+          "char_start": 76928,
+          "char_end": 76975
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "8",
+        "applies_to": "STS-B, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & 4 & 4 & 4 & 4 & 4 & 4 & 8 & 8 \\\\",
+          "char_start": 76928,
+          "char_end": 76975
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "MNLI, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 30 \\\\",
+          "char_start": 77006,
+          "char_end": 77060
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "SST-2, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 30 \\\\",
+          "char_start": 77006,
+          "char_end": 77060
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "20",
+        "applies_to": "MRPC, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 30 \\\\",
+          "char_start": 77006,
+          "char_end": 77060
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "20",
+        "applies_to": "CoLA, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 30 \\\\",
+          "char_start": 77006,
+          "char_end": 77060
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "QNLI, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 30 \\\\",
+          "char_start": 77006,
+          "char_end": 77060
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "20",
+        "applies_to": "QQP, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 30 \\\\",
+          "char_start": 77006,
+          "char_end": 77060
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "20",
+        "applies_to": "RTE, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 30 \\\\",
+          "char_start": 77006,
+          "char_end": 77060
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "30",
+        "applies_to": "STS-B, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 30 \\\\",
+          "char_start": 77006,
+          "char_end": 77060
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3E-04",
+        "applies_to": "MNLI, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "4E-04",
+        "applies_to": "SST-2, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3E-04",
+        "applies_to": "MRPC, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2E-04",
+        "applies_to": "CoLA, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2E-04",
+        "applies_to": "QNLI, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3E-04",
+        "applies_to": "QQP, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "4E-04",
+        "applies_to": "RTE, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2E-04",
+        "applies_to": "STS-B, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3E-04",
+        "applies_to": "MNLI, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "4E-04",
+        "applies_to": "SST-2, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3E-04",
+        "applies_to": "MRPC, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2E-04",
+        "applies_to": "CoLA, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2E-04",
+        "applies_to": "QNLI, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3E-04",
+        "applies_to": "QQP, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "4E-04",
+        "applies_to": "RTE, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2E-04",
+        "applies_to": "STS-B, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Learning Rate & 3E-04 & 4E-04 & 3E-04 & 2E-04 & 2E-04 & 3E-04 & 4E-04 & 2E-04 \\\\",
+          "char_start": 77091,
+          "char_end": 77173
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "128",
+        "applies_to": "MNLI, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & 128 & 128 & 512 & 128 & 512 & 512 & 512 & 512 \\\\",
+          "char_start": 77360,
+          "char_end": 77426
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "128",
+        "applies_to": "SST-2, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & 128 & 128 & 512 & 128 & 512 & 512 & 512 & 512 \\\\",
+          "char_start": 77360,
+          "char_end": 77426
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "512",
+        "applies_to": "MRPC, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & 128 & 128 & 512 & 128 & 512 & 512 & 512 & 512 \\\\",
+          "char_start": 77360,
+          "char_end": 77426
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "128",
+        "applies_to": "CoLA, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & 128 & 128 & 512 & 128 & 512 & 512 & 512 & 512 \\\\",
+          "char_start": 77360,
+          "char_end": 77426
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "512",
+        "applies_to": "QNLI, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & 128 & 128 & 512 & 128 & 512 & 512 & 512 & 512 \\\\",
+          "char_start": 77360,
+          "char_end": 77426
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "512",
+        "applies_to": "QQP, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & 128 & 128 & 512 & 128 & 512 & 512 & 512 & 512 \\\\",
+          "char_start": 77360,
+          "char_end": 77426
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "512",
+        "applies_to": "RTE, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & 128 & 128 & 512 & 128 & 512 & 512 & 512 & 512 \\\\",
+          "char_start": 77360,
+          "char_end": 77426
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "512",
+        "applies_to": "STS-B, RoBERTa large LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & 128 & 128 & 512 & 128 & 512 & 512 & 512 & 512 \\\\",
+          "char_start": 77360,
+          "char_end": 77426
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "4",
+        "applies_to": "RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Batch Size & \\multicolumn{8}{c}{4} \\\\",
+          "char_start": 77544,
+          "char_end": 77583
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "MNLI, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 10 \\\\",
+          "char_start": 77614,
+          "char_end": 77668
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "SST-2, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 10 \\\\",
+          "char_start": 77614,
+          "char_end": 77668
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "20",
+        "applies_to": "MRPC, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 10 \\\\",
+          "char_start": 77614,
+          "char_end": 77668
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "20",
+        "applies_to": "CoLA, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 10 \\\\",
+          "char_start": 77614,
+          "char_end": 77668
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "QNLI, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 10 \\\\",
+          "char_start": 77614,
+          "char_end": 77668
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "20",
+        "applies_to": "QQP, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 10 \\\\",
+          "char_start": 77614,
+          "char_end": 77668
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "20",
+        "applies_to": "RTE, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 10 \\\\",
+          "char_start": 77614,
+          "char_end": 77668
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "STS-B, RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& \\# Epochs & 10 & 10 & 20 & 20 & 10 & 20 & 20 & 10 \\\\",
+          "char_start": 77614,
+          "char_end": 77668
+        }
+      },
+      {
+        "name": "max sequence length",
+        "value": "128",
+        "applies_to": "RoBERTa large LoRAdagger",
+        "confidence": "stated",
+        "provenance": {
+          "section": "RoBERTa",
+          "quote": "& Max Seq. Len. & \\multicolumn{8}{c}{128} \\\\",
+          "char_start": 77964,
+          "char_end": 78008
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "8",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Batch Size & 8 & 8 & 32 & 4 & 6 & 8 & 4 & 4 \\\\",
+          "char_start": 81575,
+          "char_end": 81623
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "8",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Batch Size & 8 & 8 & 32 & 4 & 6 & 8 & 4 & 4 \\\\",
+          "char_start": 81575,
+          "char_end": 81623
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "32",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Batch Size & 8 & 8 & 32 & 4 & 6 & 8 & 4 & 4 \\\\",
+          "char_start": 81575,
+          "char_end": 81623
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "4",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Batch Size & 8 & 8 & 32 & 4 & 6 & 8 & 4 & 4 \\\\",
+          "char_start": 81575,
+          "char_end": 81623
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "6",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Batch Size & 8 & 8 & 32 & 4 & 6 & 8 & 4 & 4 \\\\",
+          "char_start": 81575,
+          "char_end": 81623
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "8",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Batch Size & 8 & 8 & 32 & 4 & 6 & 8 & 4 & 4 \\\\",
+          "char_start": 81575,
+          "char_end": 81623
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "4",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Batch Size & 8 & 8 & 32 & 4 & 6 & 8 & 4 & 4 \\\\",
+          "char_start": 81575,
+          "char_end": 81623
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "4",
+        "applies_to": "STS-B",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Batch Size & 8 & 8 & 32 & 4 & 6 & 8 & 4 & 4 \\\\",
+          "char_start": 81575,
+          "char_end": 81623
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "5",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& \\# Epochs & 5 & 16 & 30 & 10 & 8 & 11 & 11 & 10 \\\\",
+          "char_start": 81654,
+          "char_end": 81706
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "16",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& \\# Epochs & 5 & 16 & 30 & 10 & 8 & 11 & 11 & 10 \\\\",
+          "char_start": 81654,
+          "char_end": 81706
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "30",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& \\# Epochs & 5 & 16 & 30 & 10 & 8 & 11 & 11 & 10 \\\\",
+          "char_start": 81654,
+          "char_end": 81706
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "10",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& \\# Epochs & 5 & 16 & 30 & 10 & 8 & 11 & 11 & 10 \\\\",
+          "char_start": 81654,
+          "char_end": 81706
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "8",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& \\# Epochs & 5 & 16 & 30 & 10 & 8 & 11 & 11 & 10 \\\\",
+          "char_start": 81654,
+          "char_end": 81706
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "11",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& \\# Epochs & 5 & 16 & 30 & 10 & 8 & 11 & 11 & 10 \\\\",
+          "char_start": 81654,
+          "char_end": 81706
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "11",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& \\# Epochs & 5 & 16 & 30 & 10 & 8 & 11 & 11 & 10 \\\\",
+          "char_start": 81654,
+          "char_end": 81706
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "10",
+        "applies_to": "STS-B",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& \\# Epochs & 5 & 16 & 30 & 10 & 8 & 11 & 11 & 10 \\\\",
+          "char_start": 81654,
+          "char_end": 81706
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "1E-04",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Learning Rate & 1E-04 & 6E-05 & 2E-04 & 1E-04 & 1E-04 & 1E-04 & 2E-04 & 2E-04 \\\\",
+          "char_start": 81737,
+          "char_end": 81819
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "6E-05",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Learning Rate & 1E-04 & 6E-05 & 2E-04 & 1E-04 & 1E-04 & 1E-04 & 2E-04 & 2E-04 \\\\",
+          "char_start": 81737,
+          "char_end": 81819
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "2E-04",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Learning Rate & 1E-04 & 6E-05 & 2E-04 & 1E-04 & 1E-04 & 1E-04 & 2E-04 & 2E-04 \\\\",
+          "char_start": 81737,
+          "char_end": 81819
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "1E-04",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Learning Rate & 1E-04 & 6E-05 & 2E-04 & 1E-04 & 1E-04 & 1E-04 & 2E-04 & 2E-04 \\\\",
+          "char_start": 81737,
+          "char_end": 81819
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "1E-04",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Learning Rate & 1E-04 & 6E-05 & 2E-04 & 1E-04 & 1E-04 & 1E-04 & 2E-04 & 2E-04 \\\\",
+          "char_start": 81737,
+          "char_end": 81819
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "1E-04",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Learning Rate & 1E-04 & 6E-05 & 2E-04 & 1E-04 & 1E-04 & 1E-04 & 2E-04 & 2E-04 \\\\",
+          "char_start": 81737,
+          "char_end": 81819
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "2E-04",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Learning Rate & 1E-04 & 6E-05 & 2E-04 & 1E-04 & 1E-04 & 1E-04 & 2E-04 & 2E-04 \\\\",
+          "char_start": 81737,
+          "char_end": 81819
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "2E-04",
+        "applies_to": "STS-B",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Learning Rate & 1E-04 & 6E-05 & 2E-04 & 1E-04 & 1E-04 & 1E-04 & 2E-04 & 2E-04 \\\\",
+          "char_start": 81737,
+          "char_end": 81819
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Weight Decay & 0 & 0.01 & 0.01 & 0 & 0.01 & 0.01 & 0.01 & 0.1 \\\\",
+          "char_start": 81850,
+          "char_end": 81916
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.01",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Weight Decay & 0 & 0.01 & 0.01 & 0 & 0.01 & 0.01 & 0.01 & 0.1 \\\\",
+          "char_start": 81850,
+          "char_end": 81916
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.01",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Weight Decay & 0 & 0.01 & 0.01 & 0 & 0.01 & 0.01 & 0.01 & 0.1 \\\\",
+          "char_start": 81850,
+          "char_end": 81916
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Weight Decay & 0 & 0.01 & 0.01 & 0 & 0.01 & 0.01 & 0.01 & 0.1 \\\\",
+          "char_start": 81850,
+          "char_end": 81916
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.01",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Weight Decay & 0 & 0.01 & 0.01 & 0 & 0.01 & 0.01 & 0.01 & 0.1 \\\\",
+          "char_start": 81850,
+          "char_end": 81916
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.01",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Weight Decay & 0 & 0.01 & 0.01 & 0 & 0.01 & 0.01 & 0.01 & 0.1 \\\\",
+          "char_start": 81850,
+          "char_end": 81916
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.01",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Weight Decay & 0 & 0.01 & 0.01 & 0 & 0.01 & 0.01 & 0.01 & 0.1 \\\\",
+          "char_start": 81850,
+          "char_end": 81916
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.1",
+        "applies_to": "STS-B",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Weight Decay & 0 & 0.01 & 0.01 & 0 & 0.01 & 0.01 & 0.01 & 0.1 \\\\",
+          "char_start": 81850,
+          "char_end": 81916
+        }
+      },
+      {
+        "name": "Max Seq. Len.",
+        "value": "256",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Max Seq. Len. & 256 & 128 & 128 & 64 & 512 & 320 & 320 & 128 \\\\",
+          "char_start": 82194,
+          "char_end": 82259
+        }
+      },
+      {
+        "name": "Max Seq. Len.",
+        "value": "128",
+        "applies_to": "SST-2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Max Seq. Len. & 256 & 128 & 128 & 64 & 512 & 320 & 320 & 128 \\\\",
+          "char_start": 82194,
+          "char_end": 82259
+        }
+      },
+      {
+        "name": "Max Seq. Len.",
+        "value": "128",
+        "applies_to": "MRPC",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Max Seq. Len. & 256 & 128 & 128 & 64 & 512 & 320 & 320 & 128 \\\\",
+          "char_start": 82194,
+          "char_end": 82259
+        }
+      },
+      {
+        "name": "Max Seq. Len.",
+        "value": "64",
+        "applies_to": "CoLA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Max Seq. Len. & 256 & 128 & 128 & 64 & 512 & 320 & 320 & 128 \\\\",
+          "char_start": 82194,
+          "char_end": 82259
+        }
+      },
+      {
+        "name": "Max Seq. Len.",
+        "value": "512",
+        "applies_to": "QNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Max Seq. Len. & 256 & 128 & 128 & 64 & 512 & 320 & 320 & 128 \\\\",
+          "char_start": 82194,
+          "char_end": 82259
+        }
+      },
+      {
+        "name": "Max Seq. Len.",
+        "value": "320",
+        "applies_to": "QQP",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Max Seq. Len. & 256 & 128 & 128 & 64 & 512 & 320 & 320 & 128 \\\\",
+          "char_start": 82194,
+          "char_end": 82259
+        }
+      },
+      {
+        "name": "Max Seq. Len.",
+        "value": "320",
+        "applies_to": "RTE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Max Seq. Len. & 256 & 128 & 128 & 64 & 512 & 320 & 320 & 128 \\\\",
+          "char_start": 82194,
+          "char_end": 82259
+        }
+      },
+      {
+        "name": "Max Seq. Len.",
+        "value": "128",
+        "applies_to": "STS-B",
+        "confidence": "stated",
+        "provenance": {
+          "section": "DeBERTa",
+          "quote": "& Max Seq. Len. & 256 & 128 & 128 & 64 & 512 & 320 & 320 & 128 \\\\",
+          "char_start": 82194,
+          "char_end": 82259
+        }
+      },
+      {
+        "name": "Epochs",
+        "value": "5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "We train all of our GPT-2 models using AdamW~\\citep{loshchilov2017decoupled} with a linear learning rate schedule for 5 epochs.",
+          "char_start": 82472,
+          "char_end": 82599
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.01",
+        "applies_to": "E2E",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Weight Decay & 0.01 & 0.01 & 0.0\\\\",
+          "char_start": 83208,
+          "char_end": 83242
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.01",
+        "applies_to": "WebNLG",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Weight Decay & 0.01 & 0.01 & 0.0\\\\",
+          "char_start": 83208,
+          "char_end": 83242
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.0",
+        "applies_to": "DART",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Weight Decay & 0.01 & 0.01 & 0.0\\\\",
+          "char_start": 83208,
+          "char_end": 83242
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "8",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Batch Size & \\multicolumn{3}{c}{8} \\\\",
+          "char_start": 83276,
+          "char_end": 83313
+        }
+      },
+      {
+        "name": "Warmup Steps",
+        "value": "500",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Warmup Steps & \\multicolumn{3}{c}{500} \\\\",
+          "char_start": 83350,
+          "char_end": 83391
+        }
+      },
+      {
+        "name": "Label Smooth",
+        "value": "0.1",
+        "applies_to": "E2E",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Label Smooth & 0.1 & 0.1 & 0.0 \\\\",
+          "char_start": 83447,
+          "char_end": 83480
+        }
+      },
+      {
+        "name": "Label Smooth",
+        "value": "0.1",
+        "applies_to": "WebNLG",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Label Smooth & 0.1 & 0.1 & 0.0 \\\\",
+          "char_start": 83447,
+          "char_end": 83480
+        }
+      },
+      {
+        "name": "Label Smooth",
+        "value": "0.0",
+        "applies_to": "DART",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Label Smooth & 0.1 & 0.1 & 0.0 \\\\",
+          "char_start": 83447,
+          "char_end": 83480
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "0.0002",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-2",
+          "quote": "Learning Rate & \\multicolumn{3}{c}{0.0002} \\\\",
+          "char_start": 83481,
+          "char_end": 83526
+        }
+      },
+      {
+        "name": "# Epoch",
+        "value": "2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "For all GPT-3 experiments, we train using AdamW~\\citep{loshchilov2017decoupled} for 2 epochs with a batch size of 128 samples and a weight decay factor of 0.1.",
+          "char_start": 83963,
+          "char_end": 84122
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "128",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "For all GPT-3 experiments, we train using AdamW~\\citep{loshchilov2017decoupled} for 2 epochs with a batch size of 128 samples and a weight decay factor of 0.1.",
+          "char_start": 83963,
+          "char_end": 84122
+        }
+      },
+      {
+        "name": "Weight Decay",
+        "value": "0.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "For all GPT-3 experiments, we train using AdamW~\\citep{loshchilov2017decoupled} for 2 epochs with a batch size of 128 samples and a weight decay factor of 0.1.",
+          "char_start": 83963,
+          "char_end": 84122
+        }
+      },
+      {
+        "name": "Sequence Length",
+        "value": "384",
+        "applies_to": "WikiSQL",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "We use a sequence length of 384 for WikiSQL~\\citep{DBLP:journals/corr/abs-1709-00103}, 768 for MNLI~\\citep{williams-etal-2018-broad}, and 2048 for SAMSum~\\citep{DBLP:journals/corr/abs-1911-12237}.",
+          "char_start": 84123,
+          "char_end": 84319
+        }
+      },
+      {
+        "name": "Sequence Length",
+        "value": "768",
+        "applies_to": "MNLI",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "We use a sequence length of 384 for WikiSQL~\\citep{DBLP:journals/corr/abs-1709-00103}, 768 for MNLI~\\citep{williams-etal-2018-broad}, and 2048 for SAMSum~\\citep{DBLP:journals/corr/abs-1911-12237}.",
+          "char_start": 84123,
+          "char_end": 84319
+        }
+      },
+      {
+        "name": "Sequence Length",
+        "value": "2048",
+        "applies_to": "SAMSum",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "We use a sequence length of 384 for WikiSQL~\\citep{DBLP:journals/corr/abs-1709-00103}, 768 for MNLI~\\citep{williams-etal-2018-broad}, and 2048 for SAMSum~\\citep{DBLP:journals/corr/abs-1911-12237}.",
+          "char_start": 84123,
+          "char_end": 84319
+        }
+      },
+      {
+        "name": "Warmup Tokens",
+        "value": "250,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "Warmup Tokens & \\multicolumn{6}{c}{250,000} \\\\",
+          "char_start": 85287,
+          "char_end": 85333
+        }
+      },
+      {
+        "name": "LR Schedule",
+        "value": "Linear",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "LR Schedule & \\multicolumn{6}{c}{Linear} \\\\",
+          "char_start": 85334,
+          "char_end": 85377
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "2.00E-04",
+        "applies_to": "LoRA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GPT-3",
+          "quote": "Learning Rate & 5.00E-06 & 5.00E-04 & 1.00E-04 & 1.6E-03 & 1.00E-04 & 2.00E-04 \\\\",
+          "char_start": 85387,
+          "char_end": 85468
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "20",
+        "applies_to": "MNLI-100",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Low-Data Regime",
+          "quote": "Batch Size & - & 20 & 20 & 100 & 128 \\\\",
+          "char_start": 98176,
+          "char_end": 98215
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "20",
+        "applies_to": "MNLI-1k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Low-Data Regime",
+          "quote": "Batch Size & - & 20 & 20 & 100 & 128 \\\\",
+          "char_start": 98176,
+          "char_end": 98215
+        }
+      },
+      {
+        "name": "Batch Size",
+        "value": "100",
+        "applies_to": "MNLI-10K",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Low-Data Regime",
+          "quote": "Batch Size & - & 20 & 20 & 100 & 128 \\\\",
+          "char_start": 98176,
+          "char_end": 98215
+        }
+      },
+      {
+        "name": "# Epoch",
+        "value": "40",
+        "applies_to": "MNLI-100",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Low-Data Regime",
+          "quote": "\\# Epoch & - & 40 & 40 & 4 & 2 \\\\",
+          "char_start": 98216,
+          "char_end": 98249
+        }
+      },
+      {
+        "name": "# Epoch",
+        "value": "40",
+        "applies_to": "MNLI-1k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Low-Data Regime",
+          "quote": "\\# Epoch & - & 40 & 40 & 4 & 2 \\\\",
+          "char_start": 98216,
+          "char_end": 98249
+        }
+      },
+      {
+        "name": "# Epoch",
+        "value": "4",
+        "applies_to": "MNLI-10K",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Low-Data Regime",
+          "quote": "\\# Epoch & - & 40 & 40 & 4 & 2 \\\\",
+          "char_start": 98216,
+          "char_end": 98249
+        }
+      },
+      {
+        "name": "Learning Rate",
+        "value": "2.00E-4",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Low-Data Regime",
+          "quote": "& LoRA & \\multicolumn{4}{c}{2.00E-4} \\\\",
+          "char_start": 98549,
+          "char_end": 98588
+        }
+      }
+    ],
+    "datasets": [
+      "GLUE",
+      "WikiSQL",
+      "SAMSum",
+      "E2E NLG Challenge",
+      "DART",
+      "WebNLG"
+    ],
+    "hardware": "NVIDIA Tesla V100",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What decoding strategy and parameters are used to produce outputs at inference?",
+      "why_it_matters": "Different generation strategies drastically change the resulting text outputs and evaluation metrics.",
+      "severity": "significant",
+      "searched": [
+        "How Does the Adaptation Matrix $Delta W$ Compare to $W$?",
+        "Related Works",
+        "Introduction",
+        "LoRA: Low-Rank Adaptation of Large Language Models",
+        "Low-Rank-Parametrized Update Matrices"
+      ],
+      "conventional_default": "Beam Size = 10",
+      "phase": "run"
+    },
+    {
+      "question": "Is gradient clipping used during training, and if so, what is the threshold?",
+      "why_it_matters": "Lack of gradient clipping can lead to exploding gradients in transformer training.",
+      "severity": "minor",
+      "searched": [
+        "Low-Rank-Parametrized Update Matrices",
+        "Applying LoRA to Transformer",
+        "Introduction",
+        "Terminologies and Conventions"
+      ],
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/microsoft/LoRA"
+}

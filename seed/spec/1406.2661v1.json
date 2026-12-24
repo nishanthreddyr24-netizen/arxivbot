@@ -1,0 +1,417 @@
+{
+  "arxiv_id": "1406.2661v1",
+  "title": "Generative Adversarial Networks",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:59.387331Z"
+  },
+  "summary": "We propose a new framework for estimating generative models via an adversarial process, in which we simultaneously train two models: a generative model G that captures the data distribution, and a discriminative model D that estimates the probability that a sample came from the training data rather than G. The training procedure for G is to maximize the probability of D making a mistake. This framework corresponds to a minimax two-player game. In the space of arbitrary functions G and D, a unique solution exists, with G recovering the training data distribution and D equal to 1/2 everywhere. In the case where G and D are defined by multilayer perceptrons, the entire system can be trained with backpropagation. There is no need for any Markov chains or unrolled approximate inference networks during either training or generation of samples. Experiments demonstrate the potential of the framework through qualitative and quantitative evaluation of the generated samples.",
+  "components": [
+    {
+      "name": "generator",
+      "kind": "module",
+      "role": "Maps input noise variables to data space via a multilayer perceptron",
+      "procedure": [
+        {
+          "text": "Map input noise variables to data space via a multilayer perceptron",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "To learn the generator's distribution $p_g$ over data $\\bm{x}$, we define a prior on input noise variables $p_{\\bm{z}}(\\bm{z})$, then represent a mapping to data space as $G(\\bm{z}; \\theta_g)$, where $G$ is a differentiable function represented by a multilayer perceptron with parameters $\\theta_g$.",
+            "char_start": 8647,
+            "char_end": 8946
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "activation function",
+          "value": "rectifier linear activations",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "The generator nets used a mixture of rectifier linear activations~\\cite{Jarrett-ICCV2009,Glorot+al-AI-2011-small} and sigmoid activations, while the discriminator net used maxout~\\cite{Goodfellow_maxout_2013} activations.",
+            "char_start": 21250,
+            "char_end": 21471
+          }
+        },
+        {
+          "name": "activation function",
+          "value": "sigmoid",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "The generator nets used a mixture of rectifier linear activations~\\cite{Jarrett-ICCV2009,Glorot+al-AI-2011-small} and sigmoid activations, while the discriminator net used maxout~\\cite{Goodfellow_maxout_2013} activations.",
+            "char_start": 21250,
+            "char_end": 21471
+          }
+        },
+        {
+          "name": "noise input layer",
+          "value": "bottommost layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "While our theoretical framework permits the use of dropout and other noise at intermediate layers of the generator, we used noise as the input to only the bottommost layer of the generator network.",
+            "char_start": 21557,
+            "char_end": 21754
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "unspecified",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Adversarial nets",
+        "quote": "To learn the generator's distribution $p_g$ over data $\\bm{x}$, we define a prior on input noise variables $p_{\\bm{z}}(\\bm{z})$, then represent a mapping to data space as $G(\\bm{z}; \\theta_g)$, where $G$ is a differentiable function represented by a multilayer perceptron with parameters $\\theta_g$.",
+        "char_start": 8647,
+        "char_end": 8946
+      }
+    },
+    {
+      "name": "discriminator",
+      "kind": "module",
+      "role": "Outputs a single scalar representing the probability that a sample came from the data rather than the generator distribution",
+      "procedure": [
+        {
+          "text": "Outputs a single scalar representing the probability that a sample came from the data rather than the generator distribution",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "We also define a second multilayer perceptron $D(\\bm{x}; \\theta_d)$ that outputs a single scalar. $D(\\bm{x})$ represents the probability that $\\bm{x}$ came from the data rather than $p_g$.",
+            "char_start": 8947,
+            "char_end": 9135
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "activation function",
+          "value": "maxout",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiments",
+            "quote": "The generator nets used a mixture of rectifier linear activations~\\cite{Jarrett-ICCV2009,Glorot+al-AI-2011-small} and sigmoid activations, while the discriminator net used maxout~\\cite{Goodfellow_maxout_2013} activations.",
+            "char_start": 21250,
+            "char_end": 21471
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "unspecified",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Adversarial nets",
+        "quote": "We also define a second multilayer perceptron $D(\\bm{x}; \\theta_d)$ that outputs a single scalar.",
+        "char_start": 8947,
+        "char_end": 9044
+      }
+    },
+    {
+      "name": "minibatch stochastic gradient descent training procedure",
+      "kind": "procedure",
+      "role": "Alternates between optimizing the discriminator and optimizing the generator using minibatch stochastic gradient descent",
+      "procedure": [
+        {
+          "text": "Sample minibatch of m noise samples from noise prior",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "Sample minibatch of $m$ noise samples $\\{ \\bm{z}^{(1)},",
+            "char_start": 13623,
+            "char_end": 13678
+          }
+        },
+        {
+          "text": "Sample minibatch of m examples from data generating distribution",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": ", \\bm{x}^{(m)} \\}$ from data generating distribution $p_\\text{data}(\\bm{x})$.",
+            "char_start": 13813,
+            "char_end": 13890
+          }
+        },
+        {
+          "text": "Update the discriminator by ascending its stochastic gradient",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "Update the discriminator by ascending its stochastic gradient:",
+            "char_start": 13913,
+            "char_end": 13975
+          }
+        },
+        {
+          "text": "Sample minibatch of m noise samples from noise prior",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "Sample minibatch of $m$ noise samples $\\{ \\bm{z}^{(1)},",
+            "char_start": 13623,
+            "char_end": 13678
+          }
+        },
+        {
+          "text": "Update the generator by descending its stochastic gradient",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "Update the generator by descending its stochastic gradient:",
+            "char_start": 14386,
+            "char_end": 14445
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\nabla_{\\theta_d} \\frac{1}{m} \\sum_{i=1}^m \\left[ \\log D\\left(\\bm{x}^{(i)}\\right) + \\log \\left(1-D\\left(G\\left(\\bm{z}^{(i)}\\right)\\right)\\right) \\right].",
+          "description": "Ascending stochastic gradient of the discriminator",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "d} \\frac{1}{m} \\sum_{i=1}^m \\left[ \\log D\\left(\\bm{x}^{(i)}\\right) + \\log \\left(1-D\\left(G\\left(\\bm{z}^{(i)}\\right)\\right)\\right) \\right].",
+            "char_start": 14014,
+            "char_end": 14188
+          },
+          "implements": "minibatch stochastic gradient descent training procedure"
+        },
+        {
+          "latex": "\\nabla_{\\theta_g} \\frac{1}{m} \\sum_{i=1}^m \\log \\left(1-D\\left(G\\left(\\bm{z}^{(i)}\\right)\\right)\\right) .",
+          "description": "Descending stochastic gradient of the generator",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "g} \\frac{1}{m} \\sum_{i=1}^m \\log \\left(1-D\\left(G\\left(\\bm{z}^{(i)}\\right)\\right)\\right) .",
+            "char_start": 14484,
+            "char_end": 14598
+          },
+          "implements": "minibatch stochastic gradient descent training procedure"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "generator",
+        "discriminator"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "adversarial",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Adversarial nets",
+        "quote": "Minibatch stochastic gradient descent training of generative adversarial nets.",
+        "char_start": 13291,
+        "char_end": 13369
+      }
+    },
+    {
+      "name": "value function V(G, D)",
+      "kind": "loss",
+      "role": "Defines the minimax two-player game objective optimized by the generator and discriminator",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\min_G \\max_D V(D, G) = \\mathbb{E}_{\\bm{x} \\sim p_{\\text{data}}(\\bm{x})}[\\log D(\\bm{x})] + \\mathbb{E}_{\\bm{z} \\sim p_{\\bm{z}}(\\bm{z})}[\\log (1 - D(G(\\bm{z})))].",
+          "description": "Defines the minimax two-player game objective optimized by the generator and discriminator.",
+          "provenance": {
+            "section": "Adversarial nets",
+            "quote": "\\min_G \\max_D V(D, G) = \\mathbb{E}_{\\bm{x} \\sim p_{\\text{data}}(\\bm{x})}[\\log D(\\bm{x})] + \\mathbb{E}_{\\bm{z} \\sim p_{\\bm{z}}(\\bm{z})}[\\log (1 - D(G(\\bm{z})))].",
+            "char_start": 9476,
+            "char_end": 9636
+          },
+          "implements": "value function V(G, D)"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "generator",
+        "discriminator"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "adversarial",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Adversarial nets",
+        "quote": "In other words, $D$ and $G$ play the following two-player minimax game with value function $V(G, D)$: \\begin{equation} \\label{eq:minimaxgame-definition} \\min_G \\max_D V(D, G) = \\mathbb{E}_{\\bm{x} \\sim p_{\\text{data}}(\\bm{x})}[\\log D(\\bm{x})] + \\mathbb{E}_{\\bm{z} \\sim p_{\\bm{z}}(\\bm{z})}[\\log (1 - D(G(\\bm{z})))]. \\end{equation",
+        "char_start": 9321,
+        "char_end": 9650
+      }
+    }
+  ],
+  "hyperparameters": [],
+  "training": {
+    "objective": "We train $D$ to maximize the probability of assigning the correct label to both training examples and samples from $G$. We simultaneously train $G$ to minimize $\\log(1-D(G(\\bm{z})))$:",
+    "optimizer": "momentum",
+    "hyperparameters": [
+      {
+        "name": "number of steps to apply to the discriminator",
+        "symbol": "k",
+        "value": "1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Adversarial nets",
+          "quote": "We used $k=1$, the least expensive option, in our experiments.",
+          "char_start": 13447,
+          "char_end": 13509
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "momentum",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Adversarial nets",
+          "quote": "We used momentum in our experiments.",
+          "char_start": 14703,
+          "char_end": 14739
+        }
+      }
+    ],
+    "datasets": [
+      "MNIST",
+      "the Toronto Face Database (TFD)",
+      "CIFAR-10"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What is the noise prior distribution $p_{\\bm{z}}(\\bm{z})$ used for the generator?",
+      "why_it_matters": "Without knowing the prior distribution, noise vectors cannot be sampled to feed into the generator.",
+      "severity": "significant",
+      "searched": [
+        "Adversarial nets",
+        "Convergence of Algorithm~refalg:AGF",
+        "Advantages and disadvantages"
+      ],
+      "conventional_default": "uniform or Gaussian distribution",
+      "phase": "build"
+    },
+    {
+      "question": "What is the minibatch size $m$ used in training?",
+      "why_it_matters": "An unspecified batch size leaves the gradient estimate variance and memory footprint undefined.",
+      "severity": "significant",
+      "searched": [
+        "Adversarial nets",
+        "Experiments",
+        "Convergence of Algorithm~refalg:AGF",
+        "Introduction"
+      ],
+      "conventional_default": "128",
+      "applies_to": "minibatch stochastic gradient descent training procedure",
+      "phase": "build"
+    },
+    {
+      "question": "What are the momentum and learning rate values used for the momentum optimizer?",
+      "why_it_matters": "Wrong optimizer hyperparameters prevent convergence or cause divergence.",
+      "severity": "significant",
+      "searched": [
+        "Advantages and disadvantages",
+        "Adversarial nets",
+        "Generative Adversarial Networks",
+        "Related work"
+      ],
+      "conventional_default": "momentum=0.5, learning_rate=0.0002",
+      "phase": "build"
+    },
+    {
+      "question": "What is the batch size $m$ used during minibatch stochastic gradient descent training?",
+      "why_it_matters": "An incorrect batch size alters the noise scale of stochastic gradients and can destabilize training or prevent convergence.",
+      "severity": "significant",
+      "searched": [
+        "Adversarial nets",
+        "Experiments",
+        "Convergence of Algorithm~refalg:AGF",
+        "Introduction"
+      ],
+      "conventional_default": "128",
+      "applies_to": "minibatch stochastic gradient descent training procedure",
+      "phase": "run"
+    },
+    {
+      "question": "What is the total number of training iterations or epochs for which the model is trained?",
+      "why_it_matters": "Training for too few iterations leads to underfitting and poor sample quality, while training too long can cause overfitting or mode collapse.",
+      "severity": "significant",
+      "searched": [
+        "Adversarial nets",
+        "Generative Adversarial Networks",
+        "Conclusions and future work",
+        "Experiments"
+      ],
+      "conventional_default": "N/A",
+      "applies_to": "minibatch stochastic gradient descent training procedure",
+      "phase": "run"
+    },
+    {
+      "question": "What are the momentum coefficient and weight decay values for the momentum optimizer?",
+      "why_it_matters": "Wrong optimizer hyperparameters cause divergence or extremely slow convergence of the discriminator and generator.",
+      "severity": "significant",
+      "searched": [
+        "Adversarial nets",
+        "Advantages and disadvantages"
+      ],
+      "conventional_default": "momentum = 0.5",
+      "phase": "run"
+    },
+    {
+      "question": "What is the initial learning rate, its schedule, and its decay rate during training?",
+      "why_it_matters": "An improper learning rate prevents the minimax game from finding an equilibrium, leading to exploding or vanishing updates.",
+      "severity": "significant",
+      "searched": [
+        "Adversarial nets",
+        "Advantages and disadvantages",
+        "Generative Adversarial Networks",
+        "Related work"
+      ],
+      "conventional_default": "0.0002",
+      "phase": "run"
+    },
+    {
+      "question": "How is the data preprocessed, normalised, or augmented before being fed into the discriminator?",
+      "why_it_matters": "Unmatched input ranges between the data distribution and the network activations lead to saturation and failure to learn.",
+      "severity": "significant",
+      "searched": [
+        "Adversarial nets",
+        "Related work",
+        "Generative Adversarial Networks",
+        "Experiments",
+        "Conclusions and future work"
+      ],
+      "conventional_default": "scaled to [-1, 1]",
+      "applies_to": "minibatch stochastic gradient descent training procedure",
+      "phase": "run"
+    },
+    {
+      "question": "How is the final checkpoint chosen at the end of training?",
+      "why_it_matters": "Picking a checkpoint arbitrarily can result in selecting a state where generator collapse or poor sample quality occurs.",
+      "severity": "minor",
+      "searched": [
+        "Experiments",
+        "Generative Adversarial Networks",
+        "Related work",
+        "Acknowledgments"
+      ],
+      "conventional_default": "last epoch",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "http://www.github.com/goodfeli/adversarial"
+}

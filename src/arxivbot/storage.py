@@ -15,13 +15,18 @@ is, which is why the same store serves archives, model responses and specs.
 
 from __future__ import annotations
 
+import logging
 import os
 import sqlite3
 import threading
 from abc import ABC, abstractmethod
 from pathlib import Path
 
+import httpx
+
 from arxivbot.ingest.fetch import cache_dir
+
+log = logging.getLogger(__name__)
 
 # Buckets the pipeline uses.
 EPRINT = "eprint"
@@ -213,6 +218,102 @@ class SqlStore(Store):
             )
 
 
+class BlobStore(Store):
+    """Readings kept in Vercel Blob, everything else in the store in front.
+
+    Optional, like the rest of the hosted setup: it is only used where a blob
+    store is connected and the ``vercel-blob`` package is installed. A reading
+    is the one thing worth a network call to keep. It cost a minute and twenty
+    model calls, and without this it goes when the instance does.
+
+    A storage service that is down makes this forgetful, not broken.
+    """
+
+    LASTING = (SPEC,)
+
+    def __init__(self, front: Store) -> None:
+        from vercel.blob import sync
+
+        self.front = front
+        self.blob = sync
+
+    def _path(self, bucket: str, key: str) -> str:
+        return f"{bucket}/{_safe(key)}"
+
+    def get(self, bucket: str, key: str) -> bytes | None:
+        if (found := self.front.get(bucket, key)) is not None or bucket not in self.LASTING:
+            return found
+        try:
+            found = self.blob.get_blob(self._path(bucket, key), access="private").body
+        except self.blob.BlobNotFoundError:
+            return None
+        except (self.blob.BlobError, httpx.HTTPError) as exc:
+            log.warning("blob store did not answer: %s", exc)
+            return None
+        self.front.put(bucket, key, found)
+        return found
+
+    def put(self, bucket: str, key: str, value: bytes) -> None:
+        self.front.put(bucket, key, value)
+        if bucket in self.LASTING:
+            try:
+                self.blob.put_blob(
+                    self._path(bucket, key), value, access="private", allow_overwrite=True
+                )
+            except (self.blob.BlobError, httpx.HTTPError) as exc:
+                log.warning("blob store did not keep %s: %s", key, exc)
+
+    def keys(self, bucket: str) -> list[str]:
+        known = set(self.front.keys(bucket))
+        if bucket in self.LASTING:
+            try:
+                prefix = f"{bucket}/"
+                known |= {
+                    b.pathname.removeprefix(prefix) for b in self.blob.query_blobs(prefix=prefix)
+                }
+            except (self.blob.BlobError, httpx.HTTPError) as exc:
+                log.warning("blob store did not list: %s", exc)
+        return sorted(known)
+
+    def delete(self, bucket: str, key: str) -> None:
+        self.front.delete(bucket, key)
+        if bucket in self.LASTING:
+            self.blob.delete_blob(self._path(bucket, key))
+
+
+class SeededStore(Store):
+    """A store that starts out holding what was shipped with the code.
+
+    A new instance of a serverless host has an empty disk, so without this a
+    deployment knows no papers until somebody pays to read one. The shipped
+    folder is never written to: anything new, including a fresh reading of a
+    shipped paper, goes to the store in front of it.
+    """
+
+    def __init__(self, front: Store, shipped: Path) -> None:
+        self.front = front
+        self.shipped = shipped
+
+    def get(self, bucket: str, key: str) -> bytes | None:
+        if (found := self.front.get(bucket, key)) is not None:
+            return found
+        try:
+            return (self.shipped / bucket / _safe(key)).read_bytes()
+        except OSError:
+            return None
+
+    def put(self, bucket: str, key: str, value: bytes) -> None:
+        self.front.put(bucket, key, value)
+
+    def keys(self, bucket: str) -> list[str]:
+        folder = self.shipped / bucket
+        shipped = {p.name for p in folder.iterdir() if p.is_file()} if folder.is_dir() else set()
+        return sorted(shipped | set(self.front.keys(bucket)))
+
+    def delete(self, bucket: str, key: str) -> None:
+        self.front.delete(bucket, key)
+
+
 _store: Store | None = None
 
 
@@ -220,8 +321,9 @@ def store() -> Store:
     """The store this process uses.
 
     ``ARXIVBOT_STORE=sqlite`` with ``ARXIVBOT_STORE_PATH`` selects the
-    database backend, which is what a serverless deployment sets. Anything
-    else keeps files on disk.
+    database backend and ``ARXIVBOT_STORE=blob`` Vercel Blob. Anything else
+    keeps files on disk. ``ARXIVBOT_SEED`` names a folder of papers to start
+    out with, behind any of them.
     """
     global _store
     if _store is None:
@@ -229,6 +331,10 @@ def store() -> Store:
             _store = SqlStore(os.environ.get("ARXIVBOT_STORE_PATH", ":memory:"))
         else:
             _store = DiskStore()
+        if os.environ.get("ARXIVBOT_STORE", "").lower() == "blob":
+            _store = BlobStore(_store)
+        if seed := os.environ.get("ARXIVBOT_SEED"):
+            _store = SeededStore(_store, Path(seed))
     return _store
 
 

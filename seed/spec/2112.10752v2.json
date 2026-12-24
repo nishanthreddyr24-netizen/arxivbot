@@ -1,0 +1,599 @@
+{
+  "arxiv_id": "2112.10752v2",
+  "title": "High-Resolution Image Synthesis with Latent Diffusion Models",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:59.190235Z"
+  },
+  "summary": "By decomposing the image formation process into a sequential application of denoising autoencoders, diffusion models (DMs) achieve state-of-the-art synthesis results on image data and beyond. Additionally, their formulation allows for a guiding mechanism to control the image generation process without retraining. However, since these models typically operate directly in pixel space, optimization of powerful DMs often consumes hundreds of GPU days and inference is expensive due to sequential evaluations. To enable DM training on limited computational resources while retaining their quality and flexibility, we apply them in the latent space of powerful pretrained autoencoders. In contrast to previous work, training diffusion models on such a representation allows for the first time to reach a near-optimal point between complexity reduction and detail preservation, greatly boosting visual fidelity. By introducing cross-attention layers into the model architecture, we turn diffusion models into powerful and flexible generators for general conditioning inputs such as text or bounding boxes and high-resolution synthesis becomes possible in a convolutional manner. Our latent diffusion models (LDMs) achieve a new state of the art for image inpainting and highly competitive performance on various tasks, including unconditional image generation, semantic scene synthesis, and super-resolution, while significantly reducing computational requirements compared to pixel-based DMs. Code is available at https://github.com/CompVis/latent-diffusion .",
+  "components": [
+    {
+      "name": "Latent Diffusion Model",
+      "kind": "module",
+      "role": "It performs the diffusion and denoising process in a lower-dimensional latent space.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "Perceptual Compression Model",
+        "Time-Conditional UNet",
+        "Cross-Attention Layer"
+      ],
+      "assumptions": {
+        "modality": "unspecified",
+        "ordering": "unspecified",
+        "regime": "unspecified",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Method",
+        "quote": "We propose to circumvent this drawback by introducing an explicit separation of the compressive from the generative learning phase",
+        "char_start": 154682,
+        "char_end": 154813
+      }
+    },
+    {
+      "name": "Perceptual Compression Model",
+      "kind": "module",
+      "role": "It encodes high-dimensional images into a lower-dimensional latent space and reconstructs them back.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "Encoder",
+        "Decoder"
+      ],
+      "assumptions": {
+        "modality": "unspecified",
+        "ordering": "unspecified",
+        "regime": "unspecified",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Perceptual Image Compression",
+        "quote": "Our perceptual compression model is based on previous work \\cite{DBLP:journals/corr/abs-2012-09841} and consists of an autoencoder trained by combination of a perceptual loss \\cite{lpips} and a patch-based \\cite{DBLP:conf/cvpr/IsolaZZE17} adversarial objective \\cite{dosovitskiy201perceptual, DBLP:journals/corr/abs-2012-09841, yu2021vectorquantized}.",
+        "char_start": 156086,
+        "char_end": 156439
+      }
+    },
+    {
+      "name": "Time-Conditional UNet",
+      "kind": "module",
+      "role": "It serves as the neural backbone for the diffusion model, predicting the added noise conditioned on the time step.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "Cross-Attention Layer"
+      ],
+      "assumptions": {
+        "modality": "unspecified",
+        "ordering": "unspecified",
+        "regime": "unspecified",
+        "norm_position": "unspecified"
+      }
+    },
+    {
+      "name": "Cross-Attention Layer",
+      "kind": "module",
+      "role": "It maps conditioning information from various modalities into the intermediate layers of the UNet.",
+      "procedure": [
+        {
+          "text": "implement \\text{Attention}(Q, K, V) = \\text{softmax}\\left(/frac{QK^T}{\\sqrt{d}}\\right) \\cdot V",
+          "provenance": {
+            "section": "Conditioning Mechanisms",
+            "quote": "is then mapped to the intermediate layers of the UNet via a cross-attention layer implementing $\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d}}\\right) \\cdot V$, with",
+            "char_start": 162839,
+            "char_end": 163026
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "Q",
+          "shape": []
+        },
+        {
+          "name": "K",
+          "shape": []
+        },
+        {
+          "name": "V",
+          "shape": []
+        }
+      ],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "Q = W^{(i)}_Q \\cdot  \\varphi_i(z_t), \\; K = W^{(i)}_K \\cdot \\conditioner(y),\n  \\; V = W^{(i)}_V \\cdot \\conditioner(y)",
+          "description": "Computes queries, keys, and values for the cross-attention layer.",
+          "provenance": {
+            "section": "Conditioning Mechanisms",
+            "quote": "Q = W^{(i)}_Q \\cdot \\varphi_i(z_t), \\; K = W^{(i)}_K \\cdot \\conditioner(y), \\; V = W^{(i)}_V \\cdot \\conditioner(y)",
+            "char_start": 163045,
+            "char_end": 163162
+          },
+          "implements": "Cross-Attention Layer"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Conditioning Mechanisms",
+        "quote": "We turn DMs into more flexible conditional image generators by augmenting their underlying UNet backbone with the cross-attention mechanism",
+        "char_start": 162271,
+        "char_end": 162410
+      }
+    },
+    {
+      "name": "Encoder",
+      "kind": "module",
+      "role": "It maps an image from the pixel space into a lower-dimensional latent representation.",
+      "procedure": [
+        {
+          "text": "encodes x into a latent representation z=\\encoder(x)",
+          "provenance": {
+            "section": "Perceptual Image Compression",
+            "quote": "the encoder $\\encoder$ encodes $x$ into a latent representation $z=\\encoder(x)",
+            "char_start": 156755,
+            "char_end": 156833
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": [
+            "\\hpixel",
+            "\\wpixel",
+            "\\cpixel"
+          ],
+          "description": "an image in RGB space"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "shape": [
+            "\\hlatent",
+            "\\wlatent",
+            "\\clatent"
+          ],
+          "description": "a latent representation"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "downsampling factor",
+          "symbol": "f",
+          "value": "f = H/h = W/w",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Perceptual Image Compression",
+            "quote": "Importantly, the encoder \\emph{downsamples} the image by a factor $f = H/h = W/w$, and we investigate different downsampling factors $f = 2^m$, with $m \\in \\mathbb{N}$.",
+            "char_start": 157026,
+            "char_end": 157195
+          }
+        },
+        {
+          "name": "downsampling factor",
+          "symbol": "f",
+          "value": "2^m",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Perceptual Image Compression",
+            "quote": "Importantly, the encoder \\emph{downsamples} the image by a factor $f = H/h = W/w$, and we investigate different downsampling factors $f = 2^m$, with $m \\in \\mathbb{N}$.",
+            "char_start": 157026,
+            "char_end": 157195
+          }
+        },
+        {
+          "name": "How is data preprocessed, tokenised, normalised or augmented for training",
+          "value": "For super-resolution, low-resolution images are produced using bicubic interpolation with anti-aliasing.",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Super Resolution",
+            "quote": "On ImageNet, the low-resolution images are produced using bicubic interpolation with anti-aliasing.",
+            "char_start": 203015,
+            "char_end": 203115
+          },
+          "notes": "found while checking a suspected gap"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "unspecified"
+      }
+    },
+    {
+      "name": "Decoder",
+      "kind": "module",
+      "role": "It reconstructs the image from the latent space representation.",
+      "procedure": [
+        {
+          "text": "reconstructs the image from the latent, giving \\xrec = \\decoder(z)",
+          "provenance": {
+            "section": "Perceptual Image Compression",
+            "quote": "and the decoder $\\decoder$ reconstructs the image from the latent, giving $\\xrec = \\decoder(z) = \\decoder(\\encoder(x))",
+            "char_start": 156836,
+            "char_end": 156954
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "z",
+          "shape": [
+            "\\hlatent",
+            "\\wlatent",
+            "\\clatent"
+          ],
+          "description": "latent space representation"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "\\xrec",
+          "shape": [],
+          "description": "reconstructed image"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Perceptual Image Compression",
+        "quote": "and the decoder $\\decoder$ reconstructs the image from the latent",
+        "char_start": 156836,
+        "char_end": 156901
+      }
+    },
+    {
+      "name": "Domain Specific Encoder",
+      "kind": "module",
+      "role": "It projects conditioning inputs from various modalities to an intermediate representation.",
+      "procedure": [
+        {
+          "text": "To pre-process y from various modalities (such as language prompts) we introduce a domain specific encoder \\tau_\\theta that projects y to an intermediate representation \\tau_\\theta(y) \nin \\bR^{M\\times d_\\tau}"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "y",
+          "shape": [],
+          "description": "conditioning inputs from various modalities"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "intermediate representation",
+          "shape": [
+            "M",
+            "d_tau"
+          ],
+          "description": "intermediate representation"
+        }
+      ],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Conditioning Mechanisms",
+        "quote": "To pre-process $y$ from various modalities (such as language prompts) we introduce a domain specific encoder $\\conditioner$ that projects $y$ to an intermediate representation",
+        "char_start": 162612,
+        "char_end": 162788
+      }
+    },
+    {
+      "name": "Conditional Denoising Objective",
+      "kind": "loss",
+      "role": "It measures the error between the added noise and the model's prediction under a given conditioning.",
+      "procedure": [],
+      "inputs": [
+        {
+          "name": "z_t",
+          "shape": [],
+          "description": "noisy latent"
+        },
+        {
+          "name": "t",
+          "shape": [],
+          "description": "time step"
+        },
+        {
+          "name": "y",
+          "shape": [],
+          "description": "conditioning input"
+        },
+        {
+          "name": "epsilon",
+          "shape": [],
+          "description": "added noise"
+        }
+      ],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\lsimpleldm := \\expec_{\\encoder(x), \\epsilon \\sim \\mathcal{N}(0, 1),  t}\\Big[ \\Vert \\epsilon - \\model(z_{t},t) \\Vert_{2}^{2}\\Big] \\, .",
+          "description": "Measures the error between the added noise and the model's prediction in latent space.",
+          "provenance": {
+            "section": "Latent Diffusion Models",
+            "quote": "\\lsimpleldm := \\expec_{\\encoder(x), \\epsilon \\sim \\mathcal{N}(0, 1), t}\\Big[ \\Vert \\epsilon - \\model(z_{t},t) \\Vert_{2}^{2}\\Big] \\, .",
+            "char_start": 160775,
+            "char_end": 160909
+          },
+          "implements": "Conditional Denoising Objective"
+        },
+        {
+          "latex": "\\lsimplelcm := \\expec_{\\encoder(x), y, \\epsilon \\sim \\mathcal{N}(0, 1), t }\\Big[ \\Vert \\epsilon - \\model(z_{t},t, \\conditioner(y)) \\Vert_{2}^{2}\\Big] \\, ,",
+          "description": "Measures the error between the added noise and the model's prediction under a given conditioning.",
+          "provenance": {
+            "section": "Conditioning Mechanisms",
+            "quote": "\\lsimplelcm := \\expec_{\\encoder(x), y, \\epsilon \\sim \\mathcal{N}(0, 1), t }\\Big[ \\Vert \\epsilon - \\model(z_{t},t, \\conditioner(y)) \\Vert_{2}^{2}\\Big] \\, ,",
+            "char_start": 163709,
+            "char_end": 163863
+          },
+          "implements": "Conditional Denoising Objective"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "Latent Diffusion Model"
+      ],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "Autoencoder Objective",
+      "kind": "loss",
+      "role": "It combines reconstruction, adversarial, and regularizing losses to train the autoencoder.",
+      "procedure": [],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": [],
+          "description": "original image"
+        }
+      ],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "L_{\\text{Autoencoder}} =  \\min_{\\encoder, \\decoder} \\max_\\psi \\Big( \\lrec(x, \\decoder(\\encoder(x))) - \\ladv(\\decoder(\\encoder(x))) + \\log \\disc(x) + \\lreg(x; \\encoder, \\decoder) \\Big)",
+          "description": "Combines reconstruction, adversarial, and regularizing losses to train the autoencoder.",
+          "provenance": {
+            "section": "Details on Autoencoder Models",
+            "quote": "L_{\\text{Autoencoder}} = \\min_{\\encoder, \\decoder} \\max_\\psi \\Big( \\lrec(x, \\decoder(\\encoder(x))) - \\ladv(\\decoder(\\encoder(x))) + \\log \\disc(x) + \\lreg(x; \\encoder, \\decoder) \\Big)",
+            "char_start": 207558,
+            "char_end": 207741
+          },
+          "implements": "Autoencoder Objective"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "Kullback-Leibler term weight",
+          "value": "\\sim 10^{-6}",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Details on Autoencoder Models",
+            "quote": "To obtain high-fidelity reconstructions we only use a very small regularization for both scenarios, \\ie we either weight the $\\KL$ term by a factor $\\sim 10^{-6}$ or choose a high codebook dimensionality $\\vert \\mathcal{Z} \\vert$.",
+            "char_start": 207227,
+            "char_end": 207457
+          }
+        }
+      ],
+      "depends_on": [
+        "Perceptual Compression Model"
+      ],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "variance",
+      "value": "1",
+      "applies_to": "VQ-regularized space",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Choosing the Signal-to-Noise Ratio for High-Resolution Synthesis",
+        "quote": "Note that the VQ-regularized space has a variance close to $1$, such that it does not have to be rescaled.",
+        "char_start": 191009,
+        "char_end": 191116
+      }
+    },
+    {
+      "name": "What is the batch size and the number of steps or epochs for training",
+      "value": "Batch sizes range from 7 to 112 for ImageNet conditional LDMs with 2M iterations, and epochs are mentioned for some models like 6 epochs for inpainting.",
+      "confidence": "derived",
+      "provenance": {
+        "section": "High-Resolution Image Synthesis with Latent Diffusion Models",
+        "quote": "Batch Size &7& 9 & 40 & 64 & 112 & 112 \\",
+        "char_start": 126256,
+        "char_end": 126296
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "How is weight averaging, early stopping or the final checkpoint chosen",
+      "value": "If converging earlier, the best checkpoint was used for assessing the provided FID scores.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "High-Resolution Image Synthesis with Latent Diffusion Models",
+        "quote": "If converging earlier, we used the best checkpoint for assessing the provided FID scores.",
+        "char_start": 130084,
+        "char_end": 130173
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "l_{simpleldm} := \\expec_{\\encoder(x), \\epsilon \\sim \\mathcal{N}(0, 1), t}\\Big[ \\Vert \\epsilon - \\model(z_{t},t) \\Vert_{2}^{2}\\Big]",
+    "hyperparameters": [
+      {
+        "name": "parameter count",
+        "value": "1.45B",
+        "applies_to": "text-to-image",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Transformer Encoders for LDMs",
+          "quote": "For \\textbf{text-to-image} image modeling, we train a 1.45B parameter \\emph{KL}-regularized \\emph{LDM} conditioned on language prompts on LAION-400M",
+          "char_start": 169807,
+          "char_end": 169955
+        }
+      },
+      {
+        "name": "number of parameters",
+        "value": "387M",
+        "applies_to": "big in inpainted models",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inpainting with Latent Diffusion",
+          "quote": "the BigGAN \\cite{bigganbrock} residual block for up- and downsampling and has 387M parameters instead of 215M.",
+          "char_start": 178780,
+          "char_end": 178890
+        }
+      },
+      {
+        "name": "number of parameters",
+        "value": "215M",
+        "applies_to": "inpainting model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inpainting with Latent Diffusion",
+          "quote": "the BigGAN \\cite{bigganbrock} residual block for up- and downsampling and has 387M parameters instead of 215M.",
+          "char_start": 178780,
+          "char_end": 178890
+        }
+      },
+      {
+        "name": "crop size",
+        "value": "256\\times 256",
+        "applies_to": "training",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inpainting",
+          "quote": "During training, we use random crops of size $256\\times 256$ and evaluate on crops of size $512\\times 512$.",
+          "char_start": 199841,
+          "char_end": 199948
+        }
+      },
+      {
+        "name": "crop size",
+        "value": "512\\times 512",
+        "applies_to": "evaluation",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inpainting",
+          "quote": "During training, we use random crops of size $256\\times 256$ and evaluate on crops of size $512\\times 512$.",
+          "char_start": 199841,
+          "char_end": 199948
+        }
+      }
+    ],
+    "datasets": [
+      "ImageNet",
+      "LAION-400M",
+      "Places",
+      "CelebA-HQ"
+    ],
+    "hardware": "single NVIDIA A100",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "Do the optimiser's coefficients and weight decay have values for training?",
+      "why_it_matters": "Wrong optimiser settings prevent convergence.",
+      "severity": "significant",
+      "searched": [
+        "On Perceptual Compression Tradeoffs",
+        "Related Work",
+        "Societal Impact"
+      ],
+      "conventional_default": "AdamW, lr=1e-4, weight_decay=0.0",
+      "phase": "run"
+    },
+    {
+      "question": "What is the learning rate, its warmup and its decay schedule during training?",
+      "why_it_matters": "Without learning rate settings training will diverge or stall.",
+      "severity": "significant",
+      "searched": [
+        "High-Resolution Image Synthesis with Latent Diffusion Models",
+        "Societal Impact",
+        "Democratizing High-Resolution Image Synthesis",
+        "Convolutional Sampling Beyond $256^2$",
+        "Efficiency Analysis"
+      ],
+      "conventional_default": "lr=1e-4, constant or cosine decay",
+      "phase": "run"
+    },
+    {
+      "question": "How are outputs produced at inference: sampling, search or thresholds?",
+      "why_it_matters": "Without a sampler configuration, generation cannot be run.",
+      "severity": "significant",
+      "searched": [
+        "Latent Diffusion Models",
+        "Societal Impact",
+        "Inpainting with Latent Diffusion",
+        "Related Work",
+        "High-Resolution Image Synthesis with Latent Diffusion Models"
+      ],
+      "conventional_default": "DDIM, steps=50",
+      "applies_to": "Latent Diffusion Model",
+      "phase": "run"
+    },
+    {
+      "question": "Is gradient clipping or accumulation used during training?",
+      "why_it_matters": "Unstable gradients can cause training blowups without clipping.",
+      "severity": "minor",
+      "searched": [
+        "Related Work",
+        "High-Resolution Image Synthesis with Latent Diffusion Models",
+        "Democratizing High-Resolution Image Synthesis",
+        "On Perceptual Compression Tradeoffs"
+      ],
+      "conventional_default": "none",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/CompVis/latent-diffusion"
+}

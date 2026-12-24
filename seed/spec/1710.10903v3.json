@@ -1,0 +1,596 @@
+{
+  "arxiv_id": "1710.10903v3",
+  "title": "Graph Attention Networks",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:09:22.968743Z"
+  },
+  "summary": "We present graph attention networks (GATs), novel neural network architectures that operate on graph-structured data, leveraging masked self-attentional layers to address the shortcomings of prior methods based on graph convolutions or their approximations. By stacking layers in which nodes are able to attend over their neighborhoods' features, we enable (implicitly) specifying different weights to different nodes in a neighborhood, without requiring any kind of costly matrix operation (such as inversion) or depending on knowing the graph structure upfront. In this way, we address several key challenges of spectral-based graph neural networks simultaneously, and make our model readily applicable to inductive as well as transductive problems. Our GAT models have achieved or matched state-of-the-art results across four established transductive and inductive graph benchmarks: the Cora, Citeseer and Pubmed citation network datasets, as well as a protein-protein interaction dataset (wherein test graphs remain unseen during training).",
+  "components": [
+    {
+      "name": "graph attentional layer",
+      "kind": "module",
+      "role": "Performs self-attention over node neighborhoods to compute updated node features.",
+      "procedure": [
+        {
+          "text": "Apply a shared linear transformation, parametrized by a weight matrix, to every node.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "To that end, as an initial step, a shared linear transformation, parametrized by a \\emph{weight matrix}, ${\\bf W} \\in \\mathbb{R}^{F' \\times F}$, is applied to every node.",
+            "char_start": 12371,
+            "char_end": 12541
+          }
+        },
+        {
+          "text": "Perform self-attention on the nodes using a shared attentional mechanism to compute attention coefficients.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "We then perform \\emph{self-attention} on the nodes---a shared attentional mechanism $a : \\mathbb{R}^{F'} \\times \\mathbb{R}^{F'} \\rightarrow \\mathbb{R}$ computes \\emph{attention coefficients}",
+            "char_start": 12542,
+            "char_end": 12732
+          }
+        },
+        {
+          "text": "Inject the graph structure by performing masked attention, only computing attention coefficients for nodes in the neighborhood of node i.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "We inject the graph structure into the mechanism by performing \\emph{masked attention}---we only compute $e_{ij}$ for nodes $j\\in\\mathcal{N}_i$, where $\\mathcal{N}_i$ is some \\emph{neighborhood} of node $i$ in the graph.",
+            "char_start": 13038,
+            "char_end": 13258
+          }
+        },
+        {
+          "text": "Normalize attention coefficients across all choices of j using the softmax function.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "To make coefficients easily comparable across different nodes, we normalize them across all choices of $j$ using the softmax function:",
+            "char_start": 13355,
+            "char_end": 13489
+          }
+        },
+        {
+          "text": "Compute a linear combination of the features corresponding to the normalized attention coefficients, followed by applying a nonlinearity.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "Once obtained, the normalized attention coefficients are used to compute a linear combination of the features corresponding to them, to serve as the final output features for every node (after potentially applying a nonlinearity, $\\sigma$):",
+            "char_start": 14381,
+            "char_end": 14621
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "h",
+          "shape": [
+            "N",
+            "F"
+          ],
+          "description": "a set of node features"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "h'",
+          "shape": [
+            "N",
+            "F'"
+          ],
+          "description": "a new set of node features"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "e_{ij} = a({\\bf W}\\bigvec{h}_i, {\\bf W}\\bigvec{h}_j)",
+          "description": "Computes attention coefficients indicating the importance of node j's features to node i.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "e_{ij} = a({\\bf W}\\vec{h}_i, {\\bf W}\\vec{h}_j)",
+            "char_start": 12752,
+            "char_end": 12798
+          },
+          "implements": "graph attentional layer"
+        },
+        {
+          "latex": "\\alpha_{ij} = \\mathrm{softmax}_j(e_{ij})=\\frac{\\exp(e_{ij})}{\\sum_{k\\in\\mathcal{N}_i} \\exp(e_{ik})}",
+          "description": "Normalizes attention coefficients across all choices of j using the softmax function.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "\\alpha_{ij} = \\mathrm{softmax}_j(e_{ij})=\\frac{\\exp(e_{ij})}{\\sum_{k\\in\\mathcal{N}_i} \\exp(e_{ik})}",
+            "char_start": 13522,
+            "char_end": 13621
+          },
+          "implements": "graph attentional layer"
+        },
+        {
+          "latex": "\\alpha_{ij} = \\frac{\\exp\\left(\\text{LeakyReLU}\\left(\\vec{\\bf a}^T[{\\bf W}\\vec{h}_i\\|{\\bf W}\\vec{h}_j]\\right)\\right)}{\\sum_{k\\in\\mathcal{N}_i} \\exp\\left(\\text{LeakyReLU}\\left(\\vec{\\bf a}^T[{\\bf W}\\vec{h}_i\\|{\\bf W}\\vec{h}_k]\\right)\\right)}",
+          "description": "Fully expanded attention coefficients computed by a single-layer feedforward neural network with LeakyReLU nonlinearity.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "\\alpha_{ij} = \\frac{\\exp\\left(\\text{LeakyReLU}\\left(\\vec{\\bf a}^T[{\\bf W}\\vec{h}_i\\|{\\bf W}\\vec{h}_j]\\right)\\right)}{\\sum_{k\\in\\mathcal{N}_i} \\exp\\left(\\text{LeakyReLU}\\left(\\vec{\\bf a}^T[{\\bf W}\\vec{h}_i\\|{\\bf W}\\vec{h}_k]\\right)\\right)}",
+            "char_start": 14044,
+            "char_end": 14282
+          },
+          "implements": "graph attentional layer"
+        },
+        {
+          "latex": "\\vec{h}'_i = \\sigma\\left(\\sum_{j\\in\\mathcal{N}_i} \\alpha_{ij} {\\bf W}\\vec{h}_j\\right)",
+          "description": "Computes the final output features for every node as a linear combination of neighborhood features scaled by normalized attention coefficients, followed by a nonlinearity.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "\\vec{h}'_i = \\sigma\\left(\\sum_{j\\in\\mathcal{N}_i} \\alpha_{ij} {\\bf W}\\vec{h}_j\\right)",
+            "char_start": 14654,
+            "char_end": 14739
+          },
+          "implements": "graph attentional layer"
+        },
+        {
+          "latex": "\\vec{h}'_i = \\concat_{k=1}^K \\sigma\\left(\\sum_{j\\in\\mathcal{N}_i}\\alpha_{ij}^k{\\bf W}^k\\vec{h}_j\\right)",
+          "description": "Computes multi-head attention by concatenating features from K independent attention mechanisms.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "\\vec{h}'_i = \\concat_{k=1}^K \\sigma\\left(\\sum_{j\\in\\mathcal{N}_i}\\alpha_{ij}^k{\\bf W}^k\\vec{h}_j\\right)",
+            "char_start": 15168,
+            "char_end": 15271
+          },
+          "implements": "graph attentional layer"
+        },
+        {
+          "latex": "\\vec{h}'_i =  \\sigma\\left(\\frac{1}{K}\\sum_{k=1}^K \\sum_{j\\in\\mathcal{N}_i}\\alpha_{ij}^k{\\bf W}^k\\vec{h}_j\\right)",
+          "description": "Computes multi-head attention with averaging for the final prediction layer.",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "\\vec{h}'_i = \\sigma\\left(\\frac{1}{K}\\sum_{k=1}^K \\sum_{j\\in\\mathcal{N}_i}\\alpha_{ij}^k{\\bf W}^k\\vec{h}_j\\right)",
+            "char_start": 15961,
+            "char_end": 16073
+          },
+          "implements": "graph attentional layer"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "negative input slope",
+          "symbol": "\\alpha",
+          "value": "0.2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Graph attentional layer",
+            "quote": "In our experiments, the attention mechanism $a$ is a single-layer feedforward neural network, parametrized by a weight vector $\\vec{\\bf a} \\in \\mathbb{R}^{2F'}$, and applying the LeakyReLU nonlinearity (with negative input slope $\\alpha=0.2$).",
+            "char_start": 13638,
+            "char_end": 13881
+          }
+        },
+        {
+          "name": "number of attention heads",
+          "symbol": "K",
+          "value": "8",
+          "applies_to": "transductive learning, first layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Transductive learning",
+            "quote": "The first layer consists of $K=8$ attention heads computing $F'=8$ features each (for a total of 64 features), followed by an exponential linear unit (ELU) \\citep{clevert2015fast} nonlinearity.",
+            "char_start": 32029,
+            "char_end": 32222
+          }
+        },
+        {
+          "name": "number of features",
+          "symbol": "F'",
+          "value": "8",
+          "applies_to": "transductive learning, first layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Transductive learning",
+            "quote": "The first layer consists of $K=8$ attention heads computing $F'=8$ features each (for a total of 64 features), followed by an exponential linear unit (ELU) \\citep{clevert2015fast} nonlinearity.",
+            "char_start": 32029,
+            "char_end": 32222
+          }
+        },
+        {
+          "name": "activation",
+          "value": "exponential linear unit (ELU)",
+          "applies_to": "transductive learning, first layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Transductive learning",
+            "quote": "The first layer consists of $K=8$ attention heads computing $F'=8$ features each (for a total of 64 features), followed by an exponential linear unit (ELU) \\citep{clevert2015fast} nonlinearity.",
+            "char_start": 32029,
+            "char_end": 32222
+          }
+        },
+        {
+          "name": "number of attention heads",
+          "value": "single",
+          "applies_to": "transductive learning, second layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Transductive learning",
+            "quote": "The second layer is used for classification: a single attention head that computes $C$ features (where $C$ is the number of classes), followed by a softmax activation.",
+            "char_start": 32223,
+            "char_end": 32390
+          }
+        },
+        {
+          "name": "number of features",
+          "symbol": "C",
+          "value": "C",
+          "applies_to": "transductive learning, second layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Transductive learning",
+            "quote": "The second layer is used for classification: a single attention head that computes $C$ features (where $C$ is the number of classes), followed by a softmax activation.",
+            "char_start": 32223,
+            "char_end": 32390
+          }
+        },
+        {
+          "name": "activation",
+          "value": "softmax",
+          "applies_to": "transductive learning, second layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Transductive learning",
+            "quote": "The second layer is used for classification: a single attention head that computes $C$ features (where $C$ is the number of classes), followed by a softmax activation.",
+            "char_start": 32223,
+            "char_end": 32390
+          }
+        },
+        {
+          "name": "number of attention heads",
+          "symbol": "K",
+          "value": "8",
+          "applies_to": "Pubmed dataset",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Transductive learning",
+            "quote": "we have applied $K=8$ output attention heads (instead of one), and strengthened the $L_2$ regularization to $\\lambda=0.001$.",
+            "char_start": 32998,
+            "char_end": 33122
+          }
+        },
+        {
+          "name": "number of attention heads",
+          "symbol": "K",
+          "value": "4",
+          "applies_to": "inductive learning, first two layers",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Inductive learning",
+            "quote": "Both of the first two layers consist of $K=4$ attention heads computing $F'=256$ features (for a total of 1024 features), followed by an ELU nonlinearity.",
+            "char_start": 33295,
+            "char_end": 33449
+          }
+        },
+        {
+          "name": "number of features",
+          "symbol": "F'",
+          "value": "256",
+          "applies_to": "inductive learning, first two layers",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Inductive learning",
+            "quote": "Both of the first two layers consist of $K=4$ attention heads computing $F'=256$ features (for a total of 1024 features), followed by an ELU nonlinearity.",
+            "char_start": 33295,
+            "char_end": 33449
+          }
+        },
+        {
+          "name": "activation",
+          "value": "ELU",
+          "applies_to": "inductive learning, first two layers",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Inductive learning",
+            "quote": "Both of the first two layers consist of $K=4$ attention heads computing $F'=256$ features (for a total of 1024 features), followed by an ELU nonlinearity.",
+            "char_start": 33295,
+            "char_end": 33449
+          }
+        },
+        {
+          "name": "number of attention heads",
+          "symbol": "K",
+          "value": "6",
+          "applies_to": "inductive learning, final layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Inductive learning",
+            "quote": "The final layer is used for (multi-label) classification: $K=6$ attention heads computing 121 features each, that are averaged and followed by a logistic sigmoid activation.",
+            "char_start": 33450,
+            "char_end": 33623
+          }
+        },
+        {
+          "name": "number of features",
+          "value": "121",
+          "applies_to": "inductive learning, final layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Inductive learning",
+            "quote": "The final layer is used for (multi-label) classification: $K=6$ attention heads computing 121 features each, that are averaged and followed by a logistic sigmoid activation.",
+            "char_start": 33450,
+            "char_end": 33623
+          }
+        },
+        {
+          "name": "activation",
+          "value": "logistic sigmoid",
+          "applies_to": "inductive learning, final layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Inductive learning",
+            "quote": "The final layer is used for (multi-label) classification: $K=6$ attention heads computing 121 features each, that are averaged and followed by a logistic sigmoid activation.",
+            "char_start": 33450,
+            "char_end": 33623
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "graph",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Graph attentional layer",
+        "quote": "We will start by describing a single \\emph{graph attentional layer}, as the sole layer utilized throughout all of the GAT architectures used in our experiments.",
+        "char_start": 11445,
+        "char_end": 11605
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "number of layers",
+      "value": "two-layer",
+      "applies_to": "transductive learning",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Transductive learning",
+        "quote": "For the transductive learning tasks, we apply a two-layer GAT model.",
+        "char_start": 31852,
+        "char_end": 31920
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "three-layer",
+      "applies_to": "inductive learning",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Inductive learning",
+        "quote": "For the inductive learning task, we apply a three-layer GAT model.",
+        "char_start": 33228,
+        "char_end": 33294
+      }
+    }
+  ],
+  "training": {
+    "objective": "cross-entropy",
+    "optimizer": "Adam SGD",
+    "hyperparameters": [
+      {
+        "name": "L2 regularization coefficient",
+        "symbol": "\\lambda",
+        "value": "0.0005",
+        "applies_to": "transductive learning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Transductive learning",
+          "quote": "During training, we apply $L_2$ regularization with $\\lambda = 0.0005$.",
+          "char_start": 32491,
+          "char_end": 32562
+        }
+      },
+      {
+        "name": "dropout probability",
+        "symbol": "p",
+        "value": "0.6",
+        "applies_to": "transductive learning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Transductive learning",
+          "quote": "Furthermore, dropout \\citep{srivastava2014dropout} with $p=0.6$ is applied to both layers' inputs, as well as \\emph{to the normalized attention coefficients} (critically, this means that at each training iteration, each node is exposed to a stochastically sampled neighborhood).",
+          "char_start": 32563,
+          "char_end": 32841
+        }
+      },
+      {
+        "name": "L2 regularization coefficient",
+        "symbol": "\\lambda",
+        "value": "0.001",
+        "applies_to": "Pubmed dataset",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Transductive learning",
+          "quote": "we have applied $K=8$ output attention heads (instead of one), and strengthened the $L_2$ regularization to $\\lambda=0.001$.",
+          "char_start": 32998,
+          "char_end": 33122
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "2",
+        "applies_to": "inductive learning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inductive learning",
+          "quote": "We utilize a batch size of 2 graphs during training.",
+          "char_start": 33862,
+          "char_end": 33914
+        }
+      },
+      {
+        "name": "weight initialization",
+        "value": "Glorot initialization",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inductive learning",
+          "quote": "Both models are initialized using Glorot initialization \\citep{glorot2010understanding} and trained to minimize cross-entropy on the training nodes using the Adam SGD optimizer \\citep{kingma2014adam} with an initial learning rate of 0.01 for Pubmed, and 0.005 for all other datasets.",
+          "char_start": 34229,
+          "char_end": 34512
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam SGD",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inductive learning",
+          "quote": "Both models are initialized using Glorot initialization \\citep{glorot2010understanding} and trained to minimize cross-entropy on the training nodes using the Adam SGD optimizer \\citep{kingma2014adam} with an initial learning rate of 0.01 for Pubmed, and 0.005 for all other datasets.",
+          "char_start": 34229,
+          "char_end": 34512
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.01",
+        "applies_to": "Pubmed",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inductive learning",
+          "quote": "Both models are initialized using Glorot initialization \\citep{glorot2010understanding} and trained to minimize cross-entropy on the training nodes using the Adam SGD optimizer \\citep{kingma2014adam} with an initial learning rate of 0.01 for Pubmed, and 0.005 for all other datasets.",
+          "char_start": 34229,
+          "char_end": 34512
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.005",
+        "applies_to": "all other datasets",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inductive learning",
+          "quote": "Both models are initialized using Glorot initialization \\citep{glorot2010understanding} and trained to minimize cross-entropy on the training nodes using the Adam SGD optimizer \\citep{kingma2014adam} with an initial learning rate of 0.01 for Pubmed, and 0.005 for all other datasets.",
+          "char_start": 34229,
+          "char_end": 34512
+        }
+      },
+      {
+        "name": "patience",
+        "value": "100 epochs",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Inductive learning",
+          "quote": "In both cases we use an early stopping strategy on both the cross-entropy loss and accuracy (transductive) or micro-F$_1$ (inductive) score on the validation nodes, with a patience of 100 epochs\\footnote{Our implementation of the GAT layer may be found at: \\url{https://github.com/PetarV-/GAT}.}.",
+          "char_start": 34513,
+          "char_end": 34809
+        }
+      }
+    ],
+    "datasets": [
+      "Cora",
+      "Citeseer",
+      "Pubmed",
+      "PPI"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "Do the linear projections defined by weight matrix W in the graph attentional layer carry a bias term?",
+      "why_it_matters": "Omitting a bias term when it was intended (or vice versa) changes the capacity of the linear transformation and alters gradient flow.",
+      "severity": "significant",
+      "searched": [
+        "Graph attentional layer",
+        "Inductive learning",
+        "GAT architecture",
+        "Graph Attention Networks"
+      ],
+      "conventional_default": "false",
+      "applies_to": "graph attentional layer",
+      "phase": "build"
+    },
+    {
+      "question": "Does the single-layer feedforward neural network parametrized by weight vector a in the attention mechanism carry a bias term?",
+      "why_it_matters": "Adding an unmentioned bias to the attention mechanism changes the computed attention coefficients.",
+      "severity": "significant",
+      "searched": [
+        "Graph attentional layer",
+        "Transductive learning",
+        "Introduction"
+      ],
+      "conventional_default": "false",
+      "applies_to": "graph attentional layer",
+      "phase": "build"
+    },
+    {
+      "question": "What are the optimizer's coefficients and weight decay for training GAT models?",
+      "why_it_matters": "Using incorrect optimizer hyperparameters can lead to non-convergence or poor generalization.",
+      "severity": "significant",
+      "searched": [
+        "Inductive learning",
+        "Graph Attention Networks",
+        "Transductive learning",
+        "Introduction"
+      ],
+      "conventional_default": "optimizer = torch.optim.Adam(model.parameters(), lr=0.005, weight_decay=0.0005)",
+      "phase": "run"
+    },
+    {
+      "question": "What is the learning rate decay schedule and warmup strategy during GAT training?",
+      "why_it_matters": "Without the correct schedule, training may diverge or fail to reach optimal performance.",
+      "severity": "significant",
+      "searched": [
+        "Inductive learning",
+        "Introduction",
+        "Transductive learning"
+      ],
+      "conventional_default": "scheduler = None",
+      "phase": "run"
+    },
+    {
+      "question": "What is the batch size used during transductive training?",
+      "why_it_matters": "Batch size affects gradient estimation and memory usage during backpropagation.",
+      "severity": "significant",
+      "searched": [
+        "Transductive learning",
+        "Conclusions",
+        "Comparisons to related work"
+      ],
+      "conventional_default": "batch_size = 1",
+      "phase": "run"
+    },
+    {
+      "question": "How is the input data preprocessed, tokenised, normalised, or augmented?",
+      "why_it_matters": "Incorrect input preprocessing alters feature scales and causes performance degradation.",
+      "severity": "significant",
+      "searched": [
+        "Transductive learning",
+        "Graph Attention Networks",
+        "Evaluation",
+        "Results",
+        "Introduction"
+      ],
+      "conventional_default": "row-normalize feature vectors",
+      "phase": "run"
+    },
+    {
+      "question": "What is the relative weight of the loss terms and how is the multi-label loss reduced for the PPI dataset?",
+      "why_it_matters": "Incorrect loss reduction or weighting can prevent the model from learning multi-label classifications properly.",
+      "severity": "significant",
+      "searched": [
+        "Inductive learning",
+        "Results"
+      ],
+      "conventional_default": "loss = torch.nn.BCEWithLogitsLoss()(output, target)",
+      "phase": "run"
+    },
+    {
+      "question": "Are gradients clipped or accumulated during training, and if so, with what maximum norm or accumulation steps?",
+      "why_it_matters": "Unclipped gradients can cause training instability or exploding gradients.",
+      "severity": "minor",
+      "searched": [
+        "Results",
+        "Transductive learning",
+        "Introduction",
+        "Graph attentional layer"
+      ],
+      "conventional_default": "None",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/PetarV-/GAT"
+}

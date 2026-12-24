@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Find } from "@/components/Find";
-import { recent, search, type PaperCard, type RecentPaper } from "@/lib/api";
+import { health, recent, search, type PaperCard, type RecentPaper } from "@/lib/api";
 
 const open = (id: string) => `/app?paper=${encodeURIComponent(id)}`;
 
@@ -25,6 +25,11 @@ export function Library({ find }: { find: string }) {
   const [found, setFound] = useState<PaperCard[] | null>(null);
   const [read, setRead] = useState<RecentPaper[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fixed, setFixed] = useState(false);
+
+  useEffect(() => {
+    health().then((h) => setFixed(h.demo)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -52,6 +57,11 @@ export function Library({ find }: { find: string }) {
           <h1 className="title-1">{find ? "Pick the paper" : "Which paper?"}</h1>
           <div className="lg:pb-2">
             <Find initial={find} autoFocus={!find} />
+            {fixed ? (
+              <p className="mt-3 text-sm text-soft">
+                New papers can’t be read on this copy yet. The ones below are open in full.
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

@@ -1,0 +1,1390 @@
+{
+  "arxiv_id": "2004.05150v2",
+  "title": "Longformer: The Long-Document Transformer",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:57.600889Z"
+  },
+  "summary": "Transformer-based models are unable to process long sequences due to their self-attention operation, which scales quadratically with the sequence length. To address this limitation, we introduce the Longformer with an attention mechanism that scales linearly with sequence length, making it easy to process documents of thousands of tokens or longer. Longformer's attention mechanism is a drop-in replacement for the standard self-attention and combines a local windowed attention with a task motivated global attention. Following prior work on long-sequence transformers, we evaluate Longformer on character-level language modeling and achieve state-of-the-art results on text8 and enwik8. In contrast to most prior work, we also pretrain Longformer and finetune it on a variety of downstream tasks. Our pretrained Longformer consistently outperforms RoBERTa on long document tasks and sets new state-of-the-art results on WikiHop and TriviaQA. We finally introduce the Longformer-Encoder-Decoder (LED), a Longformer variant for supporting long document generative sequence-to-sequence tasks, and demonstrate its effectiveness on the arXiv summarization dataset.",
+  "components": [
+    {
+      "name": "Longformer",
+      "kind": "module",
+      "role": "A modified Transformer architecture with a sparse self-attention operation that scales linearly with the sequence length.",
+      "procedure": [
+        {
+          "text": "To address this challenge, we sparsify the full self-attention matrix according to an \"attention pattern\" specifying pairs of input locations attending to one another."
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [
+        "Sliding Window Attention",
+        "Dilated Sliding Window",
+        "Global Attention",
+        "Linear Projections for Global Attention"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "not_applicable",
+        "regime": "any",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Introduction",
+        "quote": "To address this limitation, we present \\model, a modified Transformer architecture with a self-attention operation that scales linearly with the sequence length, making it versatile for processing long documents (Fig~\\ref{fig:tvm}).",
+        "char_start": 3860,
+        "char_end": 4092
+      }
+    },
+    {
+      "name": "Longformer-Encoder-Decoder (LED)",
+      "kind": "module",
+      "role": "A Longformer variant that has both encoder and decoder Transformer stacks, using Longformer attention on the encoder and full self-attention on the decoder.",
+      "procedure": [
+        {
+          "text": "To facilitate modeling long sequences for seq2seq learning, we propose a Longformer variant that has both the encoder and decoder Transformer stacks but instead of the full self-attention in the encoder, it uses the efficient local+global attention pattern of the Longformer.",
+          "provenance": {
+            "section": "Longformer-Encoder-Decoder (LED)",
+            "quote": "To facilitate modeling long sequences for seq2seq learning, we propose a Longformer variant that has both the encoder and decoder Transformer stacks but instead of the full self-attention in the encoder, it uses the efficient local+global attention pattern of the Longformer.",
+            "char_start": 44760,
+            "char_end": 45035
+          }
+        },
+        {
+          "text": "The decoder uses the full self-attention to the entire encoded tokens and to previously decoded locations.",
+          "provenance": {
+            "section": "Longformer-Encoder-Decoder (LED)",
+            "quote": "The decoder uses the full self-attention to the entire encoded tokens and to previously decoded locations.",
+            "char_start": 45037,
+            "char_end": 45143
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "position embedding maximum tokens",
+          "value": "16K",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Longformer-Encoder-Decoder (LED)",
+            "quote": "The only difference is that to process longer inputs, we extend position embedding to 16K tokens (up from BART's 1K tokens) and we initialize the new position embedding matrix by repeatedly copying BART's 1K position embeddings 16 times as in Section~\\ref{sec:pretrain} for RoBERTa.",
+            "char_start": 45400,
+            "char_end": 45682
+          }
+        },
+        {
+          "name": "number of layers",
+          "value": "6",
+          "applies_to": "LED-base",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Longformer-Encoder-Decoder (LED)",
+            "quote": "Following BART, we release two model sizes, LED-base and LED-large, which respectively have 6 and 12 layers in both encoder and decoder stacks.",
+            "char_start": 45683,
+            "char_end": 45826
+          }
+        },
+        {
+          "name": "number of layers",
+          "value": "12",
+          "applies_to": "LED-large",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Longformer-Encoder-Decoder (LED)",
+            "quote": "Following BART, we release two model sizes, LED-base and LED-large, which respectively have 6 and 12 layers in both encoder and decoder stacks.",
+            "char_start": 45683,
+            "char_end": 45826
+          }
+        }
+      ],
+      "depends_on": [
+        "Longformer"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "not_applicable",
+        "regime": "any",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Longformer-Encoder-Decoder (LED)",
+        "quote": "To facilitate modeling long sequences for seq2seq learning, we propose a Longformer variant that has both the encoder and decoder Transformer stacks but instead of the full self-attention in the encoder, it uses the efficient local+global attention pattern of the Longformer.",
+        "char_start": 44760,
+        "char_end": 45035
+      }
+    },
+    {
+      "name": "Sliding Window Attention",
+      "kind": "module",
+      "role": "Computes local-context self-attention by letting each token attend to a fixed-size window of tokens on each side.",
+      "procedure": [
+        {
+          "text": "Given a fixed window size w, each token attends to \\frac{1}{2}w tokens on each side (Fig. \\ref{fig:attnb}).",
+          "provenance": {
+            "section": "Sliding Window",
+            "quote": "Given a fixed window size $w$, each token attends to $\\frac{1}{2}w$ tokens on each side (Fig.~\\ref{fig:attnb}).",
+            "char_start": 15134,
+            "char_end": 15245
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\text {Attention}(Q, K, V)=\\operatorname{softmax}\\left(\\frac{Q K^{T}}{\\sqrt{d_{k}}}\\right) V",
+          "description": "Computes attention scores.",
+          "provenance": {
+            "section": "Linear Projections for Global Attention",
+            "quote": "\\text {Attention}(Q, K, V)=\\operatorname{softmax}\\left(\\frac{Q K^{T}}{\\sqrt{d_{k}}}\\right) V",
+            "char_start": 18334,
+            "char_end": 18426
+          },
+          "implements": "Sliding Window Attention"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "window size",
+          "value": "512",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Attention Pattern",
+            "quote": "We use sliding window attention with window size of 512, therefore using the same amount of computation as RoBERTa.",
+            "char_start": 28994,
+            "char_end": 29109
+          }
+        },
+        {
+          "name": "window size",
+          "value": "1,024",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Longformer-Encoder-Decoder (LED)",
+            "quote": "The encoder uses local attention with window size 1,024 tokens and global attention on the first \\texttt{<s>} token.",
+            "char_start": 46187,
+            "char_end": 46303
+          }
+        },
+        {
+          "name": "window size",
+          "value": "32",
+          "applies_to": "Phase 1 bottom layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Phase 1 window sizes & 32 (bottom layer) - 8,192 (top layer) \\\\",
+            "char_start": 55699,
+            "char_end": 55762
+          }
+        },
+        {
+          "name": "window size",
+          "value": "8,192",
+          "applies_to": "Phase 1 top layer",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Phase 1 window sizes & 32 (bottom layer) - 8,192 (top layer) \\\\",
+            "char_start": 55699,
+            "char_end": 55762
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "not_applicable",
+        "regime": "any",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "Dilated Sliding Window",
+      "kind": "module",
+      "role": "A sliding window attention variant where the window has gaps of size dilation to increase the receptive field without increasing computation.",
+      "procedure": [
+        {
+          "text": "To further increase the receptive field without increasing computation, the sliding window can be ``dilated''.",
+          "provenance": {
+            "section": "Dilated Sliding Window",
+            "quote": "To further increase the receptive field without increasing computation, the sliding window can be ``dilated''.",
+            "char_start": 15728,
+            "char_end": 15838
+          }
+        },
+        {
+          "text": "This is analogous to dilated CNNs~\t{Oord2016WaveNetAG} where the window has gaps of size dilation d (Fig.~\t{fig:attnc})."
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "number of heads",
+          "value": "2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Attention Pattern",
+            "quote": "For the higher layers, we use a small amount of increasing dilation only on 2 heads.",
+            "char_start": 21521,
+            "char_end": 21605
+          }
+        },
+        {
+          "name": "dilation",
+          "value": "0",
+          "applies_to": "small model layers 0-5",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation (small model) & 0 (layers 0-5), 1 (layers 6-7), 2 (layers 8-9), 3 (layers 10-11) \\\\",
+            "char_start": 56226,
+            "char_end": 56318
+          }
+        },
+        {
+          "name": "dilation",
+          "value": "1",
+          "applies_to": "small model layers 6-7",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation (small model) & 0 (layers 0-5), 1 (layers 6-7), 2 (layers 8-9), 3 (layers 10-11) \\\\",
+            "char_start": 56226,
+            "char_end": 56318
+          }
+        },
+        {
+          "name": "dilation",
+          "value": "2",
+          "applies_to": "small model layers 8-9",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation (small model) & 0 (layers 0-5), 1 (layers 6-7), 2 (layers 8-9), 3 (layers 10-11) \\\\",
+            "char_start": 56226,
+            "char_end": 56318
+          }
+        },
+        {
+          "name": "dilation",
+          "value": "3",
+          "applies_to": "small model layers 10-11",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation (small model) & 0 (layers 0-5), 1 (layers 6-7), 2 (layers 8-9), 3 (layers 10-11) \\\\",
+            "char_start": 56226,
+            "char_end": 56318
+          }
+        },
+        {
+          "name": "dilation",
+          "value": "0",
+          "applies_to": "large model layers 0-14",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation (large model) & 0 (layers 0-14), 1 (layers 15-19), 2 (layers 20-24), 3 (layers 25-29) \\\\",
+            "char_start": 56319,
+            "char_end": 56416
+          }
+        },
+        {
+          "name": "dilation",
+          "value": "1",
+          "applies_to": "large model layers 15-19",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation (large model) & 0 (layers 0-14), 1 (layers 15-19), 2 (layers 20-24), 3 (layers 25-29) \\\\",
+            "char_start": 56319,
+            "char_end": 56416
+          }
+        },
+        {
+          "name": "dilation",
+          "value": "2",
+          "applies_to": "large model layers 20-24",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation (large model) & 0 (layers 0-14), 1 (layers 15-19), 2 (layers 20-24), 3 (layers 25-29) \\\\",
+            "char_start": 56319,
+            "char_end": 56416
+          }
+        },
+        {
+          "name": "dilation",
+          "value": "3",
+          "applies_to": "large model layers 25-29",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation (large model) & 0 (layers 0-14), 1 (layers 15-19), 2 (layers 20-24), 3 (layers 25-29) \\\\",
+            "char_start": 56319,
+            "char_end": 56416
+          }
+        },
+        {
+          "name": "dilation heads",
+          "value": "2 heads only",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Character LM Hyperparameters",
+            "quote": "Dilation heads & 2 heads only \\\\",
+            "char_start": 56417,
+            "char_end": 56449
+          }
+        }
+      ],
+      "depends_on": [
+        "Sliding Window Attention"
+      ],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "not_applicable",
+        "regime": "any",
+        "norm_position": "pre"
+      }
+    },
+    {
+      "name": "Global Attention",
+      "kind": "module",
+      "role": "Symmetric attention added to pre-selected input locations where global tokens attend to all tokens across the sequence and all tokens attend to them.",
+      "procedure": [
+        {
+          "text": "Accordingly, we add ``global attention'' on few pre-selected input locations.",
+          "provenance": {
+            "section": "Global Attention",
+            "quote": "Accordingly, we add ``global attention'' on few pre-selected input locations.",
+            "char_start": 17144,
+            "char_end": 17221
+          }
+        },
+        {
+          "text": "Importantly, we make this attention operation symmetric: that is, a token with a global attention attends to all tokens across the sequence, and all tokens in the sequence attend to it.",
+          "provenance": {
+            "section": "Global Attention",
+            "quote": "Importantly, we make this attention operation symmetric: that is, a token with a global attention attends to all tokens across the sequence, and all tokens in the sequence attend to it.",
+            "char_start": 17222,
+            "char_end": 17407
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "not_applicable",
+        "regime": "any",
+        "norm_position": "pre"
+      }
+    },
+    {
+      "name": "Linear Projections for Global Attention",
+      "kind": "module",
+      "role": "Uses two sets of projections, one for sliding window attention and one for global attention, to compute attention scores.",
+      "procedure": [
+        {
+          "text": "We use two sets of projections, Q_s, K_s, V_s to compute attention scores of sliding window attention, and Q_g, K_g, V_g to compute attention scores for the global attention.",
+          "provenance": {
+            "section": "Linear Projections for Global Attention",
+            "quote": "We use two sets of projections, $Q_s$, $K_s$, $V_s$ to compute attention scores of sliding window attention, and $Q_g$, $K_g$, $V_g$ to compute attention scores for the global attention.",
+            "char_start": 18439,
+            "char_end": 18627
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\text {Attention}(Q, K, V)=\\operatorname{softmax}\\left(\\frac{Q K^{T}}{\\sqrt{d_{k}}}\\right) V",
+          "description": "Computes attention scores.",
+          "provenance": {
+            "section": "Linear Projections for Global Attention",
+            "quote": "\\text {Attention}(Q, K, V)=\\operatorname{softmax}\\left(\\frac{Q K^{T}}{\\sqrt{d_{k}}}\\right) V",
+            "char_start": 18334,
+            "char_end": 18426
+          },
+          "implements": "Linear Projections for Global Attention"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "What is the weight initialization method for newly added linear projection layers",
+          "value": "Q_g, K_g, V_g are initialized with values that match Q_s, K_s, V_s.",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Linear Projections for Global Attention",
+            "quote": "$Q_g$, $K_g$, $V_g$ are all initialized with values that match $Q_s$, $K_s$, $V_s$.",
+            "char_start": 18787,
+            "char_end": 18871
+          },
+          "notes": "found while checking a suspected gap"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "not_applicable",
+        "regime": "any",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Linear Projections for Global Attention",
+        "quote": "We use two sets of projections, $Q_s$, $K_s$, $V_s$ to compute attention scores of sliding window attention, and $Q_g$, $K_g$, $V_g$ to compute attention scores for the global attention.",
+        "char_start": 18439,
+        "char_end": 18627
+      }
+    },
+    {
+      "name": "Staged training procedure",
+      "kind": "procedure",
+      "role": "Trains the autoregressive character-level language model by increasing attention window size and sequence length across multiple training phases.",
+      "procedure": [
+        {
+          "text": "In particular, in the first phase we start with a short sequence length and window size, then on each subsequent phase, we double the window size and the sequence length, and halve the learning rate.",
+          "provenance": {
+            "section": "Training",
+            "quote": "In particular, in the first phase we start with a short sequence length and window size, then on each subsequent phase, we double the window size and the sequence length, and halve the learning rate.",
+            "char_start": 22345,
+            "char_end": 22544
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "total phases",
+          "value": "5",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Training",
+            "quote": "We train the model over 5 total phases with starting sequence length of 2,048 and ending sequence length of 23,040 on the last phase (see Appendix~\\ref{sec:charlmapp} for detailed configurations of each phase, and for all other hyperparameters).",
+            "char_start": 22651,
+            "char_end": 22897
+          }
+        },
+        {
+          "name": "starting sequence length",
+          "value": "2,048",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Training",
+            "quote": "We train the model over 5 total phases with starting sequence length of 2,048 and ending sequence length of 23,040 on the last phase (see Appendix~\\ref{sec:charlmapp} for detailed configurations of each phase, and for all other hyperparameters).",
+            "char_start": 22651,
+            "char_end": 22897
+          }
+        },
+        {
+          "name": "ending sequence length",
+          "value": "23,040",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Training",
+            "quote": "We train the model over 5 total phases with starting sequence length of 2,048 and ending sequence length of 23,040 on the last phase (see Appendix~\\ref{sec:charlmapp} for detailed configurations of each phase, and for all other hyperparameters).",
+            "char_start": 22651,
+            "char_end": 22897
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Training",
+        "quote": "To accommodate this, we adopt a staged training procedure where we increase the attention window size and sequence length across multiple training phases.",
+        "char_start": 22190,
+        "char_end": 22344
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "sequence length",
+      "value": "32,256",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Evaluation",
+        "quote": "We evaluate with sequences of length 32,256.",
+        "char_start": 22922,
+        "char_end": 22966
+      }
+    },
+    {
+      "name": "step size",
+      "value": "512",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Evaluation",
+        "quote": "Following \\citet{transformerxl}, we split the dataset into overlapping sequences of size 32,256 with a step of size 512, and report the performance on the last 512 tokens on the sequence.",
+        "char_start": 22968,
+        "char_end": 23156
+      }
+    },
+    {
+      "name": "window size",
+      "symbol": "w",
+      "value": "512",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Ablation Study",
+        "quote": "Decreasing $w$ (from 512 to 32)",
+        "char_start": 26325,
+        "char_end": 26356
+      }
+    },
+    {
+      "name": "window size",
+      "symbol": "w",
+      "value": "32",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Ablation Study",
+        "quote": "Decreasing $w$ (from 512 to 32)",
+        "char_start": 26325,
+        "char_end": 26356
+      }
+    },
+    {
+      "name": "window size",
+      "symbol": "w",
+      "value": "230",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Ablation Study",
+        "quote": "Fixed $w$ (= 230)",
+        "char_start": 26371,
+        "char_end": 26388
+      }
+    },
+    {
+      "name": "maximum position",
+      "value": "512",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Position Embeddings",
+        "quote": "RoBERTa uses learned absolute position embeddings with the maximum position being 512.",
+        "char_start": 29384,
+        "char_end": 29471
+      }
+    },
+    {
+      "name": "maximum position",
+      "value": "4,096",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Position Embeddings",
+        "quote": "To support longer documents, we add extra position embeddings to support up to position 4,096.",
+        "char_start": 29472,
+        "char_end": 29566
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "12",
+      "applies_to": "small model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "We use two different model sizes, a small (12 layers, 512 hidden size) model as in~\\citet{transformerxl},",
+        "char_start": 53228,
+        "char_end": 53333
+      }
+    },
+    {
+      "name": "hidden size",
+      "value": "512",
+      "applies_to": "small model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "We use two different model sizes, a small (12 layers, 512 hidden size) model as in~\\citet{transformerxl},",
+        "char_start": 53228,
+        "char_end": 53333
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "30",
+      "applies_to": "large model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "and a large (30 layers, 512 hidden size) model as in~\\citet{sparseOpenai}.",
+        "char_start": 53335,
+        "char_end": 53409
+      }
+    },
+    {
+      "name": "hidden size",
+      "value": "512",
+      "applies_to": "large model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "and a large (30 layers, 512 hidden size) model as in~\\citet{sparseOpenai}.",
+        "char_start": 53335,
+        "char_end": 53409
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "8",
+      "applies_to": "small model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "Small model config & 12 layers, 8 heads, 512 hidden size as in~\\citet{transformerxl} \\\\",
+        "char_start": 55301,
+        "char_end": 55388
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "8",
+      "applies_to": "large model",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "Large model config & 30 layers, 8 heads, 512 hidden size as in~\\citet{sparseOpenai} \\\\",
+        "char_start": 55389,
+        "char_end": 55475
+      }
+    },
+    {
+      "name": "layernorm location",
+      "value": "pre-layernorm",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "Layernorm Location & pre-layernorm",
+        "char_start": 55599,
+        "char_end": 55633
+      }
+    },
+    {
+      "name": "activation",
+      "value": "GeLU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "Activation & GeLU \\\\",
+        "char_start": 55654,
+        "char_end": 55674
+      }
+    },
+    {
+      "name": "What optimizer is used for training the character-level language models",
+      "value": "AdamW",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "Optimizer & AdamW \\",
+        "char_start": 55476,
+        "char_end": 55495
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What activation function and variant are used in the Longformer feed-forward networks",
+      "value": "GeLU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Character LM Hyperparameters",
+        "quote": "Activation & GeLU \\",
+        "char_start": 55654,
+        "char_end": 55673
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What are the optimiser's coefficients and weight decay for pretraining",
+      "value": "The rest of the hyperparameters are the same as RoBERTa.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Continued MLM Pretraining",
+        "quote": "The rest of the hyperparameters are the same as RoBERTa.",
+        "char_start": 31286,
+        "char_end": 31342
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What is the batch size and number of steps or epochs for the QA models",
+      "value": "Batch size is 32 for WikiHop, TriviaQA, and HotpotQA. Epochs are 15 for WikiHop, 5 for TriviaQA, and 5 for HotpotQA.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "HotpotQA",
+        "quote": "Epochs & 15 & 5 & 5 \\\\ LR & 3e-5 & 3e-5 & 5e-5\\\\ Warmup steps & 200 & 1000 & 1000 \\\\ Batch size & 32 & 32 & 32 \\\\ Optimizer & Adam & Adam & Adam",
+        "char_start": 66729,
+        "char_end": 66874
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "masked language modeling (MLM)",
+    "schedule": "linear warmup of 500 steps, followed by a power 3 polynomial decay",
+    "hyperparameters": [
+      {
+        "name": "training steps",
+        "value": "150K",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Ablation Study",
+          "quote": "One caveat is that the ordering of end performance will not agree with that at step 150K.",
+          "char_start": 26995,
+          "char_end": 27084
+        }
+      },
+      {
+        "name": "gradient updates",
+        "value": "65K",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Continued MLM Pretraining",
+          "quote": "Both models are trained for 65K gradient updates with sequences length \\seqlen, batch size 64 ($2^{18}$ tokens), maximum learning rate of 3e-5, linear warmup of 500 steps, followed by a power 3 polynomial decay.",
+          "char_start": 31074,
+          "char_end": 31285
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "64",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Continued MLM Pretraining",
+          "quote": "Both models are trained for 65K gradient updates with sequences length \\seqlen, batch size 64 ($2^{18}$ tokens), maximum learning rate of 3e-5, linear warmup of 500 steps, followed by a power 3 polynomial decay.",
+          "char_start": 31074,
+          "char_end": 31285
+        }
+      },
+      {
+        "name": "maximum learning rate",
+        "value": "3e-5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Continued MLM Pretraining",
+          "quote": "Both models are trained for 65K gradient updates with sequences length \\seqlen, batch size 64 ($2^{18}$ tokens), maximum learning rate of 3e-5, linear warmup of 500 steps, followed by a power 3 polynomial decay.",
+          "char_start": 31074,
+          "char_end": 31285
+        }
+      },
+      {
+        "name": "linear warmup steps",
+        "value": "500",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Continued MLM Pretraining",
+          "quote": "Both models are trained for 65K gradient updates with sequences length \\seqlen, batch size 64 ($2^{18}$ tokens), maximum learning rate of 3e-5, linear warmup of 500 steps, followed by a power 3 polynomial decay.",
+          "char_start": 31074,
+          "char_end": 31285
+        }
+      },
+      {
+        "name": "decay schedule",
+        "value": "power 3 polynomial decay",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Continued MLM Pretraining",
+          "quote": "Both models are trained for 65K gradient updates with sequences length \\seqlen, batch size 64 ($2^{18}$ tokens), maximum learning rate of 3e-5, linear warmup of 500 steps, followed by a power 3 polynomial decay.",
+          "char_start": 31074,
+          "char_end": 31285
+        }
+      },
+      {
+        "name": "sequence length",
+        "value": "\\seqlen",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Continued MLM Pretraining",
+          "quote": "Both models are trained for 65K gradient updates with sequences length \\seqlen, batch size 64 ($2^{18}$ tokens), maximum learning rate of 3e-5, linear warmup of 500 steps, followed by a power 3 polynomial decay.",
+          "char_start": 31074,
+          "char_end": 31285
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "AdamW",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Optimizer & AdamW \\\\",
+          "char_start": 55476,
+          "char_end": 55496
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.2",
+        "applies_to": "small model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Dropout & 0.2 (small model), 0.4 (large model) \\\\",
+          "char_start": 55497,
+          "char_end": 55547
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.4",
+        "applies_to": "large model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Dropout & 0.2 (small model), 0.4 (large model) \\\\",
+          "char_start": 55497,
+          "char_end": 55547
+        }
+      },
+      {
+        "name": "gradient clipping",
+        "value": "0.25",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Gradient clipping & 0.25 \\\\",
+          "char_start": 55548,
+          "char_end": 55575
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.01",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Weight Decay & 0.01 \\\\",
+          "char_start": 55576,
+          "char_end": 55598
+        }
+      },
+      {
+        "name": "number of phases",
+        "value": "5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Number of phases & 5 \\\\",
+          "char_start": 55675,
+          "char_end": 55698
+        }
+      },
+      {
+        "name": "sequence length",
+        "value": "2,048",
+        "applies_to": "Phase 1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Phase 1 sequence length & 2,048 \\\\",
+          "char_start": 55823,
+          "char_end": 55857
+        }
+      },
+      {
+        "name": "sequence length",
+        "value": "23,040",
+        "applies_to": "Phase 5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Phase 5 sequence length & 23,040 (gpu memory limit) \\\\",
+          "char_start": 55858,
+          "char_end": 55913
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.00025",
+        "applies_to": "Phase 1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Phase 1 LR & 0.00025 \\\\",
+          "char_start": 55914,
+          "char_end": 55937
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "000015625",
+        "applies_to": "Phase 5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Phase 5 LR & 000015625 \\\\",
+          "char_start": 55938,
+          "char_end": 55963
+        }
+      },
+      {
+        "name": "batch size per phase",
+        "value": "32, 32, 16, 16, 16",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Batch size per phase & 32, 32, 16, 16, 16 \\\\",
+          "char_start": 55964,
+          "char_end": 56008
+        }
+      },
+      {
+        "name": "number of steps per phase",
+        "value": "430K, 50k, 50k, 35k, 5k",
+        "applies_to": "small model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "\\#Steps per phase (small) & 430K, 50k, 50k, 35k, 5k \\\\",
+          "char_start": 56009,
+          "char_end": 56063
+        }
+      },
+      {
+        "name": "number of steps per phase",
+        "value": "350K, 25k, 10k, 5k, 5k",
+        "applies_to": "large model",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "\\#Steps per phase (large) & 350K, 25k, 10k, 5k, 5k \\\\",
+          "char_start": 56064,
+          "char_end": 56117
+        }
+      },
+      {
+        "name": "warmup",
+        "value": "10% of the phase steps with maximum 10K steps",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "Warmup & 10\\% of the phase steps with maximum 10K steps \\\\",
+          "char_start": 56118,
+          "char_end": 56176
+        }
+      },
+      {
+        "name": "lr scheduler",
+        "value": "constant throughout each phase",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Character LM Hyperparameters",
+          "quote": "LR scheduler & constant throughout each phase \\\\",
+          "char_start": 56177,
+          "char_end": 56225
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "15",
+        "applies_to": "WikiHop",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Epochs & 15 & 5 & 5",
+          "char_start": 66729,
+          "char_end": 66748
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "5",
+        "applies_to": "TriviaQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Epochs & 15 & 5 & 5",
+          "char_start": 66729,
+          "char_end": 66748
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "5",
+        "applies_to": "HotpotQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Epochs & 15 & 5 & 5",
+          "char_start": 66729,
+          "char_end": 66748
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3e-5",
+        "applies_to": "WikiHop",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "LR & 3e-5 & 3e-5 & 5e-5\\\\",
+          "char_start": 66752,
+          "char_end": 66777
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3e-5",
+        "applies_to": "TriviaQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "LR & 3e-5 & 3e-5 & 5e-5\\\\",
+          "char_start": 66752,
+          "char_end": 66777
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "5e-5",
+        "applies_to": "HotpotQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "LR & 3e-5 & 3e-5 & 5e-5\\\\",
+          "char_start": 66752,
+          "char_end": 66777
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "200",
+        "applies_to": "WikiHop",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Warmup steps & 200 & 1000 & 1000 \\\\",
+          "char_start": 66779,
+          "char_end": 66814
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "1000",
+        "applies_to": "TriviaQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Warmup steps & 200 & 1000 & 1000 \\\\",
+          "char_start": 66779,
+          "char_end": 66814
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "1000",
+        "applies_to": "HotpotQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Warmup steps & 200 & 1000 & 1000 \\\\",
+          "char_start": 66779,
+          "char_end": 66814
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "WikiHop",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Batch size & 32 & 32 & 32 \\\\",
+          "char_start": 66815,
+          "char_end": 66843
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "TriviaQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Batch size & 32 & 32 & 32 \\\\",
+          "char_start": 66815,
+          "char_end": 66843
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "HotpotQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Batch size & 32 & 32 & 32 \\\\",
+          "char_start": 66815,
+          "char_end": 66843
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "applies_to": "WikiHop",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Optimizer & Adam & Adam & Adam \\\\",
+          "char_start": 66844,
+          "char_end": 66877
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "applies_to": "TriviaQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Optimizer & Adam & Adam & Adam \\\\",
+          "char_start": 66844,
+          "char_end": 66877
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "applies_to": "HotpotQA",
+        "confidence": "stated",
+        "provenance": {
+          "section": "HotpotQA",
+          "quote": "Optimizer & Adam & Adam & Adam \\\\",
+          "char_start": 66844,
+          "char_end": 66877
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "384",
+        "applies_to": "RoBERTa-base",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Coreference model details",
+          "quote": "The maximum sequence length was 384 for RoBERTa-base, chosen after three trials from [256, 384, 512] using the default hyperparameters in the original implementation.\\footnote{https://github.com/mandarjoshi90/coref}",
+          "char_start": 67490,
+          "char_end": 67706
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "4,096",
+        "applies_to": "Longformer-base",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Coreference model details",
+          "quote": "For \\model-base the sequence length was 4,096.",
+          "char_start": 67708,
+          "char_end": 67754
+        }
+      },
+      {
+        "name": "RoBERTa learning rate",
+        "value": "1e-5",
+        "applies_to": "Longformer-base",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Coreference model details",
+          "quote": "The best configuration for \\model-base was RoBERTa lr=1e-5, task lr=1e-4.",
+          "char_start": 68316,
+          "char_end": 68389
+        }
+      },
+      {
+        "name": "task learning rate",
+        "value": "1e-4",
+        "applies_to": "Longformer-base",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Coreference model details",
+          "quote": "The best configuration for \\model-base was RoBERTa lr=1e-5, task lr=1e-4.",
+          "char_start": 68316,
+          "char_end": 68389
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Text classification",
+          "quote": "We used Adam optimizer with batch sizes of 32 and linear warmup and decay with warmup steps equal to 0.1 of the total training steps.",
+          "char_start": 69790,
+          "char_end": 69923
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Text classification",
+          "quote": "We used Adam optimizer with batch sizes of 32 and linear warmup and decay with warmup steps equal to 0.1 of the total training steps.",
+          "char_start": 69790,
+          "char_end": 69923
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "0.1 of the total training steps",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Text classification",
+          "quote": "We used Adam optimizer with batch sizes of 32 and linear warmup and decay with warmup steps equal to 0.1 of the total training steps.",
+          "char_start": 69790,
+          "char_end": 69923
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3e-5",
+        "applies_to": "IMDB and Hyperpartisan news",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Text classification",
+          "quote": "For both IMDB and Hyperpartisan news we did grid search of LRs [3e-5, 5e-5] and epochs [10, 15, 20] and found the model with [3e-5] and epochs 15 to work best.",
+          "char_start": 69924,
+          "char_end": 70083
+        }
+      },
+      {
+        "name": "epochs",
+        "value": "15",
+        "applies_to": "IMDB and Hyperpartisan news",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Text classification",
+          "quote": "For both IMDB and Hyperpartisan news we did grid search of LRs [3e-5, 5e-5] and epochs [10, 15, 20] and found the model with [3e-5] and epochs 15 to work best.",
+          "char_start": 69924,
+          "char_end": 70083
+        }
+      }
+    ],
+    "datasets": [
+      "Books",
+      "English Wikipedia",
+      "Realnews",
+      "Stories"
+    ],
+    "hardware": "48GB RTX8000 GPUs",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What padding value is used for masked positions in the input sequences?",
+      "why_it_matters": "An incorrect padding value can corrupt attention scores and output representations.",
+      "severity": "blocking",
+      "searched": [
+        "Global Attention",
+        "Pretraining and Finetuning",
+        "Introduction",
+        "Sliding Window",
+        "Longformer"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "Do the query, key, and value linear projections carry a bias term in Longformer?",
+      "why_it_matters": "Omitting or including bias terms incorrectly alters the parameter count and output values of the projections.",
+      "severity": "significant",
+      "searched": [
+        "Linear Projections for Global Attention",
+        "Global Attention",
+        "Longformer-Encoder-Decoder (LED)",
+        "Tasks",
+        "Character LM Hyperparameters"
+      ],
+      "applies_to": "Linear Projections for Global Attention",
+      "phase": "build"
+    },
+    {
+      "question": "Where is dropout applied in the Longformer transformer layers?",
+      "why_it_matters": "Misplaced dropout can lead to overfitting or unexpected regularization behavior during training.",
+      "severity": "significant",
+      "searched": [
+        "Character LM Hyperparameters",
+        "Global Attention",
+        "Longformer-Encoder-Decoder (LED)",
+        "WikiHop"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "How are outputs produced at inference for Question Answering?",
+      "why_it_matters": "Without the inference decision rule, predictions cannot be formatted or decoded into text spans.",
+      "severity": "significant",
+      "searched": [
+        "Question answering",
+        "WikiHop",
+        "HotpotQA",
+        "Tasks"
+      ],
+      "conventional_default": "argmax over start and end logits",
+      "phase": "run"
+    },
+    {
+      "question": "What numerical precision or epsilon is used in the LayerNorm layers?",
+      "why_it_matters": "An incorrect epsilon value can lead to numerical instability or slightly different normalization scaling during training.",
+      "severity": "minor",
+      "searched": [
+        "Character LM Hyperparameters",
+        "Global Attention"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "What is the gradient clipping value for the QA tasks?",
+      "why_it_matters": "Missing gradient clipping can lead to exploding gradients and training instability when fine-tuning.",
+      "severity": "minor",
+      "searched": [
+        "Question answering",
+        "Character LM Hyperparameters",
+        "Tasks",
+        "HotpotQA",
+        "Introduction"
+      ],
+      "conventional_default": "max_grad_norm=1.0",
+      "phase": "run"
+    },
+    {
+      "question": "How is the final checkpoint chosen for text classification?",
+      "why_it_matters": "Selecting a suboptimal checkpoint based on training loss instead of validation metrics degrades final accuracy.",
+      "severity": "minor",
+      "searched": [
+        "Text classification",
+        "Introduction",
+        "Coreference model details",
+        "Pretraining and Finetuning",
+        "Character LM Hyperparameters"
+      ],
+      "conventional_default": "early stopping on validation set",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/allenai/longformer"
+}

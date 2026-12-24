@@ -1,0 +1,762 @@
+{
+  "arxiv_id": "2104.09864v5",
+  "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:48.321240Z"
+  },
+  "summary": "Position encoding recently has shown effective in the transformer architecture. It enables valuable supervision for dependency modeling between elements at different positions of the sequence. In this paper, we first investigate various methods to integrate positional information into the learning process of transformer-based language models. Then, we propose a novel method named Rotary Position Embedding(RoPE) to effectively leverage the positional information. Specifically, the proposed RoPE encodes the absolute position with a rotation matrix and meanwhile incorporates the explicit relative position dependency in self-attention formulation. Notably, RoPE enables valuable properties, including the flexibility of sequence length, decaying inter-token dependency with increasing relative distances, and the capability of equipping the linear self-attention with relative position encoding. Finally, we evaluate the enhanced transformer with rotary position embedding, also called RoFormer, on various long text classification benchmark datasets. Our experiments show that it consistently overcomes its alternatives. Furthermore, we provide a theoretical analysis to explain some experimental results. RoFormer is already integrated into Huggingface: \\url{https://huggingface.co/docs/transformers/model_doc/roformer}.",
+  "components": [
+    {
+      "name": "Rotary Position Embedding",
+      "kind": "module",
+      "role": "Encodes positional information by multiplying query and key vectors with a rotation matrix.",
+      "procedure": [
+        {
+          "text": "Multiply query and key vectors with a rotation matrix."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x_m",
+          "shape": [
+            "batch",
+            "seq",
+            "d"
+          ],
+          "description": "d-dimensional word embedding vector of token w_m without position information"
+        },
+        {
+          "name": "x_n",
+          "shape": [
+            "batch",
+            "seq",
+            "d"
+          ],
+          "description": "d-dimensional word embedding vector of token w_n without position information"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "q_m",
+          "shape": [
+            "batch",
+            "seq",
+            "d"
+          ],
+          "description": "query vector incorporating m-th position"
+        },
+        {
+          "name": "k_n",
+          "shape": [
+            "batch",
+            "seq",
+            "d"
+          ],
+          "description": "key vector incorporating n-th position"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "f_q(\\x_m, m) = (\\W_q\\x_m)e^{im\\theta}",
+          "description": "Transforms the query vector with rotary position embedding.",
+          "provenance": {
+            "section": "A 2D case",
+            "quote": "f_q(\\x_m, m) &= (\\W_q\\x_m)e^{im",
+            "char_start": 17370,
+            "char_end": 17401
+          },
+          "implements": "Rotary Position Embedding"
+        },
+        {
+          "latex": "f_k(\\x_n, n) = (\\W_k\\x_n)e^{in\\theta}",
+          "description": "Transforms the key vector with rotary position embedding.",
+          "provenance": {
+            "section": "A 2D case",
+            "quote": "f_k(\\x_n, n) &= (\\W_k\\x_n)e^{in",
+            "char_start": 17413,
+            "char_end": 17444
+          },
+          "implements": "Rotary Position Embedding"
+        },
+        {
+          "latex": "g(\\x_m, \\x_n, m - n) = \\operatorname{Re}[(\\W_q\\x_m)(\\W_k\\x_n)^{*}e^{i(m - n)\\theta}]",
+          "description": "Computes the inner product of position-encoded query and key vectors in 2D.",
+          "provenance": {
+            "section": "A 2D case",
+            "quote": "g(\\x_m, \\x_n, m - n) &= \\operatorname{Re}[(\\W_q\\x_m)(\\W_k\\x_n)^{*}e^{i(m - n)\\theta}]",
+            "char_start": 17459,
+            "char_end": 17544
+          },
+          "implements": "Rotary Position Embedding"
+        },
+        {
+          "latex": "f_{\\{q, k\\}}(\\x_m, m) = \\R^d_{\\Theta, m}\\W_{\\{q, k\\}}\\x_m",
+          "description": "General form of the query and key transformation with RoPE for any even dimension d.",
+          "provenance": {
+            "section": "General form",
+            "quote": "f_{\\{q, k\\}}(\\x_m, m) = \\R^d_{\\Theta, m}\\W_{\\{q, k\\}}\\x_m",
+            "char_start": 19044,
+            "char_end": 19101
+          },
+          "implements": "Rotary Position Embedding"
+        },
+        {
+          "latex": "\\q_m^{\\intercal}\\k_n =(\\R^d_{\\Theta, m}\\W_q\\x_m)^\\intercal(\\R^d_{\\Theta, n}\\W_k\\x_n) =\\x^\\intercal\\W_qR^d_{\\Theta, n-m}\\W_k\\x_n",
+          "description": "Inner product of query and key using the rotary matrix.",
+          "provenance": {
+            "section": "General form",
+            "quote": "m^{\\intercal}\\k_n =(\\R^d_{\\Theta, m}\\W_q\\x_m)^\\intercal(\\R^d_{\\Theta, n}\\W_k\\x_n) =\\x^\\intercal\\W_qR^d_{\\Theta, n-m}\\W_k\\x_n",
+            "char_start": 19900,
+            "char_end": 20026
+          },
+          "implements": "Rotary Position Embedding"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "base of sinusoidal function",
+          "value": "10000",
+          "confidence": "stated",
+          "provenance": {
+            "section": "General form",
+            "quote": "is the rotary matrix with pre-defined parameters $\\Theta = \\{\\theta_i=10000^{-2(i-1)/d}, i \\in [1, 2, ..., d/2]\\}$.",
+            "char_start": 19637,
+            "char_end": 19752
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Introduction",
+        "quote": "In this paper, we introduce a novel method, namely Rotary Position Embedding(RoPE), to leverage the positional information into the learning process of PLMS.",
+        "char_start": 5953,
+        "char_end": 6110
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "base of sinusoidal function",
+      "value": "10000",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Absolute position embedding",
+        "quote": "i,2t}&=\\sin(k/10000^{2t/d})",
+        "char_start": 10509,
+        "char_end": 10536
+      }
+    },
+    {
+      "name": "beam size",
+      "value": "4",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "The result uses beam search with a beam size of 4 and length penalty 0.6.",
+        "char_start": 33568,
+        "char_end": 33641
+      }
+    },
+    {
+      "name": "length penalty",
+      "value": "0.6",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "The result uses beam search with a beam size of 4 and length penalty 0.6.",
+        "char_start": 33568,
+        "char_end": 33641
+      }
+    },
+    {
+      "name": "number of layers",
+      "value": "12",
+      "applies_to": "Performer with RoPE",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "We incorporate RoPE into the 12 layer char-based PerFormer with 768 dimensions and 12 heads\\footnote{For this experiment, we adopt code (MIT License) from \\url{https://github.com/lucidrains/performer-pytorch}}.",
+        "char_start": 38925,
+        "char_end": 39135
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "d",
+      "value": "768",
+      "applies_to": "Performer with RoPE",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "We incorporate RoPE into the 12 layer char-based PerFormer with 768 dimensions and 12 heads\\footnote{For this experiment, we adopt code (MIT License) from \\url{https://github.com/lucidrains/performer-pytorch}}.",
+        "char_start": 38925,
+        "char_end": 39135
+      }
+    },
+    {
+      "name": "number of heads",
+      "value": "12",
+      "applies_to": "Performer with RoPE",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "We incorporate RoPE into the 12 layer char-based PerFormer with 768 dimensions and 12 heads\\footnote{For this experiment, we adopt code (MIT License) from \\url{https://github.com/lucidrains/performer-pytorch}}.",
+        "char_start": 38925,
+        "char_end": 39135
+      }
+    },
+    {
+      "name": "What is the learning rate decay schedule for pre-training",
+      "value": "learning rate is increased linearly from 1e-7 to 5e-4 and then decayed proportionally to the inverse square root of the step number",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "learning rate is increased linearly from $1e-7$ to $5e-4$ and then decayed proportionally to the inverse square root of the step number.",
+        "char_start": 33823,
+        "char_end": 33959
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What decoding strategy and parameters are used to produce outputs at inference for text generation",
+      "value": "Beam search with a beam size of 4 and length penalty 0.6 is used for machine translation evaluation.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "The result uses beam search with a beam size of 4 and length penalty 0.6.",
+        "char_start": 33568,
+        "char_end": 33641
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "How is the final checkpoint chosen for downstream tasks or evaluation",
+      "value": "For machine translation, a single model is obtained by averaging the last 5 checkpoints.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation details",
+        "quote": "During the evaluation, a single model is obtained by averaging the last 5 checkpoints.",
+        "char_start": 33481,
+        "char_end": 33567
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "masked language-modeling (MLM) loss",
+    "optimizer": "AdamW",
+    "hyperparameters": [
+      {
+        "name": "optimizer",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "Our model is optimized with the Adam optimizer using $\\beta_1 = 0.9$, $\\beta_2 = 0.98$, learning rate is increased linearly from $1e-7$ to $5e-4$ and then decayed proportionally to the inverse square root of the step number.",
+          "char_start": 33735,
+          "char_end": 33959
+        }
+      },
+      {
+        "name": "beta_1",
+        "value": "0.9",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "Our model is optimized with the Adam optimizer using $\\beta_1 = 0.9$, $\\beta_2 = 0.98$, learning rate is increased linearly from $1e-7$ to $5e-4$ and then decayed proportionally to the inverse square root of the step number.",
+          "char_start": 33735,
+          "char_end": 33959
+        }
+      },
+      {
+        "name": "beta_2",
+        "value": "0.98",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "Our model is optimized with the Adam optimizer using $\\beta_1 = 0.9$, $\\beta_2 = 0.98$, learning rate is increased linearly from $1e-7$ to $5e-4$ and then decayed proportionally to the inverse square root of the step number.",
+          "char_start": 33735,
+          "char_end": 33959
+        }
+      },
+      {
+        "name": "label smoothing",
+        "value": "0.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "Label smoothing with 0.1 is also adopted.",
+          "char_start": 33960,
+          "char_end": 34001
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "64",
+        "applies_to": "Pre-training Language Modeling",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We train both BERT and RoFormer with batch size 64 and maximum sequence length of 512 for 100k steps.",
+          "char_start": 35756,
+          "char_end": 35858
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "Pre-training Language Modeling",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We train both BERT and RoFormer with batch size 64 and maximum sequence length of 512 for 100k steps.",
+          "char_start": 35756,
+          "char_end": 35858
+        }
+      },
+      {
+        "name": "step count",
+        "value": "100k",
+        "applies_to": "Pre-training Language Modeling",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We train both BERT and RoFormer with batch size 64 and maximum sequence length of 512 for 100k steps.",
+          "char_start": 35756,
+          "char_end": 35858
+        }
+      },
+      {
+        "name": "optimizer",
+        "value": "AdamW",
+        "applies_to": "Pre-training Language Modeling",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "AdamW \\cite{adamw} is used as the optimizer with learning rate 1e-5.",
+          "char_start": 35859,
+          "char_end": 35927
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "1e-5",
+        "applies_to": "Pre-training Language Modeling",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "AdamW \\cite{adamw} is used as the optimizer with learning rate 1e-5.",
+          "char_start": 35859,
+          "char_end": 35927
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "3",
+        "applies_to": "Fine-tuning on GLUE tasks",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use Huggingface Transformers library (Apache License 2.0)\\cite{wolf-etal-2020-transformers} to fine-tune each of the aforementioned downstream tasks for 3 epochs, with a maximum sequence length of 512, batch size of 32 and learning rates {2,3,4,5}e-5.",
+          "char_start": 37121,
+          "char_end": 37375
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "Fine-tuning on GLUE tasks",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use Huggingface Transformers library (Apache License 2.0)\\cite{wolf-etal-2020-transformers} to fine-tune each of the aforementioned downstream tasks for 3 epochs, with a maximum sequence length of 512, batch size of 32 and learning rates {2,3,4,5}e-5.",
+          "char_start": 37121,
+          "char_end": 37375
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "Fine-tuning on GLUE tasks",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "We use Huggingface Transformers library (Apache License 2.0)\\cite{wolf-etal-2020-transformers} to fine-tune each of the aforementioned downstream tasks for 3 epochs, with a maximum sequence length of 512, batch size of 32 and learning rates {2,3,4,5}e-5.",
+          "char_start": 37121,
+          "char_end": 37375
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "1e-4",
+        "applies_to": "Performer with RoPE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "To better illustrate the efficacy of RoPE, we report the loss curves of the pre-training process with and without RoPE under the same settings, i.e., learning rate 1e-4, batch size 128 and a fixed maximum sequence length of 1024, etc.",
+          "char_start": 39137,
+          "char_end": 39372
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "128",
+        "applies_to": "Performer with RoPE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "To better illustrate the efficacy of RoPE, we report the loss curves of the pre-training process with and without RoPE under the same settings, i.e., learning rate 1e-4, batch size 128 and a fixed maximum sequence length of 1024, etc.",
+          "char_start": 39137,
+          "char_end": 39372
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "1024",
+        "applies_to": "Performer with RoPE",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation details",
+          "quote": "To better illustrate the efficacy of RoPE, we report the loss curves of the pre-training process with and without RoPE under the same settings, i.e., learning rate 1e-4, batch size 128 and a fixed maximum sequence length of 1024, etc.",
+          "char_start": 39137,
+          "char_end": 39372
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "Stage 1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "1 & 512 & 256 & 200k & 1.73 & 65.0\\% \\\\",
+          "char_start": 42021,
+          "char_end": 42061
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "256",
+        "applies_to": "Stage 1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "1 & 512 & 256 & 200k & 1.73 & 65.0\\% \\\\",
+          "char_start": 42021,
+          "char_end": 42061
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "200k",
+        "applies_to": "Stage 1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "1 & 512 & 256 & 200k & 1.73 & 65.0\\% \\\\",
+          "char_start": 42021,
+          "char_end": 42061
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "1536",
+        "applies_to": "Stage 2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "2 & 1536 & 256 & 12.5k & 1.61 & 66.8\\% \\\\",
+          "char_start": 42065,
+          "char_end": 42106
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "256",
+        "applies_to": "Stage 2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "2 & 1536 & 256 & 12.5k & 1.61 & 66.8\\% \\\\",
+          "char_start": 42065,
+          "char_end": 42106
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "12.5k",
+        "applies_to": "Stage 2",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "2 & 1536 & 256 & 12.5k & 1.61 & 66.8\\% \\\\",
+          "char_start": 42065,
+          "char_end": 42106
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "256",
+        "applies_to": "Stage 3",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "3 & 256 & 256 & 120k & 1.75 & 64.6\\% \\\\",
+          "char_start": 42110,
+          "char_end": 42149
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "256",
+        "applies_to": "Stage 3",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "3 & 256 & 256 & 120k & 1.75 & 64.6\\% \\\\",
+          "char_start": 42110,
+          "char_end": 42149
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "120k",
+        "applies_to": "Stage 3",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "3 & 256 & 256 & 120k & 1.75 & 64.6\\% \\\\",
+          "char_start": 42110,
+          "char_end": 42149
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "128",
+        "applies_to": "Stage 4",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "4 & 128 & 512 & 80k & 1.83 & 63.4\\% \\\\",
+          "char_start": 42153,
+          "char_end": 42191
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "512",
+        "applies_to": "Stage 4",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "4 & 128 & 512 & 80k & 1.83 & 63.4\\% \\\\",
+          "char_start": 42153,
+          "char_end": 42191
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "80k",
+        "applies_to": "Stage 4",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "4 & 128 & 512 & 80k & 1.83 & 63.4\\% \\\\",
+          "char_start": 42153,
+          "char_end": 42191
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "1536",
+        "applies_to": "Stage 5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "5 & 1536 & 256 & 10k & 1.58 & 67.4\\% \\\\",
+          "char_start": 42195,
+          "char_end": 42234
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "256",
+        "applies_to": "Stage 5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "5 & 1536 & 256 & 10k & 1.58 & 67.4\\% \\\\",
+          "char_start": 42195,
+          "char_end": 42234
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "10k",
+        "applies_to": "Stage 5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "5 & 1536 & 256 & 10k & 1.58 & 67.4\\% \\\\",
+          "char_start": 42195,
+          "char_end": 42234
+        }
+      },
+      {
+        "name": "maximum sequence length",
+        "value": "512",
+        "applies_to": "Stage 6",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "6 & 512 & 512 & 30k & 1.66 & 66.2\\% \\\\",
+          "char_start": 42238,
+          "char_end": 42276
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "512",
+        "applies_to": "Stage 6",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "6 & 512 & 512 & 30k & 1.66 & 66.2\\% \\\\",
+          "char_start": 42238,
+          "char_end": 42276
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "30k",
+        "applies_to": "Stage 6",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Pre-training",
+          "quote": "6 & 512 & 512 & 30k & 1.66 & 66.2\\% \\\\",
+          "char_start": 42238,
+          "char_end": 42276
+        }
+      }
+    ],
+    "datasets": [
+      "WMT 2014 English-German dataset",
+      "BookCorpus",
+      "Wikipedia Corpus",
+      "Enwik8",
+      "Chinese Wikipedia, news and forums"
+    ],
+    "hardware": "two cloud severs with 4 x V100 GPUs",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "Do the query, key and value projections in Multi-Head Attention have bias terms?",
+      "why_it_matters": "Omitting or including bias terms changes the number of parameters and model behavior, leading to shape mismatches or different optimization dynamics.",
+      "severity": "blocking",
+      "searched": [
+        "Relative position embedding",
+        "Long-term decay:",
+        "RoPE with linear attention:",
+        "Formulation",
+        "Preliminary"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "What is the normalisation used, where does it sit, and what is its epsilon?",
+      "why_it_matters": "Without knowing whether LayerNorm or BatchNorm is used, whether it is pre-norm or post-norm, and the epsilon value, the model cannot be correctly constructed or stabilized.",
+      "severity": "blocking",
+      "searched": [],
+      "phase": "build"
+    },
+    {
+      "question": "What is the activation function and which variant is used in the feed-forward networks?",
+      "why_it_matters": "Using the wrong activation function alters the function computed by the feed-forward layers and affects training convergence.",
+      "severity": "blocking",
+      "searched": [
+        "Introduction",
+        "Relative position embedding",
+        "Absolute position embedding",
+        "Derivation of RoPE under 2D",
+        "Formulation"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "Where is dropout or other regularisation applied and what are the rates?",
+      "why_it_matters": "Incorrect regularisation placement or rates will lead to different generalisation performance and potential divergence during training.",
+      "severity": "significant",
+      "searched": [
+        "General form",
+        "Relative position embedding",
+        "Conclusions",
+        "RoFormer: Enhanced Transformer with Rotary Position Embedding",
+        "Introduction"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "What weights initialization scheme is used for the linear projections and embeddings?",
+      "why_it_matters": "Incorrect initialisation can cause vanishing or exploding gradients, preventing the model from training successfully.",
+      "severity": "significant",
+      "searched": [
+        "RoPE with linear attention:",
+        "Preliminary",
+        "Relative position embedding",
+        "Fine-tuning on GLUE tasks"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "What are the weight decay coefficients for the optimisers?",
+      "why_it_matters": "Without weight decay settings, regularisation differs from the paper and generalisation may be affected.",
+      "severity": "significant",
+      "searched": [
+        "Preliminary",
+        "Relative position embedding",
+        "RoPE with linear attention:",
+        "Fine-tuning on GLUE tasks",
+        "Long-term decay of RoPE"
+      ],
+      "conventional_default": "0.01",
+      "phase": "run"
+    },
+    {
+      "question": "Does the pre-training use gradient clipping and what is the maximum gradient norm?",
+      "why_it_matters": "Without gradient clipping, exploding gradients can destabilize Transformer pre-training.",
+      "severity": "significant",
+      "searched": [
+        "Implementation details",
+        "Pre-training",
+        "Results"
+      ],
+      "conventional_default": "1.0",
+      "phase": "run"
+    },
+    {
+      "question": "How is the input text tokenised and preprocessed for pre-training?",
+      "why_it_matters": "Different tokenisers change the vocabulary and token IDs, making it impossible to load the pre-trained weights.",
+      "severity": "significant",
+      "searched": [
+        "Performer with RoPE",
+        "Pre-training",
+        "Results",
+        "Downstream Tasks & Dataset"
+      ],
+      "conventional_default": "WordPiece tokenizer",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/ZhuiyiTechnology/roformer"
+}

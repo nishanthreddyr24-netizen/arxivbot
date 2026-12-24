@@ -1,0 +1,12 @@
+# Not needed to run it, and secrets and caches must never leave this machine.
+.env*
+.git
+.arxivbot_cache
+__pycache__
+*.pyc
+.pytest_cache
+tests
+eval
+site/node_modules
+site/.next
+site/tsconfig.tsbuildinfo

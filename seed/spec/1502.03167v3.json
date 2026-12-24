@@ -1,0 +1,360 @@
+{
+  "arxiv_id": "1502.03167v3",
+  "title": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:11:54.698039Z"
+  },
+  "summary": "Training Deep Neural Networks is complicated by the fact that the distribution of each layer's inputs changes during training, as the parameters of the previous layers change. This slows down the training by requiring lower learning rates and careful parameter initialization, and makes it notoriously hard to train models with saturating nonlinearities. We refer to this phenomenon as internal covariate shift, and address the problem by normalizing layer inputs. Our method draws its strength from making normalization a part of the model architecture and performing the normalization for each training mini-batch. Batch Normalization allows us to use much higher learning rates and be less careful about initialization. It also acts as a regularizer, in some cases eliminating the need for Dropout. Applied to a state-of-the-art image classification model, Batch Normalization achieves the same accuracy with 14 times fewer training steps, and beats the original model by a significant margin. Using an ensemble of batch-normalized networks, we improve upon the best published result on ImageNet classification: reaching 4.9% top-5 validation error (and 4.8% test error), exceeding the accuracy of human raters.",
+  "components": [
+    {
+      "name": "Batch Normalizing Transform",
+      "kind": "procedure",
+      "role": "Normalizes a mini-batch of activations and applies learnable scale and shift parameters.",
+      "procedure": [
+        {
+          "text": "\\mu_\\setB \\leftarrow \\frac{1}{m}\\sum_{i=1}^m x_i"
+        },
+        {
+          "text": "\\sigma_\\setB^2 \\leftarrow \\frac{1}{m}\\sum_{i=1}^m (x_i-\\mu_\\setB)^2"
+        },
+        {
+          "text": "\\xhat_i \\leftarrow \\frac{x_i-\\mu_\\setB}{\\sqrt{\\sigma_\\setB^2+\\epsilon}}"
+        },
+        {
+          "text": "y_i \\leftarrow \\gamma\\xhat_i + \\beta  \n  \\equiv\\BN{x_i}{\\gamma,\\beta}"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x_{1\\ldots m}",
+          "shape": [
+            "m"
+          ],
+          "description": "Values of x over a mini-batch"
+        },
+        {
+          "name": "\\gamma",
+          "shape": [],
+          "description": "Parameters to be learned"
+        },
+        {
+          "name": "\\beta",
+          "shape": [],
+          "description": "Parameters to be learned"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "y_{1\\ldots m}",
+          "shape": [
+            "m"
+          ],
+          "description": "Linear transformations of the normalized values"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\mu_\\setB \\leftarrow \\frac{1}{m}\\sum_{i=1}^m x_i",
+          "description": "mini-batch mean",
+          "implements": "Batch Normalizing Transform"
+        },
+        {
+          "latex": "\\sigma_\\setB^2 \\leftarrow \\frac{1}{m}\\sum_{i=1}^m (x_i-\\mu_\\setB)^2",
+          "description": "mini-batch variance",
+          "provenance": {
+            "section": "Normalization via Mini-Batch Statistics",
+            "quote": "2 &\\leftarrow \\frac{1}{m}\\sum_{i=1}^m (x_i-\\mu_\\setB)^2",
+            "char_start": 17399,
+            "char_end": 17454
+          },
+          "implements": "Batch Normalizing Transform"
+        },
+        {
+          "latex": "\\xhat_i \\leftarrow \\frac{x_i-\\mu_\\setB}{\\sqrt{\\sigma_\\setB^2+\\epsilon}}",
+          "description": "normalize",
+          "implements": "Batch Normalizing Transform"
+        },
+        {
+          "latex": "y_i \\leftarrow \\gamma\\xhat_i + \\beta \\equiv\\BN{x_i}{\\gamma,\\beta}",
+          "description": "scale and shift",
+          "implements": "Batch Normalizing Transform"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "constant added to mini-batch variance for numerical stability",
+          "symbol": "\\epsilon",
+          "value": "\\epsilon",
+          "confidence": "derived",
+          "provenance": {
+            "section": "Normalization via Mini-Batch Statistics",
+            "quote": "In the algorithm, $\\epsilon$ is a constant added to the mini-batch variance for numerical stability.",
+            "char_start": 16810,
+            "char_end": 16911
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "Dropout probability",
+      "value": "5%",
+      "applies_to": "ensemble",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Ensemble Classification",
+        "quote": "For our ensemble, we used 6 networks. Each was based on {\\sl BN-x30}, modified via some of the following: increased initial weights in the convolutional layers; using Dropout (with the Dropout probability of 5\\% or 10\\%, vs. 40\\% for the original Inception); and using non-convolutional, per-activation Batch Normalization with last hidden layers of the model.",
+        "char_start": 40459,
+        "char_end": 40819
+      }
+    },
+    {
+      "name": "Dropout probability",
+      "value": "10%",
+      "applies_to": "ensemble",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Ensemble Classification",
+        "quote": "For our ensemble, we used 6 networks. Each was based on {\\sl BN-x30}, modified via some of the following: increased initial weights in the convolutional layers; using Dropout (with the Dropout probability of 5\\% or 10\\%, vs. 40\\% for the original Inception); and using non-convolutional, per-activation Batch Normalization with last hidden layers of the model.",
+        "char_start": 40459,
+        "char_end": 40819
+      }
+    },
+    {
+      "name": "How are weights initialized in the network",
+      "value": "Weights are initialized to small random Gaussian values.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Activations over time",
+        "quote": "Each hidden layer computes $\\vy = g(W\\vu+\\vb)$ with sigmoid nonlinearity, and the weights $W$ initialized to small random Gaussian values.",
+        "char_start": 29764,
+        "char_end": 29904
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "How is the learning rate decay scheduled and what is its decay rate or step interval",
+      "value": "The learning rate was decayed exponentially.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Accelerating BN Networks",
+        "quote": "In training Inception, learning rate was decayed exponentially.",
+        "char_start": 35460,
+        "char_end": 35523
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What multi-crop evaluation strategy or number of crops per image is used during inference for single-network classification",
+      "value": "A single crop per image.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "ImageNet classification",
+        "quote": "All networks are evaluated as training progresses by computing the validation accuracy $@1$, i.e. the probability of predicting the correct label out of 1000 possibilities, on a held-out set, using a single crop per image.",
+        "char_start": 33052,
+        "char_end": 33274
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "cross-entropy loss",
+    "optimizer": "Stochastic Gradient Descent with momentum",
+    "schedule": "exponentially",
+    "hyperparameters": [
+      {
+        "name": "mini-batch size",
+        "symbol": "m",
+        "value": "m",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Introduction",
+          "quote": "With SGD, the training proceeds in steps, and at each step we consider a {\\em mini-batch} $\\vx_{1\\ldots m}$ of size $m$.",
+          "char_start": 3726,
+          "char_end": 3846
+        }
+      },
+      {
+        "name": "learning rate",
+        "symbol": "\\alpha",
+        "value": "\\alpha",
+        "confidence": "derived",
+        "provenance": {
+          "section": "Introduction",
+          "quote": "(for batch size $m$ and learning rate $\\alpha$) is exactly equivalent to that for a stand-alone network $F_2$ with input $\\vx$.",
+          "char_start": 5874,
+          "char_end": 6001
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "symbol": "m",
+        "value": "m>1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training and Inference with Batch-Normalized Networks",
+          "quote": "A model employing Batch Normalization can be trained using batch gradient descent, or Stochastic Gradient Descent with a mini-batch size $m>1$, or with any of its variants such as Adagrad \\cite{adagrad}.",
+          "char_start": 21120,
+          "char_end": 21323
+        }
+      },
+      {
+        "name": "number of steps",
+        "value": "50000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Activations over time",
+          "quote": "We trained the network for 50000 steps, with 60 examples per mini-batch.",
+          "char_start": 30027,
+          "char_end": 30100
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "value": "60",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Activations over time",
+          "quote": "We trained the network for 50000 steps, with 60 examples per mini-batch.",
+          "char_start": 30027,
+          "char_end": 30100
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "value": "32",
+        "confidence": "stated",
+        "provenance": {
+          "section": "ImageNet classification",
+          "quote": "cite{momentum}, using the mini-batch size of 32.",
+          "char_start": 32897,
+          "char_end": 32945
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "0.0015",
+        "applies_to": "Inception",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Single-Network Classification",
+          "quote": "\\netw{Inception}: the network described at the beginning of Section \\ref{sec-results}, trained with the initial learning rate of 0.0015.",
+          "char_start": 36652,
+          "char_end": 36788
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "0.0075",
+        "applies_to": "BN-x5",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Single-Network Classification",
+          "quote": "\\netw{BN-x5}: Inception with Batch Normalization and the modifications in Sec.~\\ref{sec-accelerating}. The initial learning rate was increased by a factor of 5, to 0.0075.",
+          "char_start": 36880,
+          "char_end": 37052
+        }
+      },
+      {
+        "name": "initial learning rate",
+        "value": "0.045",
+        "applies_to": "BN-x30",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Single-Network Classification",
+          "quote": "\\netw{BN-x30}: Like \\netw{BN-x5}, but with the initial learning rate 0.045 (30 times that of Inception).",
+          "char_start": 37165,
+          "char_end": 37270
+        }
+      }
+    ],
+    "datasets": [
+      "MNIST",
+      "ImageNet",
+      "LSVRC2012"
+    ],
+    "hardware": "large-scale, distributed architecture (similar to [dist-belief])",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What is masked or padded, and with what value?",
+      "why_it_matters": "Incorrect padding or masking values will alter the mini-batch mean and variance computed by Batch Normalization.",
+      "severity": "significant",
+      "searched": [
+        "Normalization via Mini-Batch Statistics",
+        "Batch Normalization enables higher learning rates",
+        "Introduction"
+      ],
+      "conventional_default": "Zero padding",
+      "phase": "build"
+    },
+    {
+      "question": "What are the momentum coefficient and weight decay values for the optimizer in Stochastic Gradient Descent with momentum?",
+      "why_it_matters": "Incorrect momentum or weight decay settings will alter convergence dynamics and prevent reproducing the reported training speed and accuracy.",
+      "severity": "significant",
+      "searched": [
+        "Introduction",
+        "ImageNet classification",
+        "Accelerating BN Networks",
+        "Training and Inference with Batch-Normalized Networks"
+      ],
+      "conventional_default": "momentum=0.9, weight_decay=0.0001",
+      "phase": "run"
+    },
+    {
+      "question": "What is the total number of training steps or epochs used when training the ImageNet Inception models?",
+      "why_it_matters": "Stopping too early prevents the model from reaching convergence, while training too long wastes compute.",
+      "severity": "significant",
+      "searched": [
+        "Accelerating BN Networks",
+        "Activations over time",
+        "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
+        "Introduction",
+        "Variant of the Inception Model Used"
+      ],
+      "conventional_default": "epochs=100",
+      "phase": "run"
+    },
+    {
+      "question": "What are the specific data augmentation, photometric distortion, and preprocessing operations applied to input images?",
+      "why_it_matters": "Different image scaling, cropping, or color distortion changes the input distribution and affects validation accuracy.",
+      "severity": "significant",
+      "searched": [
+        "Accelerating BN Networks",
+        "Activations over time",
+        "ImageNet classification",
+        "Normalization via Mini-Batch Statistics",
+        "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift"
+      ],
+      "conventional_default": "random crop, horizontal flip, color jitter",
+      "phase": "run"
+    },
+    {
+      "question": "How is the final model checkpoint chosen: by taking the last step, best validation performance, or averaging weights?",
+      "why_it_matters": "Selecting a suboptimal checkpoint can significantly degrade the reported classification error rate.",
+      "severity": "minor",
+      "searched": [
+        "Ensemble Classification",
+        "Introduction",
+        "Activations over time",
+        "Single-Network Classification",
+        "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift"
+      ],
+      "conventional_default": "final checkpoint",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true
+}

@@ -1,0 +1,829 @@
+{
+  "arxiv_id": "1907.11692v1",
+  "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:01:43.991223Z"
+  },
+  "summary": "Language model pretraining has led to significant performance gains but careful comparison between different approaches is challenging. Training is computationally expensive, often done on private datasets of different sizes, and, as we will show, hyperparameter choices have significant impact on the final results. We present a replication study of BERT pretraining (Devlin et al., 2019) that carefully measures the impact of many key hyperparameters and training data size. We find that BERT was significantly undertrained, and can match or exceed the performance of every model published after it. Our best model achieves state-of-the-art results on GLUE, RACE and SQuAD. These results highlight the importance of previously overlooked design choices, and raise questions about the source of recently reported improvements. We release our models and code.",
+  "components": [
+    {
+      "name": "Masked Language Model (MLM)",
+      "kind": "loss",
+      "role": "The MLM objective is a cross-entropy loss on predicting the masked tokens.",
+      "procedure": [
+        {
+          "text": "A random sample of the tokens in the input sequence is selected and replaced with the special token [\\mathit{MASK}].",
+          "provenance": {
+            "section": "Masked Language Model (MLM)",
+            "quote": "A random sample of the tokens in the input sequence is selected and replaced with the special token $[\\mathit{MASK}]$.",
+            "char_start": 7662,
+            "char_end": 7780
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "The MLM objective is a cross-entropy loss on predicting the masked tokens.",
+          "description": "The MLM objective is a cross-entropy loss on predicting the masked tokens.",
+          "provenance": {
+            "section": "Masked Language Model (MLM)",
+            "quote": "The MLM objective is a cross-entropy loss on predicting the masked tokens.",
+            "char_start": 7781,
+            "char_end": 7855
+          },
+          "implements": "Masked Language Model (MLM)"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "percentage of input tokens selected for possible replacement",
+          "value": "15%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Masked Language Model (MLM)",
+            "quote": "BERT uniformly selects 15\\% of the input tokens for possible replacement.",
+            "char_start": 7856,
+            "char_end": 7929
+          }
+        },
+        {
+          "name": "percentage of selected tokens replaced with [MASK]",
+          "value": "80%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Masked Language Model (MLM)",
+            "quote": "Of the selected tokens, 80\\% are replaced with $[\\mathit{MASK}]$, 10\\% are left unchanged, and 10\\% are replaced by a randomly selected vocabulary token.",
+            "char_start": 7930,
+            "char_end": 8083
+          }
+        },
+        {
+          "name": "percentage of selected tokens left unchanged",
+          "value": "10%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Masked Language Model (MLM)",
+            "quote": "Of the selected tokens, 80\\% are replaced with $[\\mathit{MASK}]$, 10\\% are left unchanged, and 10\\% are replaced by a randomly selected vocabulary token.",
+            "char_start": 7930,
+            "char_end": 8083
+          }
+        },
+        {
+          "name": "percentage of selected tokens replaced by a randomly selected vocabulary token",
+          "value": "10%",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Masked Language Model (MLM)",
+            "quote": "Of the selected tokens, 80\\% are replaced with $[\\mathit{MASK}]$, 10\\% are left unchanged, and 10\\% are replaced by a randomly selected vocabulary token.",
+            "char_start": 7930,
+            "char_end": 8083
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Masked Language Model (MLM)",
+        "quote": "The MLM objective is a cross-entropy loss on predicting the masked tokens.",
+        "char_start": 7781,
+        "char_end": 7855
+      }
+    },
+    {
+      "name": "Next Sentence Prediction (NSP)",
+      "kind": "loss",
+      "role": "NSP is a binary classification loss for predicting whether two segments follow each other in the original text.",
+      "procedure": [
+        {
+          "text": "Positive examples are taken by taking consecutive sentences from the text corpus.",
+          "provenance": {
+            "section": "Next Sentence Prediction (NSP)",
+            "quote": "Positive examples are created by taking consecutive sentences from the text corpus.",
+            "char_start": 8529,
+            "char_end": 8612
+          }
+        },
+        {
+          "text": "Negative examples are created by pairing segments from different documents.",
+          "provenance": {
+            "section": "Next Sentence Prediction (NSP)",
+            "quote": "Negative examples are created by pairing segments from different documents.",
+            "char_start": 8613,
+            "char_end": 8688
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Next Sentence Prediction (NSP)",
+        "quote": "NSP is a binary classification loss for predicting whether two segments follow each other in the original text.",
+        "char_start": 8417,
+        "char_end": 8528
+      }
+    },
+    {
+      "name": "dynamic masking",
+      "kind": "procedure",
+      "role": "We generate the masking pattern every time we feed a sequence to the model.",
+      "procedure": [
+        {
+          "text": "We generate the masking pattern every time we feed a sequence to the model.",
+          "provenance": {
+            "section": "Static vs. Dynamic Masking",
+            "quote": "we generate the masking pattern every time we feed a sequence to the model.",
+            "char_start": 17471,
+            "char_end": 17546
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Static vs. Dynamic Masking",
+        "quote": "We compare this strategy with \\emph{dynamic masking} where we generate the masking pattern every time we feed a sequence to the model.",
+        "char_start": 17412,
+        "char_end": 17546
+      }
+    },
+    {
+      "name": "byte-level BPE",
+      "kind": "data",
+      "role": "A byte-level BPE vocabulary containing 50K subword units is used without any additional preprocessing or tokenization of the input.",
+      "procedure": [
+        {
+          "text": "A byte-level BPE vocabulary containing 50K subword units is used without any additional preprocessing or tokenization of the input.",
+          "provenance": {
+            "section": "Text Encoding",
+            "quote": "ewcite{radford2019language}, we instead consider training BERT with a larger byte-level BPE vocabulary containing 50K subword units, without any additional preprocessing or tokenization of the input.",
+            "char_start": 27271,
+            "char_end": 27470
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "vocabulary size",
+          "value": "50K",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Text Encoding",
+            "quote": "Following \\newcite{radford2019language}, we instead consider training BERT with a larger byte-level BPE vocabulary containing 50K subword units, without any additional preprocessing or tokenization of the input.",
+            "char_start": 27259,
+            "char_end": 27470
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      }
+    },
+    {
+      "name": "full-sentences",
+      "kind": "data",
+      "role": "Packs inputs with full sentences sampled contiguously from one or more documents up to a maximum length of 512 tokens, crossing document boundaries with an extra separator token.",
+      "procedure": [
+        {
+          "text": "Packs inputs with full sentences sampled contiguously from one or more documents up to a maximum length of 512 tokens, crossing document boundaries with an extra separator token.",
+          "provenance": {
+            "section": "Model Input Format and Next Sentence Prediction",
+            "quote": "Each input is packed with full sentences sampled contiguously from one or more documents, such that the total length is at most 512 tokens.",
+            "char_start": 21645,
+            "char_end": 21784
+          }
+        },
+        {
+          "text": "When we reach the end of one document, we begin sampling sentences from the next document and add an extra separator token between documents.",
+          "provenance": {
+            "section": "Model Input Format and Next Sentence Prediction",
+            "quote": "Inputs may cross document boundaries. When we reach the end of one document, we begin sampling sentences from the next document and add an extra separator token between documents.",
+            "char_start": 21785,
+            "char_end": 21964
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Model Input Format and Next Sentence Prediction",
+        "quote": "Each input is packed with full sentences sampled contiguously from one or more documents, such that the total length is at most 512 tokens.",
+        "char_start": 21645,
+        "char_end": 21784
+      }
+    },
+    {
+      "name": "doc-sentences",
+      "kind": "data",
+      "role": "Constructs inputs similarly to full-sentences except that they may not cross document boundaries.",
+      "procedure": [
+        {
+          "text": "Constructs inputs similarly to full-sentences except that they may not cross document boundaries.",
+          "provenance": {
+            "section": "Model Input Format and Next Sentence Prediction",
+            "quote": "Inputs are constructed similarly to \\textsc{full-sentences}, except that they may not cross document boundaries.",
+            "char_start": 22019,
+            "char_end": 22131
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "sequence",
+        "ordering": "ordered",
+        "regime": "self_supervised",
+        "norm_position": "unspecified"
+      },
+      "provenance": {
+        "section": "Model Input Format and Next Sentence Prediction",
+        "quote": "Inputs are constructed similarly to \\textsc{full-sentences}, except that they may not cross document boundaries.",
+        "char_start": 22019,
+        "char_end": 22131
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "activation function",
+      "value": "GELU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Optimization",
+        "quote": "BERT trains with a dropout of 0.1 on all layers and attention weights, and a GELU activation function",
+        "char_start": 9295,
+        "char_end": 9396
+      }
+    },
+    {
+      "name": "maximum sequence length",
+      "symbol": "T",
+      "value": "512",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Optimization",
+        "quote": "Models are pretrained for $S=\\text{1,000,000}$ updates, with minibatches containing $B=\\text{256}$ sequences of maximum length $T=\\text{512}$ tokens.",
+        "char_start": 9423,
+        "char_end": 9572
+      }
+    },
+    {
+      "name": "number of layers",
+      "symbol": "L",
+      "value": "12",
+      "applies_to": "BERT_{base}",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Training Procedure Analysis",
+        "quote": "Specifically, we begin by training BERT models with the same configuration as BERT$_{\\textsc{base}}$ ($L=12$, $H=768$, $A=12$, 110M params).",
+        "char_start": 16691,
+        "char_end": 16831
+      }
+    },
+    {
+      "name": "hidden dimension",
+      "symbol": "H",
+      "value": "768",
+      "applies_to": "BERT_{base}",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Training Procedure Analysis",
+        "quote": "Specifically, we begin by training BERT models with the same configuration as BERT$_{\\textsc{base}}$ ($L=12$, $H=768$, $A=12$, 110M params).",
+        "char_start": 16691,
+        "char_end": 16831
+      }
+    },
+    {
+      "name": "number of self-attention heads",
+      "symbol": "A",
+      "value": "12",
+      "applies_to": "BERT_{base}",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Training Procedure Analysis",
+        "quote": "Specifically, we begin by training BERT models with the same configuration as BERT$_{\\textsc{base}}$ ($L=12$, $H=768$, $A=12$, 110M params).",
+        "char_start": 16691,
+        "char_end": 16831
+      }
+    },
+    {
+      "name": "vocabulary size",
+      "value": "30K",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Text Encoding",
+        "quote": "The original BERT implementation~\\cite{devlin2018bert} uses a character-level BPE vocabulary of size 30K, which is learned after preprocessing the input with heuristic tokenization rules.",
+        "char_start": 27071,
+        "char_end": 27258
+      }
+    },
+    {
+      "name": "number of layers",
+      "symbol": "L",
+      "value": "24",
+      "confidence": "stated",
+      "provenance": {
+        "section": "ourmodel",
+        "quote": "To help disentangle the importance of these factors from other modeling choices (e.g., the pretraining objective), we begin by training \\ourmodel{} following the \\bertlarge{} architecture ($L=24$, $H=1024$, $A=16$, 355M parameters).",
+        "char_start": 30842,
+        "char_end": 31074
+      }
+    },
+    {
+      "name": "hidden size",
+      "symbol": "H",
+      "value": "1024",
+      "confidence": "stated",
+      "provenance": {
+        "section": "ourmodel",
+        "quote": "To help disentangle the importance of these factors from other modeling choices (e.g., the pretraining objective), we begin by training \\ourmodel{} following the \\bertlarge{} architecture ($L=24$, $H=1024$, $A=16$, 355M parameters).",
+        "char_start": 30842,
+        "char_end": 31074
+      }
+    },
+    {
+      "name": "number of attention heads",
+      "symbol": "A",
+      "value": "16",
+      "confidence": "stated",
+      "provenance": {
+        "section": "ourmodel",
+        "quote": "To help disentangle the importance of these factors from other modeling choices (e.g., the pretraining objective), we begin by training \\ourmodel{} following the \\bertlarge{} architecture ($L=24$, $H=1024$, $A=16$, 355M parameters).",
+        "char_start": 30842,
+        "char_end": 31074
+      }
+    },
+    {
+      "name": "number of parameters",
+      "value": "355M",
+      "confidence": "stated",
+      "provenance": {
+        "section": "ourmodel",
+        "quote": "To help disentangle the importance of these factors from other modeling choices (e.g., the pretraining objective), we begin by training \\ourmodel{} following the \\bertlarge{} architecture ($L=24$, $H=1024$, $A=16$, 355M parameters).",
+        "char_start": 30842,
+        "char_end": 31074
+      }
+    },
+    {
+      "name": "maximum sequence length",
+      "value": "128",
+      "applies_to": "RACE task question-answer truncation",
+      "confidence": "stated",
+      "provenance": {
+        "section": "RACE Results",
+        "quote": "We truncate question-answer pairs that are longer than 128 tokens and, if needed, the passage so that the total length is at most 512 tokens.",
+        "char_start": 41834,
+        "char_end": 41975
+      }
+    },
+    {
+      "name": "Where is dropout or other regularisation applied",
+      "value": "Dropout of 0.1 is applied on all layers and attention weights.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Optimization",
+        "quote": "BERT trains with a dropout of 0.1 on all layers and attention weights, and a GELU activation function~\\cite{hendrycks2016gelu}.",
+        "char_start": 9295,
+        "char_end": 9422
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What numerical precision or a constant added for stability is used",
+      "value": "Mixed precision floating point arithmetic is used.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation",
+        "quote": "We train with mixed precision floating point arithmetic on DGX-1 machines, each with 8 $\\times$ 32GB Nvidia V100 GPUs interconnected by Infiniband~\\cite{micikevicius2018mixed}.",
+        "char_start": 10929,
+        "char_end": 11105
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "What is the gradient clipping threshold used during pretraining",
+      "value": "0.0",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Conclusion",
+        "quote": "Gradient Clipping & 0.0 & 0.0 \\\\",
+        "char_start": 46493,
+        "char_end": 46525
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "cross-entropy loss on predicting the masked tokens",
+    "optimizer": "Adam",
+    "schedule": "The learning rate is warmed up over the first 10,000 steps to a peak value of 1e-4, and then linearly decayed.",
+    "hyperparameters": [
+      {
+        "name": "beta_1",
+        "symbol": "\\beta_1",
+        "value": "0.9",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "1 = 0.9$, $\\beta_2= 0.999$, $\\epsilon = \\text{1e-6}$ and $L_2$ weight decay of $0.01$.",
+          "char_start": 9097,
+          "char_end": 9183
+        }
+      },
+      {
+        "name": "beta_2",
+        "symbol": "\\beta_2",
+        "value": "0.999",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "1 = 0.9$, $\\beta_2= 0.999$, $\\epsilon = \\text{1e-6}$ and $L_2$ weight decay of $0.01$.",
+          "char_start": 9097,
+          "char_end": 9183
+        }
+      },
+      {
+        "name": "epsilon",
+        "symbol": "\\epsilon",
+        "value": "1e-6",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "1 = 0.9$, $\\beta_2= 0.999$, $\\epsilon = \\text{1e-6}$ and $L_2$ weight decay of $0.01$.",
+          "char_start": 9097,
+          "char_end": 9183
+        }
+      },
+      {
+        "name": "L_2 weight decay",
+        "value": "0.01",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "1 = 0.9$, $\\beta_2= 0.999$, $\\epsilon = \\text{1e-6}$ and $L_2$ weight decay of $0.01$.",
+          "char_start": 9097,
+          "char_end": 9183
+        }
+      },
+      {
+        "name": "warmup steps",
+        "value": "10,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "The learning rate is warmed up over the first 10,000 steps to a peak value of 1e-4, and then linearly decayed.",
+          "char_start": 9184,
+          "char_end": 9294
+        }
+      },
+      {
+        "name": "peak learning rate",
+        "symbol": "\\alpha",
+        "value": "1e-4",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "The learning rate is warmed up over the first 10,000 steps to a peak value of 1e-4, and then linearly decayed.",
+          "char_start": 9184,
+          "char_end": 9294
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "0.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "BERT trains with a dropout of 0.1 on all layers and attention weights, and a GELU activation function",
+          "char_start": 9295,
+          "char_end": 9396
+        }
+      },
+      {
+        "name": "number of updates",
+        "symbol": "S",
+        "value": "1,000,000",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "Models are pretrained for $S=\\text{1,000,000}$ updates, with minibatches containing $B=\\text{256}$ sequences of maximum length $T=\\text{512}$ tokens.",
+          "char_start": 9423,
+          "char_end": 9572
+        }
+      },
+      {
+        "name": "batch size",
+        "symbol": "B",
+        "value": "256",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Optimization",
+          "quote": "Models are pretrained for $S=\\text{1,000,000}$ updates, with minibatches containing $B=\\text{256}$ sequences of maximum length $T=\\text{512}$ tokens.",
+          "char_start": 9423,
+          "char_end": 9572
+        }
+      },
+      {
+        "name": "beta_2",
+        "symbol": "\\beta_2",
+        "value": "0.98",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation",
+          "quote": "Similarly, we found setting $\\beta_2 = 0.98$ to improve stability when training with large batch sizes.",
+          "char_start": 10569,
+          "char_end": 10672
+        }
+      },
+      {
+        "name": "steps",
+        "value": "1M",
+        "applies_to": "Table 1 first row",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training with large batches",
+          "quote": "256 & 1M & 1e-4 & 3.99 & 84.7 & 92.7 \\",
+          "char_start": 24573,
+          "char_end": 24611
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "2K",
+        "applies_to": "Table 1 second row",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training with large batches",
+          "quote": "2K & 125K & 7e-4 & \\textbf{3.68} & \\textbf{85.2} & \\textbf{92.9} \\",
+          "char_start": 24613,
+          "char_end": 24679
+        }
+      },
+      {
+        "name": "steps",
+        "value": "125K",
+        "applies_to": "Table 1 second row",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training with large batches",
+          "quote": "2K & 125K & 7e-4 & \\textbf{3.68} & \\textbf{85.2} & \\textbf{92.9} \\",
+          "char_start": 24613,
+          "char_end": 24679
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "7e-4",
+        "applies_to": "Table 1 second row",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training with large batches",
+          "quote": "2K & 125K & 7e-4 & \\textbf{3.68} & \\textbf{85.2} & \\textbf{92.9} \\",
+          "char_start": 24613,
+          "char_end": 24679
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "8K",
+        "applies_to": "Table 1 third row",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training with large batches",
+          "quote": "8K & 31K & 1e-3 & 3.77 & 84.6 & 92.8 \\",
+          "char_start": 24681,
+          "char_end": 24719
+        }
+      },
+      {
+        "name": "steps",
+        "value": "31K",
+        "applies_to": "Table 1 third row",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training with large batches",
+          "quote": "8K & 31K & 1e-3 & 3.77 & 84.6 & 92.8 \\",
+          "char_start": 24681,
+          "char_end": 24719
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "1e-3",
+        "applies_to": "Table 1 third row",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Training with large batches",
+          "quote": "8K & 31K & 1e-3 & 3.77 & 84.6 & 92.8 \\",
+          "char_start": 24681,
+          "char_end": 24719
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "GLUE single-task fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE Results",
+          "quote": "We consider a limited hyperparameter sweep for each task, with batch sizes $\\in \\{16, 32\\}$ and learning rates $\\in \\{1e-5, 2e-5, 3e-5\\}$, with a linear warmup for the first 6\\% of steps followed by a linear decay to 0.",
+          "char_start": 34769,
+          "char_end": 34988
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "32",
+        "applies_to": "GLUE single-task fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE Results",
+          "quote": "We consider a limited hyperparameter sweep for each task, with batch sizes $\\in \\{16, 32\\}$ and learning rates $\\in \\{1e-5, 2e-5, 3e-5\\}$, with a linear warmup for the first 6\\% of steps followed by a linear decay to 0.",
+          "char_start": 34769,
+          "char_end": 34988
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "1e-5",
+        "applies_to": "GLUE single-task fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE Results",
+          "quote": "We consider a limited hyperparameter sweep for each task, with batch sizes $\\in \\{16, 32\\}$ and learning rates $\\in \\{1e-5, 2e-5, 3e-5\\}$, with a linear warmup for the first 6\\% of steps followed by a linear decay to 0.",
+          "char_start": 34769,
+          "char_end": 34988
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "2e-5",
+        "applies_to": "GLUE single-task fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE Results",
+          "quote": "We consider a limited hyperparameter sweep for each task, with batch sizes $\\in \\{16, 32\\}$ and learning rates $\\in \\{1e-5, 2e-5, 3e-5\\}$, with a linear warmup for the first 6\\% of steps followed by a linear decay to 0.",
+          "char_start": 34769,
+          "char_end": 34988
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "3e-5",
+        "applies_to": "GLUE single-task fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE Results",
+          "quote": "We consider a limited hyperparameter sweep for each task, with batch sizes $\\in \\{16, 32\\}$ and learning rates $\\in \\{1e-5, 2e-5, 3e-5\\}$, with a linear warmup for the first 6\\% of steps followed by a linear decay to 0.",
+          "char_start": 34769,
+          "char_end": 34988
+        }
+      },
+      {
+        "name": "warmup proportion",
+        "value": "6%",
+        "applies_to": "GLUE single-task fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE Results",
+          "quote": "We consider a limited hyperparameter sweep for each task, with batch sizes $\\in \\{16, 32\\}$ and learning rates $\\in \\{1e-5, 2e-5, 3e-5\\}$, with a linear warmup for the first 6\\% of steps followed by a linear decay to 0.",
+          "char_start": 34769,
+          "char_end": 34988
+        }
+      },
+      {
+        "name": "number of epochs",
+        "value": "10",
+        "applies_to": "GLUE single-task fine-tuning",
+        "confidence": "stated",
+        "provenance": {
+          "section": "GLUE Results",
+          "quote": "We finetune for 10 epochs and perform early stopping based on each task's evaluation metric on the dev set.",
+          "char_start": 34989,
+          "char_end": 35096
+        }
+      },
+      {
+        "name": "training steps",
+        "value": "1M",
+        "applies_to": "BERT-base original training",
+        "confidence": "guess"
+      }
+    ],
+    "datasets": [
+      "BookCorpus",
+      "Wikipedia",
+      "CC-News",
+      "OpenWebText",
+      "Stories"
+    ],
+    "hardware": "DGX-1 machines, each with 8 $\\times$ 32GB Nvidia V100 GPUs interconnected by Infiniband",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "What is the normalisation used, where does it sit, and what is its epsilon?",
+      "why_it_matters": "Wrong placement or epsilon choices lead to training divergence or degraded performance.",
+      "severity": "blocking",
+      "searched": [
+        "Optimization",
+        "Implementation",
+        "Conclusion"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "What is the order of two operations the text does not order?",
+      "why_it_matters": "Incorrect nesting of operations changes the mathematical function computed.",
+      "severity": "blocking",
+      "searched": [],
+      "phase": "build"
+    },
+    {
+      "question": "Whether parameters are shared or separate",
+      "why_it_matters": "Sharing parameters incorrectly changes model capacity and optimisation dynamics.",
+      "severity": "blocking",
+      "searched": [
+        "Implementation",
+        "Data",
+        "Model Input Format and Next Sentence Prediction",
+        "GLUE Results",
+        "Pretraining Hyperparameters"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "Do the query, key and value projections in Multi-Head Attention have bias terms?",
+      "why_it_matters": "Omitting a bias term shifts the function class represented by the projection.",
+      "severity": "significant",
+      "searched": [
+        "Optimization",
+        "Task-specific modifications",
+        "SQuAD",
+        "SQuAD Results",
+        "Finetuning Hyperparameters"
+      ],
+      "phase": "build"
+    },
+    {
+      "question": "What happens at a boundary: the first or last element, step or index?",
+      "why_it_matters": "Off-by-one errors corrupt token embeddings and sequence lengths.",
+      "severity": "minor",
+      "searched": [
+        "Results",
+        "Optimization",
+        "Setup",
+        "Implementation"
+      ],
+      "phase": "build"
+    }
+  ],
+  "gaps_checked": true,
+  "official_repo": "https://github.com/pytorch/fairseq"
+}

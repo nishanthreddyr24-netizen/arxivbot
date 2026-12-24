@@ -275,23 +275,33 @@ paper before it is shown. That audit has not been repeated on this version.
 
 ## Deploying
 
-Two deployments, and the difference is who pays for inference.
+`vercel.json` describes both halves, the Next.js site and the Python API, as
+one Vercel project ([Services](https://vercel.com/docs/services), in beta).
+From the root of the repository:
 
-**Your own.** Set `GEMINI_API_KEY` and run it. Any paper on arXiv, no limits
-beyond your own quota. This is the intended way to use it.
+    vercel deploy --prod
 
-**A public demo.** Set `ARXIVBOT_DEMO=1` and the deployment can no longer spend
-your quota: extraction is limited to papers already in the store, and
-generation is served from the model cache or refused. This is enforced in the
-model layer by `LLMConfig.cache_only`, which raises `CacheMiss` rather than
-calling the provider, so it does not depend on every endpoint remembering to
-behave. Seed what the demo should hold before deploying:
+It opens with the papers in `seed/` already read, and what else it can do
+depends on what you give it:
 
-    python eval/build_specs.py 1706.03762 1512.03385 2010.11929 1609.02907
+| Set in the Vercel project | What the site does |
+|---|---|
+| nothing | Read-only. The shipped papers, and code and answers already written |
+| `GEMINI_API_KEY` | Reads any paper on arXiv, writes, audits and answers, on your quota |
+| a private Blob store | Keeps papers visitors read. Without one they go when the server idles |
+
+Read-only is enforced in the model layer by `LLMConfig.cache_only`, which
+raises `CacheMiss` rather than calling the provider, so it does not depend on
+every endpoint remembering to behave. `ARXIVBOT_DEMO=1` forces it even with a
+key. There are no accounts and no limit per visitor yet, so on a public site
+with a key, anyone can use up your quota.
+
+To change what ships, read the papers and pack them again:
+
     python eval/seed_demo.py
 
-Composing two papers costs nothing in either mode: the conflict ledger is
-computed from the stored specs, with no model involved.
+None of this needs Vercel. The API is an ordinary FastAPI app and runs
+anywhere Python does. Combining two papers never calls a model.
 
 Also worth setting in public: `ALLOWED_ORIGINS`, which defaults to `*`.
 

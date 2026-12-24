@@ -1,0 +1,868 @@
+{
+  "arxiv_id": "1509.02971v6",
+  "title": "Continuous control with deep reinforcement learning",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:05:48.400165Z"
+  },
+  "summary": "We adapt the ideas underlying the success of Deep Q-Learning to the continuous action domain. We present an actor-critic, model-free algorithm based on the deterministic policy gradient that can operate over continuous action spaces. Using the same learning algorithm, network architecture and hyper-parameters, our algorithm robustly solves more than 20 simulated physics tasks, including classic problems such as cartpole swing-up, dexterous manipulation, legged locomotion and car driving. Our algorithm is able to find policies whose performance is competitive with those found by a planning algorithm with full access to the dynamics of the domain and its derivatives. We further demonstrate that for many of the tasks the algorithm can learn policies end-to-end: directly from raw pixel inputs.",
+  "components": [
+    {
+      "name": "Actor network",
+      "kind": "module",
+      "role": "Specifies the current policy by deterministically mapping states to a specific action.",
+      "procedure": [
+        {
+          "text": "Specifies the current policy by deterministically mapping states to a specific action.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "The DPG algorithm maintains a parameterized actor function $\\mu(s | \\theta^\\mu)$ which specifies the current policy by deterministically mapping states to a specific action.",
+            "char_start": 11873,
+            "char_end": 12046
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\begin{split}\n  \\nabla_{\\theta^\\mu} J &\\approx\n  \\E_{s_t \\sim \\rho^\\beta}\\left[\\nabla_{\\theta^{\\mu}}\n    Q(s, a | \\theta^Q)|_{s = s_t, a = \\mu(s_t | \\theta^{\\mu})}\n                   \\right] \\\\\n                 & =\n    \\E_{s_t \\sim \\rho^\\beta}\\left[\\nabla_{a} Q(s, a | \\theta^{Q})|_{s = s_t, a = \\mu(s_t)}\n    \\nabla_{\\theta_\\mu} \\mu(s | \\theta^{\\mu})|_{s = s_t} \\right]\n  \\end{split}",
+          "description": "The expected return gradient with respect to the actor parameters.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "\\begin{split} \\nabla_{\\theta^\\mu} J &\\approx \\E_{s_t \\sim \\rho^\\beta}\\left[\\nabla_{\\theta^{\\mu}} Q(s, a | \\theta^Q)|_{s = s_t, a = \\mu(s_t | \\theta^{\\mu})} \\right] \\\\ & = \\E_{s_t \\sim \\rho^\\beta}\\left[\\nabla_{a} Q(s, a | \\theta^{Q})|_{s = s_t, a = \\mu(s_t)} \\nabla_{\\theta_\\mu} \\mu(s | \\theta^{\\mu})|_{s = s_t} \\right] \\end{split}",
+            "char_start": 12298,
+            "char_end": 12682
+          },
+          "implements": "Actor network"
+        }
+      ],
+      "hyperparameters": [
+        {
+          "name": "learning rate",
+          "value": "10^{-4}",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "We used Adam \\citep{kingma2014adam} for learning the neural network parameters with a learning rate of $10^{-4}$ and $10^{-3}$ for the actor and critic respectively.",
+            "char_start": 36797,
+            "char_end": 36962
+          }
+        },
+        {
+          "name": "activation",
+          "value": "tanh",
+          "confidence": "derived",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "The final output layer of the actor was a $\\tanh$ layer, to bound the actions.",
+            "char_start": 37214,
+            "char_end": 37292
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "state",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "The DPG algorithm maintains a parameterized actor function $\\mu(s | \\theta^\\mu)$ which specifies the current policy by deterministically mapping states to a specific action.",
+        "char_start": 11873,
+        "char_end": 12046
+      }
+    },
+    {
+      "name": "Critic network",
+      "kind": "module",
+      "role": "Estimates the action-value function using the Bellman equation.",
+      "procedure": [
+        {
+          "text": "Estimates the action-value function using the Bellman equation.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "The critic $Q(s, a)$ is learned using the Bellman equation as in Q-learning.",
+            "char_start": 12047,
+            "char_end": 12123
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "learning rate",
+          "value": "10^{-3}",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "We used Adam \\citep{kingma2014adam} for learning the neural network parameters with a learning rate of $10^{-4}$ and $10^{-3}$ for the actor and critic respectively.",
+            "char_start": 36797,
+            "char_end": 36962
+          }
+        },
+        {
+          "name": "L2 weight decay",
+          "value": "10^{-2}",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "For $Q$ we included $L_2$ weight decay of $10^{-2}$ and used a discount factor of $\\gamma = 0.99$.",
+            "char_start": 36963,
+            "char_end": 37061
+          }
+        },
+        {
+          "name": "discount factor",
+          "symbol": "\\gamma",
+          "value": "0.99",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "For $Q$ we included $L_2$ weight decay of $10^{-2}$ and used a discount factor of $\\gamma = 0.99$.",
+            "char_start": 36963,
+            "char_end": 37061
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "The critic $Q(s, a)$ is learned using the Bellman equation as in Q-learning.",
+        "char_start": 12047,
+        "char_end": 12123
+      }
+    },
+    {
+      "name": "Target networks",
+      "kind": "module",
+      "role": "Calculates target values by slowly tracking the learned actor and critic networks to improve learning stability.",
+      "procedure": [
+        {
+          "text": "Slowly track the learned actor and critic networks.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "The weights of these target networks are then updated by having them slowly track the learned networks: $\\theta' \\leftarrow \\tau\\theta + (1 - \\tau) \\theta'$ with $\\tau \\ll 1$.",
+            "char_start": 15524,
+            "char_end": 15699
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "soft target update rate",
+          "symbol": "\\tau",
+          "value": "0.001",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "For the soft target updates we used $\\tau = 0.001$.",
+            "char_start": 37062,
+            "char_end": 37113
+          }
+        }
+      ],
+      "depends_on": [
+        "Actor network",
+        "Critic network"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "self_supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "We create a copy of the actor and critic networks, $Q'(s, a | \\theta^{Q'})$ and $\\mu'(s | \\theta^{\\mu'})$ respectively, that are used for calculating the target values.",
+        "char_start": 15355,
+        "char_end": 15523
+      }
+    },
+    {
+      "name": "Replay buffer",
+      "kind": "procedure",
+      "role": "Stores transitions sampled from the environment to allow uniform minibatch sampling across uncorrelated transitions.",
+      "procedure": [
+        {
+          "text": "Transitions were sampled from the environment according to the exploration policy and the tuple (s_t, a_t, r_t, s_{t + 1}) was stored in the replay buffer.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "Transitions were sampled from the environment according to the exploration policy and the tuple $(s_t, a_t, r_t, s_{t + 1})$ was stored in the replay buffer.",
+            "char_start": 14394,
+            "char_end": 14551
+          }
+        },
+        {
+          "text": "When the replay buffer was full the oldest samples were discarded.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "When the replay buffer was full the oldest samples were discarded.",
+            "char_start": 14552,
+            "char_end": 14618
+          }
+        },
+        {
+          "text": "At each timestep the actor and critic are updated by sampling a minibatch uniformly from the buffer.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "At each timestep the actor and critic are updated by sampling a minibatch uniformly from the buffer.",
+            "char_start": 14619,
+            "char_end": 14719
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "replay buffer size",
+          "value": "10^6",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "We used a replay buffer size of $10^6$.",
+            "char_start": 38300,
+            "char_end": 38339
+          }
+        },
+        {
+          "name": "minibatch size",
+          "symbol": "N",
+          "value": "N",
+          "confidence": "guess"
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "rl_off_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "The replay buffer is a finite sized cache $\\mathcal{R}$.",
+        "char_start": 14337,
+        "char_end": 14393
+      }
+    },
+    {
+      "name": "Batch normalization",
+      "kind": "module",
+      "role": "Normalizes each dimension across samples in a minibatch to have unit mean and variance.",
+      "procedure": [
+        {
+          "text": "This technique normalizes each dimension across the samples in a minibatch to have unit mean and variance.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "This technique normalizes each dimension across the samples in a minibatch to have unit mean and variance.",
+            "char_start": 17009,
+            "char_end": 17115
+          }
+        },
+        {
+          "text": "In addition, it maintains a running average of the mean and variance to use for normalization during testing (in our case, during exploration or evaluation).",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "In addition, it maintains a running average of the mean and variance to use for normalization during testing (in our case, during exploration or evaluation).",
+            "char_start": 17116,
+            "char_end": 17273
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "any",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "This technique normalizes each dimension across the samples in a minibatch to have unit mean and variance.",
+        "char_start": 17009,
+        "char_end": 17115
+      }
+    },
+    {
+      "name": "Ornstein-Uhlenbeck noise process",
+      "kind": "procedure",
+      "role": "Generates temporally correlated exploration noise added to the actor policy.",
+      "procedure": [
+        {
+          "text": "We constructed an exploration policy ͔' by adding noise sampled from a noise process ℒ to our actor policy"
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "theta",
+          "symbol": "\\theta",
+          "value": "0.15",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "We used an Ornstein–-Uhlenbeck process \\citep{uhlenbeck1930theory} with $\\theta = 0.15$ and $\\sigma=0.2$.",
+            "char_start": 38481,
+            "char_end": 38586
+          }
+        },
+        {
+          "name": "sigma",
+          "symbol": "\\sigma",
+          "value": "0.2",
+          "confidence": "stated",
+          "provenance": {
+            "section": "Experiment Details",
+            "quote": "We used an Ornstein–-Uhlenbeck process \\citep{uhlenbeck1930theory} with $\\theta = 0.15$ and $\\sigma=0.2$.",
+            "char_start": 38481,
+            "char_end": 38586
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "state",
+        "ordering": "ordered",
+        "regime": "rl_on_policy",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "to generate temporally correlated exploration for exploration efficiency in physical control problems with inertia",
+        "char_start": 18421,
+        "char_end": 18535
+      }
+    },
+    {
+      "name": "Critic update",
+      "kind": "loss",
+      "role": "Minimizes the mean squared error loss between the target values and the critic network predictions to update the critic.",
+      "procedure": [
+        {
+          "text": "Update critic by minimizing the loss: $L = \\frac{1}{N} \\sum_i (y_i - Q(s_i, a_i | \\theta^Q))^2$",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "Update critic by minimizing the loss: $L = \\frac{1}{N} \\sum_i (y_i - Q(s_i, a_i | \\theta^Q))^2$",
+            "char_start": 19884,
+            "char_end": 20009
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "L = \\frac{1}{N} \\sum_i (y_i - Q(s_i, a_i | \\theta^Q))^2",
+          "description": "Mean squared error loss between the target values and the critic network predictions.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "L = \\frac{1}{N} \\sum_i (y_i - Q(s_i, a_i | \\theta^Q))^2",
+            "char_start": 19938,
+            "char_end": 20008
+          },
+          "implements": "Critic update"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "Critic network",
+        "Target networks",
+        "Replay buffer"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "rl_off_policy",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "Update critic by minimizing the loss: $L = \\frac{1}{N} \\sum_i (y_i - Q(s_i, a_i | \\theta^Q))^2",
+        "char_start": 19884,
+        "char_end": 20008
+      }
+    },
+    {
+      "name": "Actor update",
+      "kind": "procedure",
+      "role": "Updates the actor policy parameters using the sampled policy gradient computed via the chain rule.",
+      "procedure": [
+        {
+          "text": "Update the actor policy using the sampled policy gradient",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "Update the actor policy using the sampled policy gradient:",
+            "char_start": 20025,
+            "char_end": 20083
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\nabla_{\\theta^{\\mu}} J \\approx \\frac{1}{N} \\sum_i \\nabla_{a} Q(s, a | \\theta^Q)|_{s = s_i, a = \\mu(s_i)} \\nabla_{\\theta^\\mu} \\mu(s | \\theta^\\mu)|_{s_i}",
+          "description": "Sampled policy gradient computed via the chain rule.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "J \\approx \\frac{1}{N} \\sum_i \\nabla_{a} Q(s, a | \\theta^Q)|_{s = s_i, a = \\mu(s_i)} \\nabla_{\\theta^\\mu} \\mu(s | \\theta^\\mu)|_{s_i",
+            "char_start": 20144,
+            "char_end": 20315
+          },
+          "implements": "Actor update"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "Actor network",
+        "Critic network",
+        "Replay buffer"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "permutation_invariant",
+        "regime": "rl_off_policy",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "Update the actor policy using the sampled policy gradient: \\begin{equation*} \\nabla_{\\theta^{\\mu}} J \\approx \\frac{1}{N} \\sum_i \\nabla_{a} Q(s, a | \\theta^Q)|_{s = s_i, a = \\mu(s_i)} \\nabla_{\\theta^\\mu} \\mu(s | \\theta^\\mu)|_{s_i} \\end{equation*",
+        "char_start": 20025,
+        "char_end": 20340
+      }
+    },
+    {
+      "name": "Exploration policy",
+      "kind": "procedure",
+      "role": "Selects actions by adding exploration noise to the deterministic actor policy output.",
+      "procedure": [
+        {
+          "text": "Select action $a_t = \\mu(s_t | \\theta^{\\mu}) + \\mathcal{N}_t$ according to the current policy and exploration noise",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "Select action $a_t = \\mu(s_t | \\theta^{\\mu}) + \\mathcal{N}_t$ according to the current policy and exploration noise",
+            "char_start": 19267,
+            "char_end": 19390
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [
+        {
+          "latex": "\\mu'(s_t) = \\mu(s_t | \\theta^\\mu_t) + \\mathcal{N}",
+          "description": "Exploration policy constructed by adding noise sampled from a noise process to the actor policy.",
+          "provenance": {
+            "section": "Algorithm",
+            "quote": "\\mu'(s_t) = \\mu(s_t | \\theta^\\mu_t) + \\mathcal{N}",
+            "char_start": 18192,
+            "char_end": 18241
+          },
+          "implements": "Exploration policy"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [
+        "Actor network",
+        "Ornstein-Uhlenbeck noise process"
+      ],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "ordered",
+        "regime": "rl_off_policy",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Algorithm",
+        "quote": "Select action $a_t = \\mu(s_t | \\theta^{\\mu}) + \\mathcal{N}_t$ according to the current policy and exploration noise",
+        "char_start": 19267,
+        "char_end": 19390
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "activation",
+      "value": "rectified non-linearity",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The neural networks used the rectified non-linearity \\citep{glorot2011deep} for all hidden layers.",
+        "char_start": 37115,
+        "char_end": 37213
+      }
+    },
+    {
+      "name": "number of hidden layers",
+      "value": "2",
+      "applies_to": "low-dimensional networks",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The low-dimensional networks had 2 hidden layers with 400 and 300 units respectively ($\\approx$ 130,000 parameters).",
+        "char_start": 37293,
+        "char_end": 37409
+      }
+    },
+    {
+      "name": "number of units",
+      "value": "400",
+      "applies_to": "low-dimensional networks",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The low-dimensional networks had 2 hidden layers with 400 and 300 units respectively ($\\approx$ 130,000 parameters).",
+        "char_start": 37293,
+        "char_end": 37409
+      }
+    },
+    {
+      "name": "number of units",
+      "value": "300",
+      "applies_to": "low-dimensional networks",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The low-dimensional networks had 2 hidden layers with 400 and 300 units respectively ($\\approx$ 130,000 parameters).",
+        "char_start": 37293,
+        "char_end": 37409
+      }
+    },
+    {
+      "name": "number of convolutional layers",
+      "value": "3",
+      "applies_to": "learning from pixels",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "When learning from pixels we used 3 convolutional layers (no pooling) with 32 filters at each layer.",
+        "char_start": 37472,
+        "char_end": 37572
+      }
+    },
+    {
+      "name": "number of filters",
+      "value": "32",
+      "applies_to": "learning from pixels",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "When learning from pixels we used 3 convolutional layers (no pooling) with 32 filters at each layer.",
+        "char_start": 37472,
+        "char_end": 37572
+      }
+    },
+    {
+      "name": "number of fully connected layers",
+      "value": "2",
+      "applies_to": "learning from pixels",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "This was followed by two fully connected layers with 200 units ($\\approx$ 430,000 parameters).",
+        "char_start": 37573,
+        "char_end": 37667
+      }
+    },
+    {
+      "name": "number of units",
+      "value": "200",
+      "applies_to": "learning from pixels",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "This was followed by two fully connected layers with 200 units ($\\approx$ 430,000 parameters).",
+        "char_start": 37573,
+        "char_end": 37667
+      }
+    },
+    {
+      "name": "weight and bias initialization lower bound",
+      "value": "-3 \\times 10^{-3}",
+      "applies_to": "low dimensional",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The final layer weights and biases of both the actor and critic were initialized from a uniform distribution $[-3 \\times 10^{-3}, 3 \\times 10^{-3}]$ and $[3 \\times 10^{-4}, 3 \\times 10^{-4}]$ for the low dimensional and pixel cases respectively.",
+        "char_start": 37668,
+        "char_end": 37913
+      }
+    },
+    {
+      "name": "weight and bias initialization upper bound",
+      "value": "3 \\times 10^{-3}",
+      "applies_to": "low dimensional",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The final layer weights and biases of both the actor and critic were initialized from a uniform distribution $[-3 \\times 10^{-3}, 3 \\times 10^{-3}]$ and $[3 \\times 10^{-4}, 3 \\times 10^{-4}]$ for the low dimensional and pixel cases respectively.",
+        "char_start": 37668,
+        "char_end": 37913
+      }
+    },
+    {
+      "name": "weight and bias initialization lower bound",
+      "value": "3 \\times 10^{-4}",
+      "applies_to": "pixel cases",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The final layer weights and biases of both the actor and critic were initialized from a uniform distribution $[-3 \\times 10^{-3}, 3 \\times 10^{-3}]$ and $[3 \\times 10^{-4}, 3 \\times 10^{-4}]$ for the low dimensional and pixel cases respectively.",
+        "char_start": 37668,
+        "char_end": 37913
+      }
+    },
+    {
+      "name": "weight and bias initialization upper bound",
+      "value": "3 \\times 10^{-4}",
+      "applies_to": "pixel cases",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The final layer weights and biases of both the actor and critic were initialized from a uniform distribution $[-3 \\times 10^{-3}, 3 \\times 10^{-3}]$ and $[3 \\times 10^{-4}, 3 \\times 10^{-4}]$ for the low dimensional and pixel cases respectively.",
+        "char_start": 37668,
+        "char_end": 37913
+      }
+    },
+    {
+      "name": "How are the weights and biases of the actor and critic networks initialized",
+      "value": "The final layer weights and biases of both the actor and critic were initialized from a uniform distribution [-3 * 10^-3, 3 * 10^-3] and [3 * 10^-4, 3 * 10^-4] for the low dimensional and pixel cases respectively. The other layers were initialized from uniform distributions [-1/sqrt(f), 1/sqrt(f)] where f is the fan-in of the layer.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Experiment Details",
+        "quote": "The final layer weights and biases of both the actor and critic were initialized from a uniform distribution $[-3 \\times 10^{-3}, 3 \\times 10^{-3}]$ and $[3 \\times 10^{-4}, 3 \\times 10^{-4}]$ for the low dimensional and pixel cases respectively. This was to ensure the initial outputs for the policy and value estimates were near zero. The other layers were initialized from uniform distributions $[-\\frac{1}{\\sqrt{f}}, \\frac{1}{\\sqrt{f}}]$ where $f$ is the fan-in of the layer.",
+        "char_start": 37668,
+        "char_end": 38146
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "objective": "L = \\frac{1}{N} \\sum_i (y_i - Q(s_i, a_i | \\theta^Q))^2",
+    "optimizer": "Adam",
+    "hyperparameters": [
+      {
+        "name": "discounting factor",
+        "symbol": "\\gamma",
+        "value": "[0, 1]",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Background",
+          "quote": "with a discounting factor $\\gamma \\in [0, 1] $.",
+          "char_start": 8468,
+          "char_end": 8515
+        }
+      },
+      {
+        "name": "target network update rate",
+        "symbol": "\\tau",
+        "value": "\\ll 1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Algorithm",
+          "quote": "The weights of these target networks are then updated by having them slowly track the learned networks: $\\theta' \\leftarrow \\tau\\theta + (1 - \\tau) \\theta'$ with $\\tau \\ll 1$.",
+          "char_start": 15524,
+          "char_end": 15699
+        }
+      },
+      {
+        "name": "action repeats",
+        "value": "3",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Results",
+          "quote": "For each timestep of the agent, we step the simulation 3 timesteps, repeating the agent's action and rendering each time.",
+          "char_start": 21870,
+          "char_end": 21991
+        }
+      },
+      {
+        "name": "resolution width",
+        "value": "64",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Results",
+          "quote": "The frames were downsampled to 64x64 pixels and the 8-bit RGB values were converted to floating point scaled to $[0, 1]$.",
+          "char_start": 22179,
+          "char_end": 22300
+        }
+      },
+      {
+        "name": "resolution height",
+        "value": "64",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Results",
+          "quote": "The frames were downsampled to 64x64 pixels and the 8-bit RGB values were converted to floating point scaled to $[0, 1]$.",
+          "char_start": 22179,
+          "char_end": 22300
+        }
+      },
+      {
+        "name": "pixel scaling lower bound",
+        "value": "0",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Results",
+          "quote": "The frames were downsampled to 64x64 pixels and the 8-bit RGB values were converted to floating point scaled to $[0, 1]$.",
+          "char_start": 22179,
+          "char_end": 22300
+        }
+      },
+      {
+        "name": "maximum training steps",
+        "value": "2.5 million",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Results",
+          "quote": "Performance after training across all environments for at most 2.5 million steps.",
+          "char_start": 26904,
+          "char_end": 26989
+        }
+      },
+      {
+        "name": "optimiser",
+        "value": "Adam",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiment Details",
+          "quote": "We used Adam \\citep{kingma2014adam} for learning the neural network parameters with a learning rate of $10^{-4}$ and $10^{-3}$ for the actor and critic respectively.",
+          "char_start": 36797,
+          "char_end": 36962
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "64",
+        "applies_to": "low dimensional problems",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiment Details",
+          "quote": "We trained with minibatch sizes of 64 for the low dimensional problems and 16 on pixels.",
+          "char_start": 38211,
+          "char_end": 38299
+        }
+      },
+      {
+        "name": "batch size",
+        "value": "16",
+        "applies_to": "pixels",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Experiment Details",
+          "quote": "We trained with minibatch sizes of 64 for the low dimensional problems and 16 on pixels.",
+          "char_start": 38211,
+          "char_end": 38299
+        }
+      }
+    ],
+    "datasets": [
+      "MuJoCo",
+      "Torcs"
+    ],
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "Does the Adam optimiser use any weight decay coefficients for the actor network?",
+      "why_it_matters": "Without the weight decay coefficient for the actor, regularization differs from the paper, affecting generalization and performance.",
+      "severity": "significant",
+      "searched": [
+        "Experiment Details",
+        "Algorithm",
+        "Introduction"
+      ],
+      "conventional_default": "0.0",
+      "applies_to": "Actor network",
+      "phase": "run"
+    },
+    {
+      "question": "How many gradient steps are performed per environment step?",
+      "why_it_matters": "Stating only the minibatch size leaves the frequency of updates per environment step ambiguous, which changes sample efficiency.",
+      "severity": "significant",
+      "searched": [
+        "Conclusion",
+        "Results",
+        "Background",
+        "Related work"
+      ],
+      "conventional_default": "1",
+      "phase": "run"
+    },
+    {
+      "question": "Are gradients clipped by value or norm during backpropagation?",
+      "why_it_matters": "Unclipped gradients in deep neural networks can lead to numerical instability and exploding gradients.",
+      "severity": "significant",
+      "searched": [
+        "Algorithm",
+        "Results",
+        "Related work"
+      ],
+      "conventional_default": "None",
+      "phase": "run"
+    },
+    {
+      "question": "Are there any learning rate warmup or decay schedules applied to the actor or critic optimisers?",
+      "why_it_matters": "Applying an unstated schedule could alter convergence speed and stability.",
+      "severity": "minor",
+      "searched": [
+        "Related work",
+        "Background"
+      ],
+      "conventional_default": "None",
+      "phase": "run"
+    },
+    {
+      "question": "What parameters or momentum coefficients are used for batch normalization?",
+      "why_it_matters": "Without specific moving average decay factors, the running mean and variance used during testing may diverge from the paper.",
+      "severity": "minor",
+      "searched": [
+        "Experiment Details",
+        "Algorithm",
+        "Results",
+        "Introduction"
+      ],
+      "conventional_default": "momentum=0.99",
+      "applies_to": "Batch normalization",
+      "phase": "run"
+    },
+    {
+      "question": "What is the form of weight averaging or early stopping used to select the final checkpoint?",
+      "why_it_matters": "Different checkpoint selection criteria can report drastically different final performance due to policy variance.",
+      "severity": "minor",
+      "searched": [
+        "Conclusion",
+        "Results",
+        "Experiment Details",
+        "Algorithm"
+      ],
+      "conventional_default": "final iteration",
+      "phase": "run"
+    }
+  ],
+  "gaps_checked": true
+}

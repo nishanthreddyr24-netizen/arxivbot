@@ -479,7 +479,7 @@ def complete(
     Identical calls are served from disk rather than repeated.
     """
     config = config or LLMConfig.from_env()
-    if not config.api_key:
+    if not config.api_key and not config.cache_only:
         raise LLMError(NO_KEY)
 
     fingerprint = json.dumps(
@@ -642,7 +642,7 @@ def stream(
     same way as the first, only faster.
     """
     config = config or LLMConfig.from_env()
-    if not config.api_key:
+    if not config.api_key and not config.cache_only:
         raise LLMError(NO_KEY)
 
     fingerprint = json.dumps(

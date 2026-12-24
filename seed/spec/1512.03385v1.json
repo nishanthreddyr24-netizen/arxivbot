@@ -1,0 +1,1051 @@
+{
+  "arxiv_id": "1512.03385v1",
+  "title": "Deep Residual Learning for Image Recognition",
+  "extractor": {
+    "schema_version": "0.2",
+    "model": "gemini/gemini-flash-lite-latest",
+    "arxivbot_version": "0.1.0",
+    "extracted_at": "2026-12-24T08:03:18.575490Z"
+  },
+  "summary": "",
+  "components": [
+    {
+      "name": "building block",
+      "kind": "module",
+      "role": "Performs residual learning by adding input to the output of stacked layers via a shortcut connection.",
+      "procedure": [
+        {
+          "text": "Perform the residual mapping F(x, {W_i}) through stacked nonlinear layers.",
+          "provenance": {
+            "section": "Identity Mapping by Shortcuts",
+            "quote": "The function $\\mathcal{F}(\\ve{x}, \\{W_{i}\\})$ represents the residual mapping to be learned.",
+            "char_start": 14663,
+            "char_end": 14755
+          }
+        },
+        {
+          "text": "Perform the shortcut connection and element-wise addition of the residual mapping output and the input x.",
+          "provenance": {
+            "section": "Identity Mapping by Shortcuts",
+            "quote": "The operation $\\mathcal{F}+\\ve{x}$ is performed by a shortcut connection and element-wise addition.",
+            "char_start": 14957,
+            "char_end": 15056
+          }
+        },
+        {
+          "text": "Apply the second nonlinearity after the addition.",
+          "provenance": {
+            "section": "Identity Mapping by Shortcuts",
+            "quote": "We adopt the second nonlinearity after the addition (\\ie, $\\sigma(\\ve{y})$, see Fig.~\\ref{fig:block}).",
+            "char_start": 15057,
+            "char_end": 15159
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": [],
+          "description": "input vector of the layers considered"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "y",
+          "shape": [],
+          "description": "output vector of the layers considered"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\ve{y}= \\mathcal{F}(\\ve{x}, \\{W_{i}\\}) + \\ve{x}",
+          "description": "Computes the output of a building block using residual mapping and an identity shortcut connection.",
+          "provenance": {
+            "section": "Identity Mapping by Shortcuts",
+            "quote": "Formally, in this paper we consider a building block defined as: \\begin{equation}\\label{eq:identity} \\ve{y}= \\mathcal{F}(\\ve{x}, \\{W_{i}\\}) + \\ve{x}. \\end{equation",
+            "char_start": 14411,
+            "char_end": 14575
+          },
+          "implements": "building block"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "post"
+      },
+      "provenance": {
+        "section": "Identity Mapping by Shortcuts",
+        "quote": "A building block is shown in Fig.~\\ref{fig:block}.",
+        "char_start": 14360,
+        "char_end": 14410
+      }
+    },
+    {
+      "name": "bottleneck building block",
+      "kind": "module",
+      "role": "Reduces, restores, and bottlenecks dimensions using a stack of 1x1, 3x3, and 1x1 convolutions within a residual block.",
+      "procedure": [
+        {
+          "text": "Use a stack of 1x1, 3x3, and 1x1 convolutions within a residual block.",
+          "provenance": {
+            "section": "ImageNet Classification",
+            "quote": "Right: a ``bottleneck'' building block for ResNet-50/101/152.",
+            "char_start": 32140,
+            "char_end": 32201
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": []
+        }
+      ],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "post"
+      },
+      "provenance": {
+        "section": "ImageNet Classification",
+        "quote": "For each residual function $\\mathcal{F}$, we use a stack of 3 layers instead of 2 (Fig.~\\ref{fig:block_deeper}).",
+        "char_start": 32876,
+        "char_end": 32988
+      }
+    },
+    {
+      "name": "shortcut connection",
+      "kind": "module",
+      "role": "Skips one or more layers to perform identity mapping or linear projection.",
+      "procedure": [
+        {
+          "text": "Skip one or more layers to perform identity mapping or linear projection.",
+          "provenance": {
+            "section": "Introduction",
+            "quote": "Shortcut connections \\cite{Bishop1995,Ripley1996,Venables1999} are those skipping one or more layers.",
+            "char_start": 6744,
+            "char_end": 6845
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "y",
+          "shape": []
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\ve{y}= \\mathcal{F}(\\ve{x}, \\{W_{i}\\}) + W_{s}\\ve{x}",
+          "description": "Computes the output of a residual block where a linear projection W_s is performed by the shortcut connection to match dimensions.",
+          "provenance": {
+            "section": "Identity Mapping by Shortcuts",
+            "quote": "\\ve{y}= \\mathcal{F}(\\ve{x}, \\{W_{i}\\}) + W_{s}\\ve{x}",
+            "char_start": 15874,
+            "char_end": 15926
+          },
+          "implements": "shortcut connection"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "ordered",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    },
+    {
+      "name": "element-wise addition",
+      "kind": "module",
+      "role": "Adds input vectors or feature maps channel by channel to the output of the residual function.",
+      "procedure": [
+        {
+          "text": "The element-wise addition is performed on two feature maps, channel by channel.",
+          "provenance": {
+            "section": "Identity Mapping by Shortcuts",
+            "quote": "The element-wise addition is performed on two feature maps, channel by channel.",
+            "char_start": 16813,
+            "char_end": 16892
+          }
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": [],
+          "description": "input vector"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "y",
+          "shape": [],
+          "description": "output vector"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\ve{y}= \\mathcal{F}(\\ve{x}, \\{W_{i}\\}) + \\ve{x}",
+          "description": "Computes the output vector of a residual building block by adding the residual mapping to the input.",
+          "provenance": {
+            "section": "Identity Mapping by Shortcuts",
+            "quote": "equation}\\label{eq:identity} \\ve{y}= \\mathcal{F}(\\ve{x}, \\{W_{i}\\}) + \\ve{x}. \\end{equation",
+            "char_start": 14484,
+            "char_end": 14575
+          },
+          "implements": "element-wise addition"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Identity Mapping by Shortcuts",
+        "quote": "The operation $\\mathcal{F}+\\ve{x}$ is performed by a shortcut connection and element-wise addition.",
+        "char_start": 14957,
+        "char_end": 15056
+      }
+    },
+    {
+      "name": "projection shortcut",
+      "kind": "module",
+      "role": "Performs a linear projection via a matrix or 1x1 convolutions to match dimensions when input and output shapes differ.",
+      "procedure": [
+        {
+          "text": "Perform a linear projection W_s by the shortcut connections to match the dimensions."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "shape": [],
+          "description": "input vector"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "y",
+          "shape": [],
+          "description": "output vector"
+        }
+      ],
+      "equations": [
+        {
+          "latex": "\\ve{y}= \\mathcal{F}(\\ve{x}, \\{W_{i}\\}) + W_{s}\\ve{x}",
+          "description": "Performs a linear projection via W_s on the input to match dimensions with the residual function.",
+          "provenance": {
+            "section": "Identity Mapping by Shortcuts",
+            "quote": "\\ve{y}= \\mathcal{F}(\\ve{x}, \\{W_{i}\\}) + W_{s}\\ve{x}",
+            "char_start": 15874,
+            "char_end": 15926
+          },
+          "implements": "projection shortcut"
+        }
+      ],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Identity Mapping by Shortcuts",
+        "quote": "If this is not the case (\\eg, when changing the input/output channels), we can perform a linear projection $W_{s}$ by the shortcut connections to match the dimensions",
+        "char_start": 15668,
+        "char_end": 15834
+      }
+    },
+    {
+      "name": "batch normalization",
+      "kind": "module",
+      "role": "Normalizes activations right after each convolution and before activation.",
+      "procedure": [
+        {
+          "text": "Adopt batch normalization (BN) right after each convolution and before activation.",
+          "provenance": {
+            "section": "Implementation",
+            "quote": "right after each convolution and before activation, following",
+            "char_start": 22707,
+            "char_end": 22768
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "batch normalization",
+          "value": "Ioffe2015",
+          "confidence": "derived",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "We use a weight decay of 0.0001 and momentum of 0.9, and adopt the weight initialization in",
+            "char_start": 38609,
+            "char_end": 38700
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "latent",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "pre"
+      },
+      "provenance": {
+        "section": "Implementation",
+        "quote": "We adopt batch normalization (BN) \\cite{Ioffe2015} right after each convolution and before activation, following \\cite{Ioffe2015}.",
+        "char_start": 22656,
+        "char_end": 22786
+      }
+    },
+    {
+      "name": "global average pooling",
+      "kind": "module",
+      "role": "Computes the spatial average of each feature map before the final fully-connected layer.",
+      "procedure": [],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Network Architectures",
+        "quote": "The network ends with a global average pooling layer and a 1000-way fully-connected layer with softmax.",
+        "char_start": 18249,
+        "char_end": 18352
+      }
+    },
+    {
+      "name": "scale augmentation",
+      "kind": "data",
+      "role": "Resizes the image with its shorter side randomly sampled in a given range during preprocessing.",
+      "procedure": [
+        {
+          "text": "The image is resized with its shorter side randomly sampled in [256, 480] for scale augmentation",
+          "provenance": {
+            "section": "Implementation",
+            "quote": "The image is resized with its shorter side randomly sampled in $[256, 480]$ for scale augmentation \\cite{Simonyan2015}.",
+            "char_start": 22332,
+            "char_end": 22451
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "padding size",
+          "value": "4 pixels",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "4 pixels are padded on each side, and a 32$\\times$32 crop is randomly sampled from the padded image or its horizontal flip.",
+            "char_start": 39071,
+            "char_end": 39194
+          }
+        },
+        {
+          "name": "crop size",
+          "value": "32\\times32",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "4 pixels are padded on each side, and a 32$\\times$32 crop is randomly sampled from the padded image or its horizontal flip.",
+            "char_start": 39071,
+            "char_end": 39194
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Implementation",
+        "quote": "The image is resized with its shorter side randomly sampled in $[256, 480]$ for scale augmentation \\cite{Simonyan2015}.",
+        "char_start": 22332,
+        "char_end": 22451
+      }
+    },
+    {
+      "name": "weight initialization",
+      "kind": "procedure",
+      "role": "Initializes the network weights before training from scratch.",
+      "procedure": [
+        {
+          "text": "We initialize the weights as in He et al. (2015)",
+          "provenance": {
+            "section": "Implementation",
+            "quote": "We initialize the weights as in \\cite{He2015} and train all plain/residual nets from scratch.",
+            "char_start": 22787,
+            "char_end": 22880
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "weight initialization",
+          "value": "He2015",
+          "confidence": "derived",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "We use a weight decay of 0.0001 and momentum of 0.9, and adopt the weight initialization in",
+            "char_start": 38609,
+            "char_end": 38700
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "not_applicable",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Implementation",
+        "quote": "e{He2015} and train all plain/residual nets from scratch.",
+        "char_start": 22823,
+        "char_end": 22880
+      }
+    },
+    {
+      "name": "learning rate schedule",
+      "kind": "schedule",
+      "role": "Decays the learning rate by a factor of 10 when the error plateaus.",
+      "procedure": [
+        {
+          "text": "The learning rate starts from 0.1 and is divided by 10 when the error plateaus",
+          "provenance": {
+            "section": "Implementation",
+            "quote": "The learning rate starts from 0.1 and is divided by 10 when the error plateaus, and the models are trained for up to $60\\times10^4$ iterations.",
+            "char_start": 22923,
+            "char_end": 23066
+          }
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "learning rate",
+          "value": "0.1",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "We start with a learning rate of 0.1, divide it by 10 at 32k and 48k iterations, and terminate training at 64k iterations, which is determined on a 45k/5k train/val split.",
+            "char_start": 38828,
+            "char_end": 38999
+          }
+        },
+        {
+          "name": "learning rate schedule step",
+          "value": "32k",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "We start with a learning rate of 0.1, divide it by 10 at 32k and 48k iterations, and terminate training at 64k iterations, which is determined on a 45k/5k train/val split.",
+            "char_start": 38828,
+            "char_end": 38999
+          }
+        },
+        {
+          "name": "learning rate schedule step",
+          "value": "48k",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "We start with a learning rate of 0.1, divide it by 10 at 32k and 48k iterations, and terminate training at 64k iterations, which is determined on a 45k/5k train/val split.",
+            "char_start": 38828,
+            "char_end": 38999
+          }
+        },
+        {
+          "name": "learning rate decay factor",
+          "value": "10",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "We start with a learning rate of 0.1, divide it by 10 at 32k and 48k iterations, and terminate training at 64k iterations, which is determined on a 45k/5k train/val split.",
+            "char_start": 38828,
+            "char_end": 38999
+          }
+        },
+        {
+          "name": "total iterations",
+          "value": "64k",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "We start with a learning rate of 0.1, divide it by 10 at 32k and 48k iterations, and terminate training at 64k iterations, which is determined on a 45k/5k train/val split.",
+            "char_start": 38828,
+            "char_end": 38999
+          }
+        },
+        {
+          "name": "learning rate",
+          "value": "0.01",
+          "applies_to": "ResNet-110",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "So we use 0.01 to warm up the training until the training error is below 80\\% (about 400 iterations), and then go back to 0.1 and continue training.",
+            "char_start": 40271,
+            "char_end": 40419
+          }
+        },
+        {
+          "name": "warmup training error threshold",
+          "value": "80%",
+          "applies_to": "ResNet-110",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "So we use 0.01 to warm up the training until the training error is below 80\\% (about 400 iterations), and then go back to 0.1 and continue training.",
+            "char_start": 40271,
+            "char_end": 40419
+          }
+        },
+        {
+          "name": "warmup iterations",
+          "value": "about 400 iterations",
+          "applies_to": "ResNet-110",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "So we use 0.01 to warm up the training until the training error is below 80\\% (about 400 iterations), and then go back to 0.1 and continue training.",
+            "char_start": 40271,
+            "char_end": 40419
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "any",
+        "ordering": "not_applicable",
+        "regime": "supervised",
+        "norm_position": "none"
+      },
+      "provenance": {
+        "section": "Implementation",
+        "quote": "The learning rate starts from 0.1 and is divided by 10 when the error plateaus, and the models are trained for up to $60\\times10^4$ iterations.",
+        "char_start": 22923,
+        "char_end": 23066
+      }
+    },
+    {
+      "name": "color augmentation",
+      "kind": "data",
+      "role": "Applies standard color jittering to the input images during preprocessing.",
+      "procedure": [
+        {
+          "text": "The standard color augmentation in Krizhevsky2012 is used."
+        }
+      ],
+      "inputs": [],
+      "outputs": [],
+      "equations": [],
+      "hyperparameters": [
+        {
+          "name": "color augmentation",
+          "value": "horizontal flip",
+          "confidence": "stated",
+          "provenance": {
+            "section": "CIFAR-10 and Analysis",
+            "quote": "4 pixels are padded on each side, and a 32$\\times$32 crop is randomly sampled from the padded image or its horizontal flip.",
+            "char_start": 39071,
+            "char_end": 39194
+          }
+        }
+      ],
+      "depends_on": [],
+      "assumptions": {
+        "modality": "image",
+        "ordering": "permutation_invariant",
+        "regime": "supervised",
+        "norm_position": "none"
+      }
+    }
+  ],
+  "hyperparameters": [
+    {
+      "name": "activation function",
+      "symbol": "\\sigma",
+      "value": "ReLU",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Identity Mapping by Shortcuts",
+        "quote": "For the example in Fig.~\\ref{fig:block} that has two layers, $\\mathcal{F}=W_{2}\\sigma(W_{1}\\ve{x})$ in which $\\sigma$ denotes ReLU \\cite{Nair2010} and the biases are omitted for simplifying notations.",
+        "char_start": 14756,
+        "char_end": 14956
+      }
+    },
+    {
+      "name": "filter size",
+      "value": "3\\times3",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Network Architectures",
+        "quote": "The convolutional layers mostly have 3$\\times$3 filters and follow two simple design rules",
+        "char_start": 17863,
+        "char_end": 17953
+      }
+    },
+    {
+      "name": "stride",
+      "value": "2",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Network Architectures",
+        "quote": "We perform downsampling directly by convolutional layers that have a stride of 2.",
+        "char_start": 18167,
+        "char_end": 18248
+      }
+    },
+    {
+      "name": "output classes",
+      "value": "1000",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Network Architectures",
+        "quote": "The network ends with a global average pooling layer and a 1000-way fully-connected layer with softmax.",
+        "char_start": 18249,
+        "char_end": 18352
+      }
+    },
+    {
+      "name": "activation function",
+      "value": "softmax",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Network Architectures",
+        "quote": "The network ends with a global average pooling layer and a 1000-way fully-connected layer with softmax.",
+        "char_start": 18249,
+        "char_end": 18352
+      }
+    },
+    {
+      "name": "filter size",
+      "value": "7\\times7",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Network Architectures",
+        "quote": "conv1 & 112$\\times$112 & \\multicolumn{5}{c}{7$\\times$7, 64, stride 2}\\\\",
+        "char_start": 20141,
+        "char_end": 20212
+      }
+    },
+    {
+      "name": "number of filters",
+      "value": "64",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Network Architectures",
+        "quote": "conv1 & 112$\\times$112 & \\multicolumn{5}{c}{7$\\times$7, 64, stride 2}\\\\",
+        "char_start": 20141,
+        "char_end": 20212
+      }
+    },
+    {
+      "name": "pooling size",
+      "value": "3\\times3",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Network Architectures",
+        "quote": "5}{c}{3$\\times$3 max pool, stride 2",
+        "char_start": 20293,
+        "char_end": 20328
+      }
+    },
+    {
+      "name": "number of proposals",
+      "value": "300",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Object Detection Baselines",
+        "quote": "These layers are shared by a region proposal network (RPN, generating 300 proposals) \\cite{Ren2015} and a Fast R-CNN detection network \\cite{Girshick2015}.",
+        "char_start": 46489,
+        "char_end": 46644
+      }
+    },
+    {
+      "name": "IoU threshold",
+      "value": "0.3",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Object Detection Improvements",
+        "quote": "Non-maximum suppression (NMS) is applied on the union set of predicted boxes using an IoU threshold of 0.3 \\cite{Girshick2014}, followed by box voting \\cite{Gidaris2015}.",
+        "char_start": 54086,
+        "char_end": 54256
+      }
+    },
+    {
+      "name": "shorter side scale",
+      "value": "600",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Object Detection Improvements",
+        "quote": "In the above, all results are obtained by single-scale training/testing as in \\cite{Ren2015}, where the image's shorter side is $s=600$ pixels.",
+        "char_start": 55087,
+        "char_end": 55230
+      }
+    },
+    {
+      "name": "shorter side scales",
+      "symbol": "s",
+      "value": "{200, 400, 600, 800, 1000}",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Object Detection Improvements",
+        "quote": "With a trained model, we compute conv feature maps on an image pyramid, where the image's shorter sides are $s\\in\\{200, 400, 600, 800, 1000\\}$.",
+        "char_start": 55684,
+        "char_end": 55827
+      }
+    },
+    {
+      "name": "number of proposals",
+      "value": "200",
+      "confidence": "stated",
+      "provenance": {
+        "section": "ImageNet Localization",
+        "quote": "For testing, the RPN generates the highest scored 200 proposals for each predicted class, and the R-CNN network is used to update these proposals' scores and box positions.",
+        "char_start": 65485,
+        "char_end": 65657
+      }
+    },
+    {
+      "name": "What are the coefficients and weight decay used for the optimiser in training",
+      "value": "momentum of 0.9 and weight decay of 0.0001",
+      "confidence": "stated",
+      "provenance": {
+        "section": "Implementation",
+        "quote": "We use a weight decay of 0.0001 and a momentum of 0.9.",
+        "char_start": 23067,
+        "char_end": 23121
+      },
+      "notes": "found while checking a suspected gap"
+    },
+    {
+      "name": "How are images preprocessed and augmented for training on CIFAR-10",
+      "value": "4 pixels are padded on each side, and a 32x32 crop is randomly sampled from the padded image or its horizontal flip, with per-pixel mean subtracted.",
+      "confidence": "stated",
+      "provenance": {
+        "section": "CIFAR-10 and Analysis",
+        "quote": "4 pixels are padded on each side, and a 32$\\times$32 crop is randomly sampled from the padded image or its horizontal flip.",
+        "char_start": 39071,
+        "char_end": 39194
+      },
+      "notes": "found while checking a suspected gap"
+    }
+  ],
+  "training": {
+    "optimizer": "SGD",
+    "schedule": "The learning rate starts from 0.1 and is divided by 10 when the error plateaus",
+    "hyperparameters": [
+      {
+        "name": "crop size",
+        "value": "224\\times224",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation",
+          "quote": "A 224$\\times$224 crop is randomly sampled from an image or its horizontal flip, with the per-pixel mean subtracted \\cite{Krizhevsky2012}.",
+          "char_start": 22452,
+          "char_end": 22589
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "value": "256",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation",
+          "quote": "We use SGD with a mini-batch size of 256.",
+          "char_start": 22881,
+          "char_end": 22922
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation",
+          "quote": "The learning rate starts from 0.1 and is divided by 10 when the error plateaus, and the models are trained for up to $60\\times10^4$ iterations.",
+          "char_start": 22923,
+          "char_end": 23066
+        }
+      },
+      {
+        "name": "maximum iterations",
+        "value": "60\\times10^4",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation",
+          "quote": "The learning rate starts from 0.1 and is divided by 10 when the error plateaus, and the models are trained for up to $60\\times10^4$ iterations.",
+          "char_start": 22923,
+          "char_end": 23066
+        }
+      },
+      {
+        "name": "weight decay",
+        "value": "0.0001",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation",
+          "quote": "We use a weight decay of 0.0001 and a momentum of 0.9.",
+          "char_start": 23067,
+          "char_end": 23121
+        }
+      },
+      {
+        "name": "momentum",
+        "value": "0.9",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Implementation",
+          "quote": "We use a weight decay of 0.0001 and a momentum of 0.9.",
+          "char_start": 23067,
+          "char_end": 23121
+        }
+      },
+      {
+        "name": "dropout",
+        "value": "no dropout",
+        "confidence": "derived",
+        "provenance": {
+          "section": "CIFAR-10 and Analysis",
+          "quote": "We use a weight decay of 0.0001 and momentum of 0.9, and adopt the weight initialization in",
+          "char_start": 38609,
+          "char_end": 38700
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "value": "128",
+        "confidence": "stated",
+        "provenance": {
+          "section": "CIFAR-10 and Analysis",
+          "quote": "These models are trained with a mini-batch size of 128 on two GPUs.",
+          "char_start": 38760,
+          "char_end": 38827
+        }
+      },
+      {
+        "name": "hardware count",
+        "value": "two GPUs",
+        "confidence": "stated",
+        "provenance": {
+          "section": "CIFAR-10 and Analysis",
+          "quote": "These models are trained with a mini-batch size of 128 on two GPUs.",
+          "char_start": 38760,
+          "char_end": 38827
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "value": "8",
+        "applies_to": "RPN step",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Object Detection Baselines",
+          "quote": "We train the COCO models with an 8-GPU implementation, and thus the RPN step has a mini-batch size of 8 images (\\ie, 1 per GPU) and the Fast R-CNN step has a mini-batch size of 16 images.",
+          "char_start": 48446,
+          "char_end": 48633
+        }
+      },
+      {
+        "name": "mini-batch size",
+        "value": "16",
+        "applies_to": "Fast R-CNN step",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Object Detection Baselines",
+          "quote": "We train the COCO models with an 8-GPU implementation, and thus the RPN step has a mini-batch size of 8 images (\\ie, 1 per GPU) and the Fast R-CNN step has a mini-batch size of 16 images.",
+          "char_start": 48446,
+          "char_end": 48633
+        }
+      },
+      {
+        "name": "iteration count",
+        "value": "240k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Object Detection Baselines",
+          "quote": "The RPN step and Fast R-CNN step are both trained for 240k iterations with a learning rate of 0.001 and then for 80k iterations with 0.0001.",
+          "char_start": 48634,
+          "char_end": 48774
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.001",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Object Detection Baselines",
+          "quote": "The RPN step and Fast R-CNN step are both trained for 240k iterations with a learning rate of 0.001 and then for 80k iterations with 0.0001.",
+          "char_start": 48634,
+          "char_end": 48774
+        }
+      },
+      {
+        "name": "iteration count",
+        "value": "80k",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Object Detection Baselines",
+          "quote": "The RPN step and Fast R-CNN step are both trained for 240k iterations with a learning rate of 0.001 and then for 80k iterations with 0.0001.",
+          "char_start": 48634,
+          "char_end": 48774
+        }
+      },
+      {
+        "name": "learning rate",
+        "value": "0.0001",
+        "confidence": "stated",
+        "provenance": {
+          "section": "Object Detection Baselines",
+          "quote": "The RPN step and Fast R-CNN step are both trained for 240k iterations with a learning rate of 0.001 and then for 80k iterations with 0.0001.",
+          "char_start": 48634,
+          "char_end": 48774
+        }
+      },
+      {
+        "name": "number of sampled anchors",
+        "value": "8",
+        "confidence": "stated",
+        "provenance": {
+          "section": "ImageNet Localization",
+          "quote": "To avoid negative samples being dominate, 8 anchors are randomly sampled for each image, where the sampled positive and negative anchors have a ratio of 1:1 \\cite{Ren2015}.",
+          "char_start": 62329,
+          "char_end": 62501
+        }
+      },
+      {
+        "name": "positive to negative anchor ratio",
+        "value": "1:1",
+        "confidence": "stated",
+        "provenance": {
+          "section": "ImageNet Localization",
+          "quote": "To avoid negative samples being dominate, 8 anchors are randomly sampled for each image, where the sampled positive and negative anchors have a ratio of 1:1 \\cite{Ren2015}.",
+          "char_start": 62329,
+          "char_end": 62501
+        }
+      },
+      {
+        "name": "number of proposals",
+        "value": "200",
+        "confidence": "stated",
+        "provenance": {
+          "section": "ImageNet Localization",
+          "quote": "For each training image, the highest scored 200 proposals are extracted as training samples to train an R-CNN classifier.",
+          "char_start": 64982,
+          "char_end": 65103
+        }
+      }
+    ],
+    "datasets": [
+      "ImageNet",
+      "CIFAR-10"
+    ],
+    "hardware": "two GPUs",
+    "equations": []
+  },
+  "unknowns": [
+    {
+      "question": "Does batch normalization carry learnable scale and shift parameters?",
+      "why_it_matters": "Without knowing whether to include gamma and beta parameters, the model architecture and parameter count will differ from the design.",
+      "severity": "significant",
+      "searched": [
+        "Implementation",
+        "Introduction",
+        "Related Work",
+        "Identity Mapping by Shortcuts",
+        "ImageNet Classification"
+      ],
+      "conventional_default": "gamma=1, beta=0",
+      "applies_to": "batch normalization",
+      "phase": "build"
+    },
+    {
+      "question": "Do the linear projections in the shortcut connections carry a bias term?",
+      "why_it_matters": "Omitting or including bias terms changes the number of parameters and the linear transformation performed.",
+      "severity": "significant",
+      "searched": [
+        "Identity Mapping by Shortcuts",
+        "Related Work",
+        "ImageNet Classification"
+      ],
+      "conventional_default": "false",
+      "applies_to": "projection shortcut",
+      "phase": "build"
+    },
+    {
+      "question": "What padding is applied to the input before 7x7 and 3x3 convolutions to preserve spatial dimensions?",
+      "why_it_matters": "Incorrect padding changes the output feature map sizes, causing dimension mismatches when combining layers.",
+      "severity": "significant",
+      "searched": [
+        "Object Detection Improvements",
+        "Network Architectures",
+        "ImageNet Classification"
+      ],
+      "conventional_default": "same padding (e.g., 3 for 7x7, 1 for 3x3)",
+      "phase": "build"
+    },
+    {
+      "question": "What is the epsilon constant added to the variance in batch normalization?",
+      "why_it_matters": "A different epsilon can affect numerical stability and slightly alter activations during training and inference.",
+      "severity": "minor",
+      "searched": [
+        "Object Detection Baselines",
+        "Implementation",
+        "CIFAR-10 and Analysis",
+        "Introduction",
+        "ImageNet Classification"
+      ],
+      "conventional_default": "1e-5",
+      "applies_to": "batch normalization",
+      "phase": "build"
+    }
+  ],
+  "gaps_checked": true
+}
