@@ -18,9 +18,9 @@ export function Reading({ job, error, retry }: { job: Job | null; error: string 
   const stands = job?.gaps.filter((g) => g.stands) ?? [];
   const answered = job?.gaps.filter((g) => !g.stands) ?? [];
   return (
-    <main className="on-field min-h-dvh bg-field px-5 py-10 text-white sm:px-8 sm:py-16">
+    <main className="min-h-dvh px-5 py-10 sm:px-8 sm:py-20">
       <div className="mx-auto max-w-[1100px]">
-        <h1 className="say max-w-[22ch]">{job?.title || "Opening the paper"}</h1>
+        <h1 className="title-2 max-w-[24ch]">{job?.title || "Opening the paper"}</h1>
         {error ? (
           <div role="alert" className="mt-8 max-w-[60ch]">
             <p className="text-lg">{error}</p>
@@ -54,7 +54,7 @@ export function Reading({ job, error, retry }: { job: Job | null; error: string 
             </section>
             <section>
               <p>
-                <span className="text-3xl font-extrabold tabular-nums tracking-[-0.04em]">{job.values}</span>{" "}
+                <span className="font-paper text-[64px] leading-none tabular-nums tracking-[-0.03em]">{job.values}</span>{" "}
                 values found
               </p>
               {job.gaps.length ? <h2 className="mb-3 mt-6 font-bold">Is it really missing?</h2> : null}

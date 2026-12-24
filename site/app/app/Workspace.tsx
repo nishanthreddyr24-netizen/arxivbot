@@ -25,6 +25,7 @@ import { useSaved } from "@/lib/saved";
 import { Audit } from "./Audit";
 import { Build } from "./Build";
 import { Ask, Gaps, Part } from "./Panel";
+import { Rail } from "./Rail";
 import { Reading } from "./Reading";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -105,6 +106,7 @@ function Desk({ result, reread }: { result: SpecResult; reread: () => void }) {
   const [small, setSmall] = useState<"paper" | "notes">("paper");
   const [failed, setFailed] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const desk = useRef<HTMLElement>(null);
 
   const claims = useMemo(() => allClaims(spec), [spec]);
 
@@ -305,7 +307,7 @@ function Desk({ result, reread }: { result: SpecResult; reread: () => void }) {
           </button>
         </div>
 
-        <main className={`min-w-0 flex-1 overflow-y-auto lg:block lg:px-6 lg:py-8 ${small === "paper" ? "" : "hidden"}`}>
+        <main ref={desk} className={`bare min-w-0 flex-1 overflow-y-auto lg:block lg:px-6 lg:py-8 ${small === "paper" ? "" : "hidden"}`}>
           {source ? (
             <Paper source={source} title={spec.title} marks={marks} holes={holes} focus={focus} onMark={onMark} onHole={onHole} />
           ) : (
@@ -314,6 +316,7 @@ function Desk({ result, reread }: { result: SpecResult; reread: () => void }) {
             </p>
           )}
         </main>
+        <Rail scroller={desk} redraw={source && tab === "read" ? `${part}${decisions.length}${focus?.s}` : null} />
 
         <aside
           className={`min-h-0 shrink-0 flex-col bg-sheet lg:flex lg:w-[400px] ${small === "notes" ? "flex flex-1 lg:flex-none" : "hidden"}`}

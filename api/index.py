@@ -279,6 +279,25 @@ def find(q: str = Query(..., min_length=2, max_length=300)) -> dict:
         return {"papers": [_card(m) for m in search(q)], "exact": False}
 
 
+def _evidence_at(spec: ImplementationSpec) -> list[float]:
+    """Where in the paper the evidence sits, scaled so the last piece is at 1."""
+    starts: set[int] = set()
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("char_start"), int):
+                starts.add(node["char_start"])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(spec.model_dump(mode="json"))
+    last = max(starts, default=0) or 1
+    return sorted({round(start / last, 3) for start in starts})
+
+
 @app.get("/api/recent")
 def recent(limit: int = Query(24, ge=1, le=100)) -> dict:
     """Papers already read, newest first.
@@ -308,6 +327,7 @@ def recent(limit: int = Query(24, ge=1, le=100)) -> dict:
                 "components": [c.name for c in spec.components],
                 "gaps": len(spec.unknowns),
                 "stated": counts["stated"],
+                "at": _evidence_at(spec),
                 "stale": spec.extractor.schema_version != SCHEMA_VERSION,
                 "model": spec.extractor.model,
                 "extracted_at": spec.extractor.extracted_at.isoformat(),

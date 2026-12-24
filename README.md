@@ -259,11 +259,11 @@ OpenAI-compatible one. No part of this project will require a paid account.
 
 | | Previous version | This version |
 |---|---|---|
-| Values found, of 44 listed by hand in 6 papers | 19 | 41 |
+| Values found, of 44 listed by hand in 6 papers | 19 | 42 |
 | Parts found, of 28 | 20 | 23 |
 | Generated PyTorch files that run as written, of 17 | not measured | 15 |
 | ... after pasting the error back once | not measured | 16 |
-| Stated claims whose sentence was found, 30 papers | 76% | being re-measured |
+| Stated claims whose sentence was found, 30 papers | 76% | 97% |
 
 The lists in `eval/gold.json` were fixed before scoring. A file that runs has
 passed the shape test it ends in, which shows the pieces fit and not that a

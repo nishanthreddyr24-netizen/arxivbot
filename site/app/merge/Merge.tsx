@@ -138,10 +138,10 @@ export function Merge({ host: startHost, donor: startDonor }: { host: string; do
 
   return (
     <main>
-      <div className="on-field bg-field px-5 py-10 text-white sm:px-8 sm:py-14">
-        <div className="mx-auto max-w-[1696px]">
-          <h1 className="say max-w-[20ch]">Put one paper’s part into another</h1>
-          <p className="mt-4 max-w-[58ch] text-lg">
+      <div className="slit">
+        <div className="wrap pb-14 pt-10 sm:pb-20 sm:pt-16">
+          <h1 className="title-1 max-w-[16ch]">Put one paper’s part into another</h1>
+          <p className="mt-6 max-w-[58ch] text-lg text-soft">
             The two papers’ assumptions are compared axis by axis. You see what clashes before any code is written.
           </p>
           {papers && papers.length < 2 && !error ? (
@@ -165,7 +165,7 @@ export function Merge({ host: startHost, donor: startDonor }: { host: string; do
             </>
           ) : null}
           {error ? (
-            <p role="alert" className="mt-6 max-w-[60ch] bg-black px-4 py-3 text-white">
+            <p role="alert" className="mt-6 max-w-[60ch] bg-field px-4 py-3 text-white">
               {error}
             </p>
           ) : null}
@@ -173,8 +173,8 @@ export function Merge({ host: startHost, donor: startDonor }: { host: string; do
       </div>
 
       {result ? (
-        <div className="mx-auto max-w-[1760px] px-5 py-14 sm:px-8">
-          <h2 className="max-w-[34ch] text-2xl font-extrabold tracking-[-0.03em]">
+        <div className="wrap py-16">
+          <h2 className="max-w-[34ch] title-3">
             {result.conflicts.length
               ? `${result.conflicts.length} ${result.conflicts.length === 1 ? "assumption clashes" : "assumptions clash"}, ${result.buildable ? "but nothing here rules it out" : "and it can’t all be bridged"}`
               : "No recorded assumptions clash"}

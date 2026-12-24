@@ -146,7 +146,11 @@ const BlockView = memo(function View({
           onClick={mark ? () => shared.onMark(mark.id) : undefined}
           style={
             mark || now
-              ? { background: mark?.on || now ? "var(--color-mark)" : "var(--color-mark-pale)", cursor: "pointer" }
+              ? {
+                  background: now ? "#0a0909" : mark?.on ? "#d8cfcc" : "var(--color-mark-pale)",
+                  color: now ? "#fff" : undefined,
+                  cursor: "pointer",
+                }
               : undefined
           }
         >

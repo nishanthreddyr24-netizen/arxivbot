@@ -52,7 +52,7 @@ export function Audit({ spec, show }: { spec: Spec; show: Show }) {
           void run();
         }}
       >
-        <h2 className="text-2xl font-extrabold tracking-[-0.03em]">Does your code do what the paper says?</h2>
+        <h2 className="title-3">Does your code do what the paper says?</h2>
         <p className="mb-5 mt-2 max-w-[62ch] text-soft">
           Paste an implementation. Each value, equation and step the paper states is checked against it, and every mismatch points to the line.
         </p>

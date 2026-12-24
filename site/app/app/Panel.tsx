@@ -95,7 +95,7 @@ export function Part({
     const training = name === TRAINING ? spec.training : null;
     return (
       <div className="space-y-6">
-        <h2 className="text-xl font-bold">{name}</h2>
+        <h2 className="title-3">{name}</h2>
         {training ? (
           <dl className="space-y-2 text-sm">
             {(["objective", "optimizer", "schedule"] as const).map((key) =>
@@ -121,7 +121,7 @@ export function Part({
   return (
     <div className="space-y-7">
       <header>
-        <h2 className="text-xl font-bold">{component.name}</h2>
+        <h2 className="title-3">{component.name}</h2>
         <p className="mt-2 text-sm text-soft">
           <Prose text={component.role} />
         </p>

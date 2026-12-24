@@ -59,12 +59,12 @@ MODEL = "Gemini 3.5 Flash-Lite, on the free tier"
 RECALL = {
     "papers": 6,
     "parts": {"total": 28, "before": 20, "after": 23},
-    "values": {"total": 44, "before": 19, "after": 41},
+    "values": {"total": 44, "before": 19, "after": 42},
 }
 
 
-CORPUS_OUTDATED = True
-"""Set to False once `run.py breadth` has been re-run on the current reader."""
+CORPUS_OUTDATED = False
+"""True when the reader has changed since `run.py breadth` was last run."""
 
 
 def mean(values: list[float | None]) -> float:

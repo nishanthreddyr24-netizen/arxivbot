@@ -18,10 +18,10 @@ export function Logo({ className = "", onRed = false }: { className?: string; on
 export function Bar({ on = "sheet" }: { on?: "sheet" | "field" }) {
   const field = on === "field";
   return (
-    <header className={field ? "on-field text-white" : "border-b border-line bg-desk"}>
+    <header className={field ? "on-field text-white" : ""}>
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 max-w-[1760px] items-center gap-5 px-5 text-sm font-semibold sm:gap-8 sm:px-8"
+        className="wrap flex h-16 items-center gap-5 text-sm font-semibold sm:gap-8"
       >
         <Link href="/" className="mr-auto text-xl">
           <Logo onRed={field} />
@@ -45,10 +45,10 @@ export function Bar({ on = "sheet" }: { on?: "sheet" | "field" }) {
 
 export function Foot() {
   return (
-    <footer className="on-field bg-field text-white">
-      <div className="mx-auto flex max-w-[1760px] flex-wrap items-end justify-between gap-x-12 gap-y-6 px-5 py-12 sm:px-8">
-        <Logo className="text-3xl" onRed />
-        <p className="max-w-[44ch] text-sm">
+    <footer className="border-t border-line">
+      <div className="wrap flex flex-wrap items-center justify-between gap-x-12 gap-y-4 py-10">
+        <Logo className="text-xl" />
+        <p className="max-w-[60ch] text-sm text-soft">
           Reads the LaTeX that authors submit to arXiv. Not affiliated with or endorsed by arXiv.
         </p>
       </div>

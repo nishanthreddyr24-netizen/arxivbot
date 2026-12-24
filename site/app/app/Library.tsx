@@ -12,6 +12,15 @@ function people(authors: string[]) {
   return authors.length > 3 ? `${authors[0]} and ${authors.length - 1} others` : authors.join(", ");
 }
 
+/** Where in the paper its values, equations and steps came from. */
+function Print({ at }: { at: number[] }) {
+  return (
+    <svg aria-hidden viewBox="0 0 1000 10" preserveAspectRatio="none" className="print hidden lg:block">
+      <path d={at.map((x) => `M${Math.round(x * 996) + 2} 0V10`).join("")} />
+    </svg>
+  );
+}
+
 export function Library({ find }: { find: string }) {
   const [found, setFound] = useState<PaperCard[] | null>(null);
   const [read, setRead] = useState<RecentPaper[] | null>(null);
@@ -38,16 +47,16 @@ export function Library({ find }: { find: string }) {
 
   return (
     <main className="min-h-[70dvh]">
-      <div className="on-field bg-field px-5 py-10 sm:px-8 sm:py-14">
-        <div className="mx-auto max-w-[1696px]">
-          <h1 className="say mb-7 text-white">{find ? "Pick the paper" : "Which paper?"}</h1>
-          <div className="max-w-[760px]">
+      <div className="slit">
+        <div className="wrap grid items-end gap-x-16 gap-y-8 pb-12 pt-10 sm:pb-16 sm:pt-14 lg:grid-cols-[1fr_1.1fr]">
+          <h1 className="title-1">{find ? "Pick the paper" : "Which paper?"}</h1>
+          <div className="lg:pb-2">
             <Find initial={find} autoFocus={!find} />
           </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1760px] px-5 py-12 sm:px-8">
+      <div className="wrap py-14">
         {error ? (
           <p role="alert" className="mb-10 max-w-[60ch] bg-wrong-pale px-4 py-3 text-wrong">
             {error}
@@ -67,7 +76,7 @@ export function Library({ find }: { find: string }) {
                 <li key={p.arxiv_id} className="border-b border-line">
                   <Link href={open(p.arxiv_id)} className="group grid gap-x-10 gap-y-1 py-5 lg:grid-cols-[1.1fr_1fr]">
                     <span>
-                      <span className="block text-lg font-bold underline-offset-4 group-hover:underline">
+                      <span className="block font-paper text-xl underline-offset-4 group-hover:underline">
                         {p.title}
                       </span>
                       <span className="text-sm text-soft">
@@ -82,45 +91,42 @@ export function Library({ find }: { find: string }) {
           </section>
         ) : null}
 
-        <h2 className="mb-2 text-xl font-bold">Already read</h2>
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-1">
+          <h2 className="title-3">Already read</h2>
+          <p className="hidden text-sm text-soft lg:block">Each line is a sentence something was taken from, first page to last.</p>
+        </div>
         {read && !read.length ? (
           <p className="max-w-[60ch] text-soft">
             Nothing yet. Papers you open are kept, so the second visit is instant.
           </p>
         ) : null}
         {read?.length ? (
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b-2 border-ink text-left">
-                <th className="py-2 pr-6 font-semibold">Paper</th>
-                <th className="hidden py-2 pr-6 text-right font-semibold sm:table-cell">Parts</th>
-                <th className="hidden py-2 pr-6 text-right font-semibold sm:table-cell">Values found</th>
-                <th className="py-2 text-right font-semibold">Left open</th>
-              </tr>
-            </thead>
-            <tbody>
-              {read.map((p) => (
-                <tr key={p.arxiv_id} className="border-b border-line align-baseline hover:bg-desk">
-                  <td className="py-3 pr-6">
-                    <Link href={open(p.arxiv_id)} className="text-base font-semibold underline-offset-4 hover:underline">
-                      {p.title}
-                    </Link>
-                    <span className="block text-soft">
-                      {p.arxiv_id}
+          <ul>
+            {read.map((p) => (
+              <li key={p.arxiv_id} className="border-t border-line">
+                <Link
+                  href={open(p.arxiv_id)}
+                  className="group -mx-4 grid items-center gap-x-12 gap-y-3 px-4 py-5 hover:bg-sheet sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_9.5rem]"
+                >
+                  <span>
+                    <span className="block font-paper text-xl underline-offset-4 group-hover:underline">{p.title}</span>
+                    <span className="text-sm text-soft">
+                      {p.components.length} parts, {p.stated} values
                       {p.stale ? ", read by an older version" : ""}
                     </span>
-                  </td>
-                  <td className="hidden py-3 pr-6 text-right tabular-nums sm:table-cell">{p.components.length}</td>
-                  <td className="hidden py-3 pr-6 text-right tabular-nums sm:table-cell">
-                    <span className="bg-mark-pale px-1.5">{p.stated}</span>
-                  </td>
-                  <td className="py-3 text-right tabular-nums">
-                    {p.gaps ? <span className=" bg-field px-2 py-0.5 font-semibold text-white">{p.gaps}</span> : 0}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </span>
+                  <Print at={p.at ?? []} />
+                  <span className="text-sm sm:text-right">
+                    {p.gaps ? (
+                      <span className="inline-block bg-field px-2.5 py-1 font-semibold text-white">{p.gaps} left open</span>
+                    ) : (
+                      <span className="text-soft">None left open</span>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : null}
       </div>
     </main>

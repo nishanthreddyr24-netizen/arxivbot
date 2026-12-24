@@ -116,6 +116,8 @@ export type RecentPaper = {
   components: string[];
   gaps: number;
   stated: number;
+  /** Where its evidence sits, from 0 at the first to 1 at the last. */
+  at?: number[];
   stale: boolean;
   extracted_at: string;
 };

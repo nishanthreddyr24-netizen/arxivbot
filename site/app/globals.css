@@ -87,19 +87,167 @@ button:disabled { cursor: not-allowed; }
 
 /* ---- display type ---- */
 
-.shout, .say { font-stretch: 75%; font-weight: 850; word-spacing: 0.07em; }
-.shout { font-size: clamp(58px, 12.8vw, 240px); line-height: 0.86; letter-spacing: -0.035em; }
-.say { font-size: clamp(42px, 5.8vw, 92px); line-height: 0.92; letter-spacing: -0.03em; }
+/* Headings are set in Computer Modern, the face the papers themselves use. */
+.title-1, .title-2 { font-family: var(--font-paper); font-weight: 400; text-wrap: balance; }
+.title-1 { font-size: clamp(50px, 7vw, 124px); line-height: 0.98; letter-spacing: -0.035em; }
+.title-2 { font-size: clamp(34px, 3.9vw, 66px); line-height: 1.06; letter-spacing: -0.025em; }
+.wrap { max-width: 1560px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 64px); }
 
-/* The missing words. The block is what the page is about. */
-.lacuna {
-  flex: 1 1 0;
-  height: 0.72em;
-  background: var(--color-field);
-  transform-origin: 0 50%;
-  animation: cut 0.6s 0.25s cubic-bezier(0.7, 0, 0.15, 1) backwards;
+/* ---- the lit page ---- */
+
+.stage { position: relative; isolation: isolate; overflow: clip; background: #0a0909; }
+.light-scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transition: opacity 0.4s; }
+.light-scene[data-ready] { opacity: 1; }
+.stage::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 150px; background: linear-gradient(transparent, #0a0909); pointer-events: none; }
+.stage-body { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 40px; }
+.stage-page { height: 116vw; margin-block: 24px 40px; }
+@media (min-width: 900px) {
+  .stage-body { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; min-height: max(620px, calc(100svh - 64px)); padding-block: 0; }
+  .stage-page { height: min(76svh, 48vw); min-height: 480px; margin: 0 0 5svh; }
 }
-@keyframes cut { from { transform: scaleX(0); } to { transform: none; } }
+
+/* ---- the page, and what comes of it ---- */
+
+.bars { display: grid; gap: 0.62em; padding-block: 0.4em; }
+.bars i { display: block; height: 0.42em; background: #17110f; opacity: 0.34; }
+
+.page {
+  position: relative;
+  font-family: var(--font-paper);
+  font-size: clamp(13px, min(1.16vw, 2.15svh), 21px);
+  line-height: 1.4;
+  color: #120d0c;
+}
+/* The page is laid in pieces, so that a hole in it is a hole. */
+.page > * { background: linear-gradient(97deg, #d3cbc8, #aaa19e); padding-inline: 2em; }
+.page > :first-child { padding-top: 1.5em; }
+.page > :last-child { padding-bottom: 2em; }
+.page .head { font-weight: 700; font-size: 1.12em; padding-top: 0.9em; padding-bottom: 0.3em; }
+.page .num { margin-right: 0.8em; }
+.passage { position: relative; padding-top: 0.55em; padding-bottom: 0.55em; transition: background-color 0.3s; }
+.page > .passage:first-child { padding-top: 1.5em; }
+.passage.at-gap:not(.cut) { padding-block: 0; }
+.passage.lit.found { background: #fff; }
+.passage.at-eq.lit { background: var(--color-field); color: #fff; }
+.page .katex { font-size: 1.06em; }
+.passage .colorbox { border: 0; }
+.passage.cut { background: none; color: #fff; padding-block: 0.8em; }
+.passage.cut::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #ff3a35, var(--color-field) 30%, var(--color-field));
+  box-shadow: 0 0 70px 6px rgb(224 20 40 / 0.55);
+}
+.passage.cut:not(.lit) { color: #e5b9bc; }
+.passage.cut:not(.lit)::before { background: #4a0f17; box-shadow: none; }
+.passage.cut.made.lit::before { background: #7d1722; box-shadow: none; }
+.edge { position: absolute; top: 0; bottom: 0; width: 0; }
+.edge.r { right: 0; }
+.edge.l { left: 0; }
+
+.panel { font-size: 16px; }
+.panel .code { font-size: clamp(11px, 0.94vw, 15px); padding-block: 18px; background: #171312; }
+.lit-lines, .found-list > div, .qa .a, .question { position: relative; }
+.lit-lines { width: max-content; min-width: 100%; }
+.panel .lit-lines .row > .no { color: inherit; }
+.panel .lit-lines.found { background: #f8f4f2; color: #0a0909; box-shadow: none; }
+.panel .lit-lines.gap { background: var(--color-field); color: #fff; }
+.panel .lit-lines.made { background: #7d1722; color: #fff; }
+.panel .note { font-family: var(--font-ui); font-size: 16px; padding: 16px 20px 4px; }
+.found-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 13px 22px; background: #171312; border-bottom: 1px solid var(--color-line); }
+.found-list > div:first-child, .found-list > div:last-child { background: #f8f4f2; color: #0a0909; }
+.found-list dd { font-family: var(--font-paper); font-size: 27px; line-height: 1; }
+.question { background: var(--color-field); color: #fff; padding: 28px 30px 32px; }
+.question.made { background: #7d1722; }
+.qa { background: #171312; padding: 26px 0 0; }
+.qa p { padding-inline: 26px; }
+.qa .q { font-weight: 600; margin-bottom: 14px; }
+.qa .a { font-family: var(--font-paper); font-size: 30px; line-height: 1.15; padding-block: 12px 14px; background: #f8f4f2; color: #0a0909; margin-bottom: 30px; }
+.qa .none { background: var(--color-field); color: #fff; margin: 0; font-size: 25px; }
+
+.story-hold { display: none; }
+.story-step { padding-block: 44px; }
+.story-inline { margin-top: 28px; box-shadow: 0 0 90px rgb(224 20 40 / 0.16); }
+.story-inline .panel { overflow-x: auto; }
+.story-inline .page > * { padding: 0.9em 22px; }
+.story-inline .page { font-size: 17px; }
+
+@media (min-width: 1180px) {
+  .story { padding-bottom: 14svh; display: grid; grid-template-columns: minmax(0, 0.56fr) minmax(0, 1.44fr); column-gap: clamp(32px, 4vw, 72px); }
+  .story-inline { display: none; }
+  .story-step { min-height: 86svh; padding: 0; display: flex; flex-direction: column; justify-content: center; opacity: 0.28; transition: opacity 0.35s; }
+  .story-step:first-child, .story-step:last-child { min-height: 100svh; }
+  .story-step[data-now] { opacity: 1; }
+  .story-step .title-2 { font-size: clamp(30px, 2.9vw, 50px); }
+  .story-hold { display: block; }
+  .scene { position: sticky; isolation: isolate; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr); column-gap: clamp(56px, 6.5vw, 120px); align-items: center; perspective: 1500px; }
+  .scene .page { transform: rotateY(13deg); transform-origin: 100% 50%; -webkit-box-reflect: below 0 linear-gradient(transparent 88%, rgb(0 0 0 / 0.28)); }
+  .scene .panels { display: grid; transform: rotateY(-7deg); transform-origin: 0 50%; }
+  .scene .panel { grid-area: 1 / 1; align-self: center; min-width: 0; opacity: 0; transition: opacity 0.3s; }
+  .scene .panel:not([inert]) { opacity: 1; transition-delay: 0.12s; }
+  .scene .code { overflow: hidden; }
+  .glow { position: absolute; z-index: -2; inset: 0 -12vw 0 -6vw; background: radial-gradient(46% 52% at 42% 54%, rgb(224 20 40 / 0.2), transparent 72%); transition: opacity 0.5s; opacity: 0.35; pointer-events: none; }
+  .glow[data-kind="gap"] { opacity: 1; }
+}
+.beams { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: beam 0.5s 0.1s ease-out backwards; }
+.beams .found stop { stop-color: #f8f4f2; }
+.beams .gap stop { stop-color: #f01a2c; }
+.beams .made stop { stop-color: #7d1722; }
+.beams .halo { filter: blur(22px); opacity: 0.6; }
+@keyframes beam { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- scores: slits in a wall, above a floor that shines ---- */
+
+.tally .title-2 { white-space: nowrap; }
+.ticks { display: flex; gap: clamp(1px, 0.2vw, 3px); height: clamp(56px, 6vw, 92px); margin-block: 16px 34px; -webkit-box-reflect: below 2px linear-gradient(transparent 62%, rgb(0 0 0 / 0.3)); }
+.ticks i { flex: 1 1 0; background: var(--color-ink); }
+.ticks .missed { background: var(--color-field); }
+.ticks .mended { background: linear-gradient(var(--color-ink) 50%, var(--color-field) 50%); }
+
+/* ---- two pages, one strip ---- */
+
+.leaves { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 14%; perspective: 1300px; font-size: clamp(9px, 1.15vw, 18px); padding-block: 2em; background: radial-gradient(50% 60% at 50% 50%, rgb(224 20 40 / 0.22), transparent 74%); }
+.leaf { display: grid; gap: 5.6em; }
+.leaf.from { transform: rotateY(24deg); transform-origin: 100% 50%; }
+.leaf.to { transform: rotateY(-24deg); transform-origin: 0 50%; }
+.leaf .bars { padding: 2em 1.8em; background: linear-gradient(97deg, #d3cbc8, #a39a97); }
+.leaf.from .bars { background: linear-gradient(97deg, #a39a97, #d3cbc8); }
+.graft { position: absolute; top: calc(50% - 2.7em); left: 0; width: 43%; animation: graft 6s cubic-bezier(0.7, 0, 0.2, 1) infinite alternate; }
+.graft .bars { padding: 0.95em 1.8em; background: var(--color-field); box-shadow: 0 0 60px rgb(224 20 40 / 0.6); }
+.graft i { background: #fff; opacity: 0.9; }
+@keyframes graft {
+  0%, 20% { transform: rotateY(24deg); }
+  50% { transform: translateX(66%) translateZ(90px); }
+  80%, 100% { transform: translateX(132.5%) rotateY(-24deg); }
+}
+
+/* ---- the last gap is the one you fill in ---- */
+
+.slot { position: relative; isolation: isolate; overflow: clip; padding-block: clamp(90px, 13vw, 200px) 40px; }
+.slot-gap { position: relative; max-width: 860px; margin: clamp(36px, 4vw, 60px) auto 0; padding: 12px; background: linear-gradient(90deg, var(--color-field), #ff3a35 50%, var(--color-field)); box-shadow: 0 0 110px 10px rgb(224 20 40 / 0.5); }
+.slot-light { height: clamp(150px, 19vw, 300px); margin-top: -1px; background: linear-gradient(rgb(224 20 40 / 0.62), rgb(224 20 40 / 0.1) 70%, transparent); clip-path: polygon(calc(50% - min(430px, 50% - 20px)) 0, calc(50% + min(430px, 50% - 20px)) 0, 100% 100%, 0 100%); }
+.slot-note { position: absolute; bottom: 44px; inset-inline: 20px; text-align: center; color: var(--color-ink); }
+
+.title-3 { font-family: var(--font-paper); font-weight: 400; font-size: clamp(27px, 2.3vw, 38px); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+
+/* The light under a page's heading, falling from a cut in the wall. */
+.slit { position: relative; isolation: isolate; border-bottom: 3px solid var(--color-field); }
+
+/* ---- a paper's fingerprint, and the map beside it ---- */
+
+.print { display: block; width: 100%; height: 30px; }
+.print path { stroke: var(--color-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.rail { position: relative; width: 26px; flex: none; cursor: pointer; background: var(--color-sheet); display: none; }
+@media (min-width: 1024px) { .rail { display: block; } }
+.rail i { position: absolute; left: 6px; right: 6px; height: 2px; background: #7d7370; }
+.rail .on { left: 3px; right: 3px; background: #fff; }
+.rail .gap { left: 0; right: 0; height: 5px; background: var(--color-field); z-index: 1; }
+.rail .made { left: 0; right: 0; height: 5px; background: #a8505a; }
+.rail .view { position: absolute; left: 0; right: 0; min-height: 14px; background: rgb(255 255 255 / 0.16); }
+.bare { scrollbar-width: none; }
+
 
 /* ---- controls ---- */
 

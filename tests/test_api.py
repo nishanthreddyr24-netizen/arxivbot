@@ -122,3 +122,26 @@ def test_the_demo_never_spends(client, monkeypatch):
     monkeypatch.setattr(index, "_already_read", lambda ident: None)
     assert client.post("/api/extract", json={"paper": "1706.03762"}).status_code == 403
     assert index.model_config().cache_only
+
+
+def test_evidence_positions_run_from_first_to_last():
+    from api.index import _evidence_at
+
+    class Spec:
+        def model_dump(self, mode):
+            return {
+                "components": [{"provenance": {"char_start": 500}}, {"provenance": {"char_start": 1000}}],
+                "training": {"provenance": {"char_start": 250}, "note": None},
+            }
+
+    assert _evidence_at(Spec()) == [0.25, 0.5, 1.0]
+
+
+def test_evidence_positions_of_a_paper_with_none():
+    from api.index import _evidence_at
+
+    class Spec:
+        def model_dump(self, mode):
+            return {"components": []}
+
+    assert _evidence_at(Spec()) == []

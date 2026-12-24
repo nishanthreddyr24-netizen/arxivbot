@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Bar, Foot } from "@/components/Bar";
+import { Ticks } from "@/components/Ticks";
 import { NAME, REPO } from "@/lib/brand";
 import evidence from "@/lib/evidence.json";
 
@@ -21,24 +22,17 @@ const AREAS: Record<string, string> = {
   vision: "Vision",
 };
 
-/** Found out of total, drawn as the highlighter it is. */
+/** What a reading found of a list fixed beforehand, now and before. */
 function Found({ label, before, after, total }: { label: string; before: number; after: number; total: number }) {
-  const bar = (count: number, name: string, strong: boolean) => (
-    <div className="grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-3 text-sm">
-      <span className={strong ? "font-bold" : "text-soft"}>{name}</span>
-      <span className="h-7 bg-desk">
-        <span className={`block h-full ${strong ? "bg-mark" : "bg-line"}`} style={{ width: `${(100 * count) / total}%` }} />
-      </span>
-      <span className={`text-right tabular-nums ${strong ? "font-bold" : "text-soft"}`}>
-        {count}/{total}
-      </span>
-    </div>
-  );
   return (
-    <div className="space-y-1.5">
-      <h3 className="font-bold">{label}</h3>
-      {bar(after, "This version", true)}
-      {bar(before, "Previous version", false)}
+    <div>
+      <h3 className="flex flex-wrap items-baseline justify-between gap-x-6">
+        <span className="title-3">
+          {after} of {total} {label}
+        </span>
+        <span className="text-sm text-soft">The previous version found {before}</span>
+      </h3>
+      <Ticks got={after} of={total} />
     </div>
   );
 }
@@ -50,39 +44,45 @@ export default function EvidencePage() {
     <>
       <Bar />
       <main>
-        <div className="on-field bg-field text-white">
-          <div className="mx-auto max-w-[1760px] px-5 py-14 sm:px-8 sm:py-20">
-            <h1 className="shout">{pct(corpus.quotes)}</h1>
-            <p className="mt-5 max-w-[46ch] text-xl font-medium">
+        <div className="slit">
+          <div className="wrap grid items-end gap-x-16 gap-y-6 pb-14 pt-10 sm:pb-20 sm:pt-16 lg:grid-cols-[auto_1fr]">
+            <h1 className="font-paper text-[clamp(110px,19vw,330px)] leading-[0.78] tracking-[-0.05em]">{pct(corpus.quotes)}</h1>
+            <div>
+            <p className="max-w-[44ch] text-xl">
               of what it says a paper states was found, word for word, in the authors’ source. Averaged over {corpus.extracted} papers. The rest is dropped or shown as unverified.
             </p>
             {evidence.corpus_outdated ? (
-              <p className="mt-5 max-w-[60ch] font-semibold">
+              <p className="mt-4 max-w-[60ch] text-soft">
                 This figure and the table by field were measured on the previous version. A new run is under way.
               </p>
             ) : null}
+            </div>
+            <div className="lg:col-span-2">
+              <Ticks got={Math.round(corpus.quotes * 100)} of={100} />
+            </div>
           </div>
         </div>
 
-        <div className="mx-auto max-w-[1760px] space-y-20 px-5 py-16 sm:px-8 sm:py-24">
+        <div className="wrap space-y-24 py-20 sm:space-y-32 sm:py-28">
           <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-[-0.03em]">Does it find what you need?</h2>
+              <h2 className="title-3">Does it find what you need?</h2>
               <p className="mt-4 max-w-[48ch] text-soft">
                 For {recall.papers} well-known papers we listed the parts and values you’d need to implement each one, then counted how many a reading found. The list was fixed before scoring.
               </p>
             </div>
             <div className="space-y-8">
-              <Found label="Values" {...recall.values} />
-              <Found label="Parts of the model" {...recall.parts} />
+              <Found label="values" {...recall.values} />
+              <Found label="parts" {...recall.parts} />
             </div>
           </section>
 
           <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-[-0.03em]">Does the code run?</h2>
+              <h2 className="title-3">Does the code run?</h2>
             </div>
             <div className="max-w-[62ch] space-y-4">
+              <Ticks got={runs.first} fixed={runs.repaired - runs.first} of={runs.total} />
               <p>
                 <strong>{runs.first} of {runs.total}</strong> generated PyTorch files ran as written and passed the shape test they end in. Pasting the error back once brought it to <strong>{runs.repaired}</strong>. The parts came from 8 papers and were fixed before any was written.
               </p>
@@ -94,7 +94,7 @@ export default function EvidencePage() {
 
           <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-[-0.03em]">Does it hold across fields?</h2>
+              <h2 className="title-3">Does it hold across fields?</h2>
               <p className="mt-4 max-w-[48ch] text-soft">
                 {corpus.papers} papers were chosen before any was run. The last column is the share of claims whose sentence was found in the source.
               </p>
@@ -136,7 +136,7 @@ export default function EvidencePage() {
 
           <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-[-0.03em]">Is the paper really silent?</h2>
+              <h2 className="title-3">Is the paper really silent?</h2>
             </div>
             <div className="max-w-[62ch] space-y-4">
               <p>
@@ -150,7 +150,7 @@ export default function EvidencePage() {
 
           <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-[-0.03em]">What it still gets wrong</h2>
+              <h2 className="title-3">What it still gets wrong</h2>
             </div>
             <ul className="max-w-[62ch]">
               {[
