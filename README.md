@@ -1,16 +1,15 @@
-# arxivbot
+# Lacuna
 
-Reconstruct implementation scaffolding from arXiv papers.
+Implement papers without guessing.
 
-Point it at a paper, describe what you need, and get back a code skeleton for
-that component — with every design decision cited back to the span of the paper
-it came from, and with the things the paper **never specifies** marked as open
-questions instead of silently invented.
+Give it an arXiv paper. It reads the authors' LaTeX, records every value,
+equation and step with the sentence it came from, and lists what the paper
+**never says**. You settle those questions, and it writes code with your
+decisions marked in it. It can also hold code you already have against the
+paper and point at the lines that differ.
 
-> **Status: early but working end to end.** A paper can be fetched, read,
-> turned into a spec, and rendered as an annotated code skeleton. Nothing
-> here has been evaluated at scale — see [Roadmap](#roadmap) and
-> [Limitations](#limitations) for what is real today and what is not.
+The Python package and its command are still called `arxivbot`. The product
+name lives in one file, `site/lib/brand.ts`.
 
 ## Why
 
@@ -80,17 +79,28 @@ Print a section's text:
 arxivbot inspect 2006.11239 --show "diffusion" --chars 3000
 ```
 
-### The web interface
+### The app
+
+Two processes: the Python service, and the site in front of it.
 
 ```bash
-arxivbot serve
+pip install -r requirements.txt uvicorn
+python -m uvicorn api.index:app --port 8777
+cd site && npm install && npm run dev      # http://localhost:3000
 ```
 
-Opens a local workspace at `127.0.0.1:8000`. The paper renders on the left;
-you ask for a component on the right and watch the skeleton being written.
+| | |
+|---|---|
+| **Read** | The paper, typeset from its source. Evidence is shaded, and each question the paper leaves open is a red strip placed where it matters. |
+| **Left open** | Take the common choice for each gap, type your own, or leave it. |
+| **Ask** | Answers made only of sentences that were found in the paper, or a plain "it doesn't say". |
+| **Build** | PyTorch, JAX or NumPy for the parts you tick. Each value is traced to its sentence, and any number with no source is listed. |
+| **Audit** | Paste an implementation. Each stated value, equation and step is compared with it. |
+| **Export** | A zip: the code, `config.yaml` with a source on every line, `DECISIONS.md`, `spec.json`. |
+| **Combine** | A part from one paper inside another, with the clashing assumptions worked out first. |
 
-Runs entirely on your machine against your own key — it talks to arXiv and
-your model provider and nothing else.
+`arxivbot serve` still opens the older single-page interface, which needs no
+Node but has none of the above beyond reading and generating.
 
 ### Extracting a spec
 
@@ -146,9 +156,36 @@ $ arxivbot ask 1706.03762 "feed forward but with gelu instead of relu"
 #    This code implements your choice, not the paper's.
 ```
 
-Any model works. Point it elsewhere with `ARXIVBOT_MODEL`, or at any
-OpenAI-compatible endpoint — Groq, OpenRouter, a local Ollama — with
-`ARXIVBOT_PROVIDER=openai` and `ARXIVBOT_BASE_URL`.
+### Checking code against a paper
+
+```bash
+arxivbot audit 1706.03762 model.py --part "Multi-Head Attention"
+```
+
+Prints each line that departs from the paper and exits 1 if there are any, so
+a build can stop on it. A model makes the comparison and has to point at a
+real line of the file. It can still be wrong, so read the line before changing
+it.
+
+```bash
+arxivbot question 1706.03762 "how long is the warmup?"
+```
+
+### Models
+
+Set one key and it is picked up. Nothing here requires a paid account.
+
+| Variable | Provider |
+|---|---|
+| `GEMINI_API_KEY` | Gemini, the default. The free tier is enough. |
+| `XAI_API_KEY` | Grok |
+| `OPENAI_API_KEY` | OpenAI |
+| `GROQ_API_KEY` | Groq |
+| `OPENROUTER_API_KEY` | OpenRouter |
+
+For a local Ollama set `ARXIVBOT_PROVIDER=ollama`. `ARXIVBOT_MODEL` overrides
+the model, `ARXIVBOT_BASE_URL` points at any other OpenAI-compatible endpoint,
+and `ARXIVBOT_CONCURRENCY` (default 6) sets how many calls run at once.
 
 Accepts bare ids, versioned ids, and `arxiv.org/abs/...` URLs. Requests are
 throttled to the rate arXiv asks of automated clients.
@@ -178,94 +215,63 @@ Papers average a few MB each and nothing is evicted automatically, so run
 ## Design
 
 ```
-fetch          arXiv Atom API + e-print tarball, disk-cached
-  |
-segment        unpack -> find root .tex -> splice \input -> strip comments
-  |            -> cut into sections -> locate bibliography and appendix
-  v
-extract        sections -> ImplementationSpec, over several narrow
-  |            schema-constrained calls rather than one large one.
-  |            Every quote is checked against the source; a claim whose
-  |            evidence cannot be found is demoted, not recorded as fact.
-  v
-select         a request -> the components it names, plus what they
-  |            compose. No model call: the spec is already on disk.
-  v
-synthesise     [planned] selected components -> code skeleton
-  |
-critique       [planned] coverage + shape consistency + AST validity
+fetch       arXiv metadata and e-print tarball, cached and rate-limited
+segment     unpack, find the root .tex, splice \input, cut into sections
+map         one call lists the parts; a second checks it against the
+              headings and equations it skipped
+fill        in parallel: steps and equations per part, values by sweeping
+              every section, training settings
+doubt       two checklists of what an implementer needs, build and run
+challenge   each supposed gap is searched for across the whole paper; an
+              answer turns it into a value with a source
+locate      in code: every quote is found in the source or its claim is
+              demoted, and a value must appear in the sentence cited for it
 ```
 
-The model layer is provider-agnostic and written directly against two HTTP
-APIs rather than taking a framework dependency: Gemini, and any
-OpenAI-compatible endpoint, which covers Groq, OpenRouter, vLLM and Ollama at
-once. No component of this project will ever require a paid account to run.
+A reading is about a dozen model calls. `pipeline.py` does the reading,
+`typeset.py` lays the paper out with source offsets on every token,
+`inquire.py` answers questions and audits code, `verify.py` checks generated
+code without a model, `synthesize.py` writes it, `export.py` packs it.
 
-## Roadmap
-
-- [x] arXiv metadata and e-print source retrieval, cached and rate-limited
-- [x] LaTeX unpacking, `\input` flattening, section segmentation
-- [x] Bibliography and appendix boundary detection
-- [x] Algorithm, equation and table environment extraction
-- [x] `ImplementationSpec` schema with per-claim provenance and confidence
-- [x] Provider-agnostic model layer with disk-cached responses
-- [x] Spec extraction from methodology and appendix
-- [x] Quote verification — claims whose evidence is absent are demoted
-- [x] Underspecification report — what the paper does not tell you
-- [x] Request routing: one spec answers many different questions
-- [x] Deviation detection when a request contradicts the paper
-- [x] Skeleton synthesis — emit actual code, not just the spec
-- [ ] Critic loop (spec coverage, shape consistency, AST validity)
-- [ ] The shared spec index
-- [ ] Grounding against the official implementation, when one exists
-- [ ] Evaluation against papers with official implementations
+The model layer talks to two HTTP APIs directly, Gemini's and the
+OpenAI-compatible one. No part of this project will require a paid account.
 
 ## Limitations
 
-Known and worth stating plainly:
-
-- **Barely evaluated.** Tested on a handful of papers. No numbers exist yet for
-  how much it recovers or how reliably it spots a gap. Until they do, treat
-  output as a starting point for a human.
-- **LaTeX macros defeat quote verification.** A paper defining
-  `\newcommand{\dmodel}{d_{\text{model}}}` writes `$\dmodel=512$`, so the
-  literal sentence a reader would quote is not in the source and the claim is
-  demoted even though it is correct.
-- **False gaps happen.** The underspecification pass occasionally reports
-  something the paper does state.
-- **No PDF fallback.** Roughly one submission in ten ships no LaTeX source.
-- **Structure-aware, so unusual LaTeX hurts.** Papers that avoid `\section`
-  or build headings from custom macros will segment poorly.
+- **A found sentence is not an understood one.** A real quote can be attached
+  to the wrong part.
+- **Not reproducible.** Two readings can name or divide parts differently.
+- **Figures are invisible.** What a paper says only in a diagram is missed.
+- **The site does not run generated code.** It parses it, checks for undefined
+  names and lists numbers nobody can account for. Each file ends in a shape
+  test to run yourself; paste an error back and it is mended.
+- **No PDF fallback.** A submission without LaTeX is refused, not guessed at.
+- **No accounts.** Decisions and generated files live in the browser. There is
+  no login, billing or per-user limit, so do not expose a deployment with your
+  key on it: use the demo mode below.
 
 ## Evaluation
 
-Run, not planned. Thirty papers across seven areas, with the raw results in
-`eval/results.json` and the summary rendered at `/evidence` on the site.
+    python eval/run.py breadth      # read 30 papers, resumable
+    python eval/recall.py           # score readings against eval/gold.json
+    python eval/runs.py             # write 17 parts and run them (needs PyTorch)
+    python eval/publish.py          # regenerate the site's accuracy page
 
-    python eval/run.py breadth      # one extraction per paper
-    python eval/run.py report       # CSV and summary from what exists
-    python eval/publish.py          # regenerate the site's evidence page
+| | Previous version | This version |
+|---|---|---|
+| Values found, of 44 listed by hand in 6 papers | 19 | 42 |
+| Parts found, of 28 | 20 | 23 |
+| Generated PyTorch files that run as written, of 17 | not measured | 15 |
+| ... after pasting the error back once | not measured | 16 |
+| Stated claims whose sentence was found, 30 papers | 76% | 97% |
 
-The headline numbers: 28 of 30 extracted, 2 refused for shipping a PDF wrapped
-in LaTeX, and 76% of claims marked as stated had their sentence located
-character-for-character in the source.
+The lists in `eval/gold.json` were fixed before scoring. A file that runs has
+passed the shape test it ends in, which shows the pieces fit and not that a
+trained model would match the paper.
 
-That 76% is a floor, and the corpus has not been re-run since. LaTeX returned
-inside the model's JSON was losing its backslashes — `\beta` is a valid JSON
-escape, so the parser handed back a control character — which left the quote
-unfindable and published a supported claim as an unsupported one. It is fixed;
-the one paper re-extracted since went from 80% of its quotes located to 100%.
-How much of the remaining 24% was this, nobody knows yet.
-
-The number that matters most is one the corpus produced about itself. Twenty
-gap reports were audited by hand and seven named things the paper states
-plainly, so a third of the feature was wrong. Gaps are now challenged against
-the whole paper before being published. What is still missing is agreement
-across repeated runs: extraction is not reproducible, and nobody has measured
-by how much.
-
-Diffing a spec against the authors' official repository is still the ground
-truth this wants and does not have.
+Twenty gap reports from the previous version were audited by hand and seven
+were false: the paper did say. Each gap is now challenged against the whole
+paper before it is shown. That audit has not been repeated on this version.
 
 ## Deploying
 

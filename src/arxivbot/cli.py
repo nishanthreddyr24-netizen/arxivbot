@@ -59,7 +59,7 @@ def _inspect(args: argparse.Namespace) -> int:
 
 def _spec(args: argparse.Namespace) -> int:
     from arxivbot import store
-    from arxivbot.extract import extract
+    from arxivbot.pipeline import read
     from arxivbot.llm import LLMConfig, LLMError
 
     if not args.refresh:
@@ -86,7 +86,7 @@ def _spec(args: argparse.Namespace) -> int:
     print(f"extracting with {config.identity} - this takes a few minutes\n")
 
     try:
-        spec, report = extract(doc, config=config, max_components=args.max_components)
+        spec, report = read(doc, config=config, max_components=args.max_components)
     except LLMError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -296,6 +296,52 @@ def _emit(args: argparse.Namespace) -> int:
     return 0
 
 
+def _audit(args: argparse.Namespace) -> int:
+    """Exit 1 when the code departs from the paper, so a build can stop on it."""
+    from pathlib import Path
+
+    from arxivbot import store
+    from arxivbot.inquire import audit
+
+    hit = store.get(args.arxiv_id)
+    if hit is None:
+        print(f"no spec for {args.arxiv_id}; run `arxivbot spec` first", file=sys.stderr)
+        return 2
+    try:
+        code = Path(args.file).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"cannot read {args.file}: {exc}", file=sys.stderr)
+        return 2
+
+    result = audit(hit.spec, code, parts=args.part)
+    for finding in result["findings"]:
+        if finding["verdict"] != "contradicts":
+            continue
+        print(f"{args.file}:{finding['line']}: {finding['note']}")
+        print(f"    paper, {finding['provenance']['section']}: {finding['claim']}")
+    for choice in result["silent"]:
+        print(f"{args.file}:{choice['line']}: your choice, the paper is silent: "
+              f"{choice['question']} -> {choice['choice']}")
+    counts = result["counts"]
+    print(f"\n{counts['contradicts']} contradict, {counts['matches']} match, "
+          f"{counts['absent']} not in this file, {counts['unchecked']} not checked")
+    # Nothing checked is not a pass.
+    if counts["unchecked"] and not counts["matches"] and not counts["contradicts"]:
+        return 2
+    return 1 if counts["contradicts"] else 0
+
+
+def _question(args: argparse.Namespace) -> int:
+    from arxivbot.inquire import ask
+
+    answer = ask(build_document(*load(args.arxiv_id)), args.question)
+    for point in answer["points"]:
+        print(f"{point['text']}\n    [{point['provenance']['section']}] {point['provenance']['quote']}")
+    if answer["silent_on"]:
+        print(f"the paper does not say: {answer['silent_on']}")
+    return 0
+
+
 def _serve(args: argparse.Namespace) -> int:
     from arxivbot.server import serve
 
@@ -353,6 +399,17 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("arxiv_id", help="arXiv id or URL")
     ask.add_argument("query", help="what you want, e.g. 'the attention block'")
     ask.set_defaults(func=_ask)
+
+    check = sub.add_parser("audit", help="check a Python file against what a paper states")
+    check.add_argument("arxiv_id", help="arXiv id or URL")
+    check.add_argument("file", help="the implementation to check")
+    check.add_argument("--part", action="append", default=[], help="check only this part; repeatable")
+    check.set_defaults(func=_audit)
+
+    query = sub.add_parser("question", help="ask the paper itself, answered with quotes")
+    query.add_argument("arxiv_id", help="arXiv id or URL")
+    query.add_argument("question")
+    query.set_defaults(func=_question)
 
     emit = sub.add_parser("emit", help="stream a skeleton to stdout")
     emit.add_argument("arxiv_id", help="arXiv id or URL")

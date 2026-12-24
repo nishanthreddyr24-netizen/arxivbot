@@ -1,318 +1,182 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 
-import { Footer } from "@/app/components/Sections";
-import { TopBar } from "@/app/components/TopBar";
+import { Bar, Foot } from "@/components/Bar";
+import { Ticks } from "@/components/Ticks";
+import { NAME, REPO } from "@/lib/brand";
 import evidence from "@/lib/evidence.json";
 
-export const metadata = {
-  title: "Evidence — arxiv→code",
-  description:
-    "What this tool was measured on, what it got wrong, and what was fixed.",
+export const metadata: Metadata = {
+  title: "Accuracy",
+  description: `What ${NAME} was measured on, what it gets wrong, and how to check.`,
 };
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 
-/** One decimal, always. A mean of exactly 3 serialises as 3.0 from Python and
- *  renders as "3" in JavaScript, which put a column of averages on the page
- *  with the decimals coming and going. */
-const avg = (value: number) => value.toFixed(1);
+const AREAS: Record<string, string> = {
+  efficiency: "Efficiency",
+  generative: "Generative models",
+  graph: "Graph networks",
+  optimisation: "Optimisation",
+  rl: "Reinforcement learning",
+  transformer: "Transformers",
+  vision: "Vision",
+};
 
-/** A number and what it means, on the monospace grid the rest of the site uses. */
-function Figure({
-  value,
-  label,
-  tone = "ink",
-}: {
-  value: string;
-  label: string;
-  tone?: "ink" | "red";
-}) {
+/** What a reading found of a list fixed beforehand, now and before. */
+function Found({ label, before, after, total }: { label: string; before: number; after: number; total: number }) {
   return (
-    <div className="border-t border-hairline-strong pt-3">
-      <p
-        className={`font-mono text-2xl leading-none ${
-          tone === "red" ? "text-red-ink" : "text-ink"
-        }`}
-      >
-        {value}
-      </p>
-      <p className="mt-2 font-mono text-2xs uppercase tracking-[0.11em] text-faint">
-        {label}
-      </p>
+    <div>
+      <h3 className="flex flex-wrap items-baseline justify-between gap-x-6">
+        <span className="title-3">
+          {after} of {total} {label}
+        </span>
+        <span className="text-sm text-soft">The previous version found {before}</span>
+      </h3>
+      <Ticks got={after} of={total} />
     </div>
-  );
-}
-
-function Rule({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="border-b border-hairline-strong pb-3 font-mono text-2xs uppercase tracking-[0.11em] text-muted">
-      {children}
-    </h2>
   );
 }
 
 export default function EvidencePage() {
-  const { corpus, areas, algorithm_blocks: algo, audit, after } = evidence;
-  // Typed explicitly: a run where nothing was refused leaves this empty, and
-  // an empty JSON array infers as never[].
-  const refused = evidence.refused as { id: string; short: string; why: string }[];
-
+  const { corpus, areas, audit, recall, runs } = evidence;
+  const refused = evidence.refused as { id: string; short: string }[];
   return (
-    <div className="min-h-dvh">
-      <TopBar />
-
-      <main className="mx-auto max-w-[1240px] px-4 pb-20 pt-12 sm:px-6">
-        <header className="max-w-[46rem]">
-          <h1 className="text-2xl leading-tight text-ink">
-            What this was measured on
-          </h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted">
-            Every claim on this site about how well the tool works comes from
-            the run below. The page is generated from{" "}
-            <code className="font-mono text-sm text-red-ink">
-              eval/results.json
-            </code>{" "}
-            rather than written by hand, so it cannot drift from what was
-            actually measured.
-          </p>
-          <p className="mt-3 font-mono text-2xs text-faint">
-            generated {evidence.generated} · commit {evidence.commit}
-          </p>
-        </header>
-
-        {/* ---- the corpus ---- */}
-        <section className="mt-14">
-          <Rule>The corpus</Rule>
-          <p className="mt-4 max-w-[46rem] text-lg leading-relaxed text-muted">
-            Thirty papers across seven areas, chosen before any of them was
-            run. Everything known about this pipeline used to come from the
-            Transformer paper, which is one sample and a famously well-written
-            one.
-          </p>
-
-          <div className="mt-8 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
-            <Figure value={String(corpus.papers)} label="papers" />
-            <Figure value={pct(corpus.quotes)} label="claims with a located quote" tone="red" />
-            <Figure value={corpus.components.toFixed(1)} label="components per paper" />
-            <Figure value={corpus.gaps.toFixed(1)} label="gaps per paper" />
+    <>
+      <Bar />
+      <main>
+        <div className="slit">
+          <div className="wrap grid items-end gap-x-16 gap-y-6 pb-14 pt-10 sm:pb-20 sm:pt-16 lg:grid-cols-[auto_1fr]">
+            <h1 className="font-paper text-[clamp(110px,19vw,330px)] leading-[0.78] tracking-[-0.05em]">{pct(corpus.quotes)}</h1>
+            <div>
+            <p className="max-w-[44ch] text-xl">
+              of what it says a paper states was found, word for word, in the authors’ source. Averaged over {corpus.extracted} papers. The rest is dropped or shown as unverified.
+            </p>
+            {evidence.corpus_outdated ? (
+              <p className="mt-4 max-w-[60ch] text-soft">
+                This figure and the table by field were measured on the previous version. A new run is under way.
+              </p>
+            ) : null}
+            </div>
+            <div className="lg:col-span-2">
+              <Ticks got={Math.round(corpus.quotes * 100)} of={100} />
+            </div>
           </div>
+        </div>
 
-          <div className="mt-10 overflow-x-auto">
-            <table className="w-full min-w-[520px] border-collapse font-mono text-sm">
-              <thead>
-                <tr className="border-b border-hairline-strong text-left text-2xs uppercase tracking-[0.11em] text-faint">
-                  <th className="py-2 pr-4 font-normal">area</th>
-                  <th className="py-2 pr-4 text-right font-normal">papers</th>
-                  <th className="py-2 pr-4 text-right font-normal">components</th>
-                  <th className="py-2 pr-4 text-right font-normal">gaps</th>
-                  <th className="py-2 text-right font-normal">quotes located</th>
-                </tr>
-              </thead>
-              <tbody>
-                {areas.map((row) => (
-                  <tr key={row.area} className="border-b border-hairline">
-                    <td className="py-2 pr-4 text-ink">{row.area}</td>
-                    <td className="py-2 pr-4 text-right text-muted">{row.papers}</td>
-                    <td className="py-2 pr-4 text-right text-muted">{avg(row.components)}</td>
-                    <td className="py-2 pr-4 text-right text-muted">{avg(row.gaps)}</td>
-                    <td className="py-2 text-right text-red-ink">{pct(row.quotes)}</td>
+        <div className="wrap space-y-24 py-20 sm:space-y-32 sm:py-28">
+          <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <h2 className="title-3">Does it find what you need?</h2>
+              <p className="mt-4 max-w-[48ch] text-soft">
+                For {recall.papers} well-known papers we listed the parts and values you’d need to implement each one, then counted how many a reading found. The list was fixed before scoring.
+              </p>
+            </div>
+            <div className="space-y-8">
+              <Found label="values" {...recall.values} />
+              <Found label="parts" {...recall.parts} />
+            </div>
+          </section>
+
+          <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <h2 className="title-3">Does the code run?</h2>
+            </div>
+            <div className="max-w-[62ch] space-y-4">
+              <Ticks got={runs.first} fixed={runs.repaired - runs.first} of={runs.total} />
+              <p>
+                <strong>{runs.first} of {runs.total}</strong> generated PyTorch files ran as written and passed the shape test they end in. Pasting the error back once brought it to <strong>{runs.repaired}</strong>. The parts came from 8 papers and were fixed before any was written.
+              </p>
+              <p className="text-soft">
+                Running shows that the pieces fit together. It doesn’t show that a trained model would match the paper’s results.
+              </p>
+            </div>
+          </section>
+
+          <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <h2 className="title-3">Does it hold across fields?</h2>
+              <p className="mt-4 max-w-[48ch] text-soft">
+                {corpus.papers} papers were chosen before any was run. The last column is the share of claims whose sentence was found in the source.
+              </p>
+              {refused.length ? (
+                <p className="mt-4 max-w-[48ch] text-soft">
+                  {refused.map((r) => r.short).join(" and ")} could not be read. {refused.length === 1 ? "It was" : "They were"} submitted without usable LaTeX, and it says so instead of guessing.
+                </p>
+              ) : null}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] border-collapse tabular-nums">
+                <thead>
+                  <tr className="border-b-2 border-ink text-right text-sm [&>th]:py-2 [&>th]:pl-5 [&>th]:font-semibold">
+                    <th className="!pl-0 text-left">Field</th>
+                    <th>Papers</th>
+                    <th>Parts each</th>
+                    <th>Left open each</th>
+                    <th>Sentence found</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-4 max-w-[46rem] font-mono text-2xs leading-relaxed text-faint">
-            Quote verification is the share of claims marked as stated whose
-            sentence was then located character-for-character in the submitted
-            source. It varies widely by field, and the low end is a known
-            weakness rather than a rounding error. Part of it was also a bug,
-            found after this run and described under Still unresolved: these
-            columns understate the tool as it stands, by a margin nobody has
-            measured.
-          </p>
-          {corpus.gaps_unread.length > 0 ? (
-            <p className="mt-3 max-w-[46rem] font-mono text-2xs leading-relaxed text-red-ink">
-              The provider refused the gap pass partway through this run, so{" "}
-              {corpus.gaps_unread.join(" and ")} carry no gap count and are left
-              out of that average. A refused call is not a paper without gaps,
-              and recording it as zero would have been the exact mistake this
-              tool exists to catch.
-            </p>
-          ) : null}
-        </section>
+                </thead>
+                <tbody>
+                  {areas.map((row) => (
+                    <tr key={row.area} className="border-b border-line text-right [&>td]:py-2.5 [&>td]:pl-5">
+                      <th scope="row" className="py-2.5 text-left font-semibold">
+                        {AREAS[row.area] ?? row.area}
+                      </th>
+                      <td>{row.papers}</td>
+                      <td>{row.components.toFixed(1)}</td>
+                      <td>{row.gaps.toFixed(1)}</td>
+                      <td>
+                        <span className="bg-mark px-1.5 font-bold">{pct(row.quotes)}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-        {/* ---- the audit: the part that went wrong ---- */}
-        <section className="mt-16">
-          <Rule>Where it was wrong</Rule>
-          <p className="mt-4 max-w-[46rem] text-lg leading-relaxed text-muted">
-            Reporting what a paper never specifies is the feature that
-            distinguishes this from asking a chatbot. Nobody had checked
-            whether those reports were true, so twenty were sampled and judged
-            by hand against the source.
-          </p>
+          <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <h2 className="title-3">Is the paper really silent?</h2>
+            </div>
+            <div className="max-w-[62ch] space-y-4">
+              <p>
+                Saying a paper leaves something out is the easiest claim to get wrong. In an audit of an earlier version, {audit.false} of {audit.sampled} such reports were false: the paper did say, somewhere the tool hadn’t looked.
+              </p>
+              <p>
+                So each one is now challenged. The whole paper is searched for an answer, the passages found go back to the model, and if they settle the question it becomes a value with a source.
+              </p>
+            </div>
+          </section>
 
-          <div className="mt-8 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
-            <Figure value={String(audit.sampled)} label="gaps audited" />
-            <Figure value={String(audit.true)} label="genuinely unspecified" />
-            <Figure
-              value={String(audit.false)}
-              label="stated plainly in the paper"
-              tone="red"
-            />
-            <Figure value={String(audit.partial)} label="partly answered" />
-          </div>
-
-          <div className="mt-8 max-w-[46rem] border-l-2 border-red-fill pl-5">
-            <p className="text-lg leading-relaxed text-ink">
-              A third of the gap reports were false. The tool was telling
-              people a paper had left something open when the paper said it
-              outright — T5&rsquo;s 32,000-wordpiece vocabulary, MAML&rsquo;s two
-              architectures, GCN&rsquo;s early-stopping rule.
-            </p>
-            <p className="mt-3 text-base leading-relaxed text-muted">
-              A confident wrong answer is worse than no answer, because the
-              whole value of the feature is being trusted. The cause was
-              measurable: the pass was only shown the method section and the
-              appendix, so it never saw the experiments section, where
-              hyperparameters live.
-            </p>
-          </div>
-        </section>
-
-        {/* ---- the fix ---- */}
-        <section className="mt-16">
-          <Rule>What was done about it</Rule>
-          <p className="mt-4 max-w-[46rem] text-lg leading-relaxed text-muted">
-            A gap is now challenged before it is published. The model proposes
-            it, code searches the whole paper for an answer, and only the
-            retrieved passages go back in a short focused question. A gap whose
-            answer is found is withdrawn, and the section that settled it is
-            recorded.
-          </p>
-
-          <div className="mt-8 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
-            <Figure
-              value={`${after.retrieval_hit[0]}/${after.retrieval_hit[1]}`}
-              label="refuting sentence reached"
-            />
-            <Figure
-              value={`${after.end_to_end[0]}/${after.end_to_end[1]}`}
-              label="judged correctly"
-            />
-            <Figure
-              value={`${after.real_kept[0]}/${after.real_kept[1]}`}
-              label="real gaps kept"
-              tone="red"
-            />
-            <Figure
-              value={`${after.false_dropped[0]}/${after.false_dropped[1]}`}
-              label="false gaps withdrawn"
-            />
-          </div>
-          <p className="mt-6 max-w-[46rem] text-base leading-relaxed text-muted">
-            {after.note}
-          </p>
-        </section>
-
-        {/* ---- refusals ---- */}
-        {refused.length > 0 ? (
-          <section className="mt-16">
-            <Rule>Papers it refuses</Rule>
-            <p className="mt-4 max-w-[46rem] text-lg leading-relaxed text-muted">
-              Some submissions ship a PDF wrapped in a few hundred characters
-              of LaTeX. There is nothing to read. These used to come back as
-              &ldquo;0 components&rdquo;, which reads as a statement about the
-              paper rather than an admission about the tool.
-            </p>
-            <ul className="mt-6 max-w-[46rem]">
-              {refused.map((row) => (
-                <li
-                  key={row.id}
-                  className="border-b border-hairline py-3 font-mono text-sm"
-                >
-                  <span className="text-red-ink">{row.id}</span>{" "}
-                  <span className="text-ink">{row.short}</span>
+          <section className="grid gap-x-20 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <h2 className="title-3">What it still gets wrong</h2>
+            </div>
+            <ul className="max-w-[62ch]">
+              {[
+                "Finding the sentence isn’t understanding it. A quote can be real and attached to the wrong part.",
+                "Two readings of the same paper can name or divide its parts differently.",
+                "Figures are images, so anything a paper says only in a diagram is missed.",
+                "Generated code is checked for syntax, missing names and unsourced numbers. The site doesn’t run it, and it can be wrong in ways those checks don’t see.",
+                "Papers submitted to arXiv as PDF only can’t be read at all.",
+              ].map((line) => (
+                <li key={line} className="border-t border-line py-3.5 last:border-b">
+                  {line}
                 </li>
               ))}
             </ul>
           </section>
-        ) : null}
 
-        {/* ---- a result that surprised us ---- */}
-        <section className="mt-16">
-          <Rule>One thing the corpus overturned</Rule>
-          <div className="mt-6 grid max-w-[46rem] gap-6 sm:grid-cols-2">
-            <div className="border-t border-hairline-strong pt-4">
-              <p className="font-mono text-2xs uppercase tracking-[0.11em] text-faint">
-                papers with algorithm blocks
-              </p>
-              <p className="mt-3 font-mono text-xl text-ink">
-                {algo.with.components.toFixed(1)}{" "}
-                <span className="text-2xs text-faint">components</span>
-              </p>
-              <p className="mt-1 font-mono text-xl text-red-ink">
-                {pct(algo.with.quotes)}{" "}
-                <span className="text-2xs text-faint">quotes located</span>
-              </p>
-            </div>
-            <div className="border-t border-hairline-strong pt-4">
-              <p className="font-mono text-2xs uppercase tracking-[0.11em] text-faint">
-                prose only
-              </p>
-              <p className="mt-3 font-mono text-xl text-ink">
-                {algo.without.components.toFixed(1)}{" "}
-                <span className="text-2xs text-faint">components</span>
-              </p>
-              <p className="mt-1 font-mono text-xl text-red-ink">
-                {pct(algo.without.quotes)}{" "}
-                <span className="text-2xs text-faint">quotes located</span>
-              </p>
-            </div>
-          </div>
-          <p className="mt-6 max-w-[46rem] text-base leading-relaxed text-muted">
-            A paper with a numbered algorithm block yields{" "}
-            <em>fewer</em> components than one written in prose, and quotes
-            that are easier to verify. The prediction was the opposite.
+          <p className="text-sm text-soft">
+            Published {evidence.generated}. Readings used {evidence.model}; the code that was run was written by {runs.model.split("/")[1]}. The scripts, papers and raw results are in{" "}
+            <a href={REPO} className="font-semibold text-link underline underline-offset-4">
+              the repository
+            </a>
+            , under eval.
           </p>
-        </section>
-
-        {/* ---- what is still wrong ---- */}
-        <section className="mt-16">
-          <Rule>Still unresolved</Rule>
-          <ul className="mt-6 max-w-[46rem]">
-            {[
-              "Extraction is not reproducible. The same paper does not always yield the same components, and the agreement across repeated runs has not been measured.",
-              "Quote verification ranges widely by field. At the low end, close to half of the provenance could not be located.",
-              "These numbers were measured before a parser bug was found. LaTeX returned inside JSON was losing its backslashes — \\beta became a control character — which left the quote unfindable in the source and published a supported claim as an unsupported one. The one paper re-extracted since went from 80% of quotes located to 100%. The corpus has not been re-run, so every quote figure on this page should be read as a floor, by an unknown margin.",
-              "Precision is loose. Things a paper compares against can be extracted as if the paper had built them.",
-              "The gap audit is one person's judgement on twenty samples, not ground truth, and two runs of the checker disagreed on three of them.",
-            ].map((line) => (
-              <li
-                key={line}
-                className="border-b border-hairline py-4 text-base leading-relaxed text-muted"
-              >
-                {line}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 max-w-[46rem] text-base leading-relaxed text-muted">
-            Everything here is reproducible from the repository:{" "}
-            <code className="font-mono text-sm text-red-ink">
-              python eval/run.py breadth
-            </code>
-            .{" "}
-            <Link
-              href="https://github.com/nishanthreddyr24-netizen/arxivbot"
-              className="text-red-ink underline underline-offset-4"
-            >
-              The code and the raw results
-            </Link>{" "}
-            are public.
-          </p>
-        </section>
+        </div>
       </main>
-
-      <Footer />
-    </div>
+      <Foot />
+    </>
   );
 }

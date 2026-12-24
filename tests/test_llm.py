@@ -135,3 +135,105 @@ class TestGuards:
         config = LLMConfig(provider="hotdog", api_key="x", use_cache=False)
         with pytest.raises(LLMError, match="unknown provider"):
             complete("hello", config=config)
+
+
+class TestOpenAICompatible:
+    """Every provider but Gemini goes through one code path. Nobody here has
+    a key for them all, so the wire format is checked instead."""
+
+    def _answer(self, monkeypatch, replies):
+        import httpx
+
+        import arxivbot.llm as llm
+
+        sent = []
+
+        def post(url, **kwargs):
+            sent.append((url, kwargs))
+            status, body = replies[min(len(sent), len(replies)) - 1]
+            return httpx.Response(status, json=body, request=httpx.Request("POST", url))
+
+        monkeypatch.setattr(llm.httpx, "post", post)
+        monkeypatch.setattr(llm.time, "sleep", lambda _: None)
+        return sent
+
+    def _config(self, monkeypatch, name="XAI_API_KEY"):
+        from arxivbot.llm import LLMConfig
+
+        for key in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "XAI_API_KEY", "OPENAI_API_KEY",
+                    "GROQ_API_KEY", "OPENROUTER_API_KEY", "ARXIVBOT_PROVIDER", "ARXIVBOT_MODEL",
+                    "ARXIVBOT_BASE_URL", "ARXIVBOT_API_KEY"):
+            monkeypatch.setenv(key, "")
+        monkeypatch.setenv(name, "secret")
+        return LLMConfig.from_env()
+
+    def test_a_grok_key_is_enough_to_select_grok(self, monkeypatch):
+        assert self._config(monkeypatch).provider == "xai"
+
+    def test_a_reply_is_read_and_the_key_is_a_bearer_token(self, monkeypatch):
+        from arxivbot.llm import complete
+
+        ok = {"choices": [{"message": {"content": "hello"}, "finish_reason": "stop"}]}
+        sent = self._answer(monkeypatch, [(200, ok)])
+        assert complete("hi", config=self._config(monkeypatch)) == "hello"
+        url, kwargs = sent[0]
+        assert url == "https://api.x.ai/v1/chat/completions"
+        assert kwargs["headers"]["Authorization"] == "Bearer secret"
+
+    def test_an_account_without_credit_is_explained_and_not_retried(self, monkeypatch):
+        from arxivbot.llm import LLMError, complete
+
+        sent = self._answer(monkeypatch, [(403, {"error": "no credits"})])
+        with pytest.raises(LLMError) as caught:
+            complete("hi there", config=self._config(monkeypatch))
+        assert "credits" in str(caught.value) and "secret" not in str(caught.value)
+        assert len(sent) == 1
+
+    DAILY = {"error": {"message": "limit: 500", "details": [
+        {"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"},
+        {"retryDelay": "6020s"}]}}
+
+    def test_a_spent_daily_allowance_stops_at_once_and_says_when(self, monkeypatch):
+        from arxivbot.llm import QuotaSpent, complete
+
+        sent = self._answer(monkeypatch, [(429, self.DAILY)])
+        with pytest.raises(QuotaSpent) as caught:
+            complete("spent", config=self._config(monkeypatch))
+        assert "1.7 hours" in str(caught.value)
+        assert len(sent) == 1
+
+    def test_a_momentary_rate_limit_is_waited_out(self, monkeypatch):
+        from arxivbot.llm import complete
+
+        ok = {"choices": [{"message": {"content": "fine"}, "finish_reason": "stop"}]}
+        brief = {"error": {"details": [{"retryDelay": "7s"}]}}
+        sent = self._answer(monkeypatch, [(429, brief), (200, ok)])
+        assert complete("brief", config=self._config(monkeypatch)) == "fine"
+        assert len(sent) == 2
+
+
+def test_a_stream_that_stalls_before_its_first_word_is_started_again(monkeypatch):
+    import contextlib
+
+    from arxivbot import llm
+
+    tries = []
+
+    @contextlib.contextmanager
+    def answer(method, url, *, timeout, **kwargs):
+        tries.append(timeout)
+        if len(tries) == 1:
+            raise llm.httpx.ReadTimeout("quiet")
+
+        class Reply:
+            status_code = 200
+
+            def iter_lines(self):
+                yield 'data: {"candidates":[{"content":{"parts":[{"text":"hello"}]}}]}'
+
+        yield Reply()
+
+    monkeypatch.setattr(llm.httpx, "stream", answer)
+    config = llm.LLMConfig(api_key="k", use_cache=False)
+    assert "".join(llm.stream("stall", config=config)) == "hello"
+    assert tries[0] < tries[1]

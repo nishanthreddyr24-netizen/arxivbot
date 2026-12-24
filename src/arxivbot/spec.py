@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 # Bump when a change would make previously extracted specs wrong or unreadable.
 # Stored specs record the version they were built under so a shared index can
 # tell a current spec from one that needs regenerating.
-SCHEMA_VERSION = "0.1"
+SCHEMA_VERSION = "0.2"
 
 
 class Confidence(str, Enum):
@@ -202,6 +202,9 @@ class Hyperparameter(BaseModel):
     """
 
     name: str
+    symbol: str | None = Field(
+        default=None, description="The paper's symbol for it, e.g. 'd_ff'"
+    )
     value: str | None = Field(
         default=None, description="As written in the paper; None if unspecified"
     )
@@ -225,12 +228,23 @@ class Hyperparameter(BaseModel):
         return self
 
 
+class Step(BaseModel):
+    """One operation in what a component does, in the order it happens."""
+
+    text: str
+    provenance: Provenance | None = None
+
+
 class Component(BaseModel):
     """One named piece of the architecture, at the granularity a reader would
     reimplement as a unit - an attention block, a noise schedule, a loss."""
 
     name: str = Field(description="As the paper names it, e.g. 'Multi-Head Attention'")
+    kind: str | None = Field(
+        default=None, description="module, loss, schedule, procedure or data"
+    )
     role: str = Field(description="What it does, in one sentence")
+    procedure: list[Step] = Field(default_factory=list)
     inputs: list[TensorSpec] = Field(default_factory=list)
     outputs: list[TensorSpec] = Field(default_factory=list)
     equations: list[Equation] = Field(default_factory=list)
@@ -282,6 +296,11 @@ class Unknown(BaseModel):
         description="What the surrounding literature usually does, if anything",
     )
     applies_to: str | None = Field(default=None, description="Component or phase")
+    phase: str | None = Field(
+        default=None,
+        description="'build' for a decision about the model, 'run' for one about "
+        "training or using it",
+    )
 
 
 class Extractor(BaseModel):
@@ -312,6 +331,11 @@ class ImplementationSpec(BaseModel):
     )
     training: TrainingSpec | None = None
     unknowns: list[Unknown] = Field(default_factory=list)
+    gaps_checked: bool = Field(
+        default=True,
+        description="False when a model call failed during the search for gaps, "
+        "so a short list, or an empty one, says nothing about the paper",
+    )
 
     official_repo: str | None = Field(
         default=None, description="Implementation URL found in the paper, if any"
@@ -377,6 +401,7 @@ __all__ = [
     "ImplementationSpec",
     "Provenance",
     "Severity",
+    "Step",
     "TensorSpec",
     "TrainingSpec",
     "Unknown",

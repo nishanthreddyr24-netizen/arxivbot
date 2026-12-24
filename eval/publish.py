@@ -51,6 +51,22 @@ AFTER = {
 }
 
 
+# What the run used. `gemini-flash-lite-latest` resolved to this.
+MODEL = "Gemini 3.5 Flash-Lite, on the free tier"
+
+# A fixed checklist of what an implementer needs from six papers, scored by
+# eval/recall.py. "before" is the pipeline this one replaced, on the same list.
+RECALL = {
+    "papers": 6,
+    "parts": {"total": 28, "before": 20, "after": 23},
+    "values": {"total": 44, "before": 19, "after": 42},
+}
+
+
+CORPUS_OUTDATED = False
+"""True when the reader has changed since `run.py breadth` was last run."""
+
+
 def mean(values: list[float | None]) -> float:
     present = [v for v in values if v is not None]
     return sum(present) / len(present) if present else 0.0
@@ -96,6 +112,17 @@ def main() -> None:
     evidence = {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "commit": commit(),
+        "model": MODEL,
+        # True while results.json was measured on an older version of the
+        # reader than the one in this repository. The page says so.
+        "corpus_outdated": CORPUS_OUTDATED,
+        "runs": {
+            key: value
+            for key, value in json.loads(
+                (ROOT / "eval" / "runs.json").read_text(encoding="utf-8")
+            ).items()
+            if key != "rows"
+        },
         "corpus": {
             "papers": len(breadth),
             "extracted": len(ok),
@@ -131,6 +158,7 @@ def main() -> None:
         },
         "audit": AUDIT,
         "after": AFTER,
+        "recall": RECALL,
     }
 
     OUT.parent.mkdir(parents=True, exist_ok=True)

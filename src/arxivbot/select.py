@@ -198,14 +198,68 @@ def _closure(spec: ImplementationSpec, roots: list[Component]) -> list[Component
     return out
 
 
-def _relevant_unknowns(spec: ImplementationSpec, chosen: list[Component]) -> list[Unknown]:
-    """Gaps attached to the chosen components, plus any that apply globally."""
+_RUNNING = re.compile(r"train|optimi[sz]|learning rate|schedule|sampl|infer|fit\b", re.I)
+
+
+_TOPICS = ("norm", "dropout", "activation", "embedding", "convolution", "position", "pooling")
+
+
+def _relevant_unknowns(
+    spec: ImplementationSpec, chosen: list[Component], query: str = ""
+) -> list[Unknown]:
+    """Gaps attached to the chosen components, plus any that apply globally.
+
+    A global gap about training stays out of a request for a layer: nobody
+    asking for the attention block should be handed a decision about gradient
+    clipping. It comes back when the request, or a chosen part, is about
+    running the model rather than building it.
+    """
     names = {c.name.lower() for c in chosen}
-    out = []
-    for unknown in spec.unknowns:
-        if unknown.applies_to is None or unknown.applies_to.lower() in names:
-            out.append(unknown)
-    return out
+    described = " ".join(
+        [c.name + " " + c.role for c in chosen]
+        + [s.text for c in chosen for s in c.procedure]
+        + [e.latex + " " + e.description for c in chosen for e in c.equations]
+    ).lower()
+
+    def elsewhere(unknown: Unknown) -> bool:
+        """A question about something none of these parts contain."""
+        topics = [t for t in _TOPICS if t in unknown.question.lower()]
+        return bool(chosen and topics) and not any(t in described for t in topics)
+
+    running = bool(_RUNNING.search(query)) or any(
+        c.kind in ("schedule", "loss")
+        # "Procedure" covers a training loop and also a discretisation rule.
+        or (c.kind == "procedure" and _RUNNING.search(f"{c.name} {c.role}"))
+        for c in chosen
+    )
+    return [
+        u
+        for u in spec.unknowns
+        if (u.applies_to or "").lower() in names
+        or (
+            u.applies_to is None
+            and (u.phase != "run" or running)
+            and not elsewhere(u)
+        )
+    ]
+
+
+def pick(spec: ImplementationSpec, names: list[str], *, closure: bool = True) -> Selection:
+    """A selection made by name rather than by request: what the reader ticked."""
+    wanted = {n.strip().lower() for n in names}
+    matched = [
+        Match(component=c, score=1.0, reason="chosen")
+        for c in spec.components
+        if c.name.lower() in wanted
+    ]
+    roots = [m.component for m in matched]
+    dependencies = _closure(spec, roots) if closure else []
+    return Selection(
+        query=", ".join(names),
+        matched=matched,
+        dependencies=dependencies,
+        unknowns=_relevant_unknowns(spec, roots + dependencies, " ".join(names)),
+    )
 
 
 def select(
@@ -247,7 +301,7 @@ def select(
         query=query,
         matched=matched,
         dependencies=dependencies,
-        unknowns=_relevant_unknowns(spec, chosen),
+        unknowns=_relevant_unknowns(spec, chosen, query),
     )
 
 

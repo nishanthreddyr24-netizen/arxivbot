@@ -7,58 +7,54 @@
    "title": "Attention Is All You Need",
    "tex_chars": 53878,
    "sections": 30,
-   "units": 14,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 13.3,
-   "calls": 34,
+   "seconds": 0.2,
+   "calls": 12,
    "components": [
-    "encoder",
-    "Attention",
-    "feed-forward network",
-    "residual connection",
-    "layer normalization",
-    "embedding layers",
-    "decoder",
-    "sub-layer",
-    "learned embeddings",
-    "positional encodings",
-    "recurrent layer",
-    "convolutional layer"
+    "Scaled Dot-Product Attention",
+    "Multi-Head Attention",
+    "Position-wise Feed-Forward Networks",
+    "Positional Encoding",
+    "Encoder",
+    "Decoder",
+    "Residual Dropout",
+    "Label Smoothing"
    ],
-   "n_components": 12,
+   "n_components": 8,
    "gaps": [
     {
-     "question": "What is the weight initialization scheme for the linear projection matrices and embedding weights?",
+     "question": "How is the loss reduced or averaged across tokens and batches?",
      "severity": "blocking"
     },
     {
-     "question": "Are biases used in the linear projections for queries, keys, values, and the final output projection ($W^Q, W^K, W^V, W^O$) in multi-head attention?",
+     "question": "How are the weights of the linear projections and feed-forward layers initialized?",
      "severity": "significant"
     },
     {
-     "question": "What is the exact padding token ID, pad mask handling, and sequence length truncation/padding strategy during batching?",
+     "question": "Do the linear projections for $W^Q_i, W^K_i, W^V_i$ and $W^O$ in Multi-Head Attention carry bias terms?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the epsilon value used in the Layer Normalization layers?",
+     "severity": "significant"
+    },
+    {
+     "question": "Is gradient clipping used during training?",
      "severity": "significant"
     }
    ],
-   "n_gaps": 3,
-   "stated": 12,
-   "unverified": 1,
-   "quote_accuracy": 0.9444444444444444,
-   "recovered": [],
-   "rejected": [
-    "masking",
-    "softmax function",
-    "matrix multiplication",
-    "scaling factor",
-    "linear projections",
-    "Concat",
-    "WO",
-    "linear transformations",
-    "ReLU activation"
+   "n_gaps": 5,
+   "gaps_read": true,
+   "stated": 57,
+   "unverified": 7,
+   "quote_accuracy": 0.8985507246376812,
+   "recovered": [
+    "Residual Dropout",
+    "Label Smoothing"
    ],
-   "warnings": [],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "1810.04805": {
    "id": "1810.04805",
@@ -67,45 +63,52 @@
    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
    "tex_chars": 65199,
    "sections": 44,
-   "units": 5,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 221.0,
-   "calls": 20,
+   "seconds": 8.0,
+   "calls": 13,
    "components": [
-    "Transformer encoder",
+    "Transformer",
     "WordPiece embeddings",
-    "classification token ([CLS])",
-    "special token ([SEP])",
-    "segment embeddings",
-    "position embeddings",
     "input representation",
-    "output layer",
-    "cross entropy loss"
+    "Masked LM",
+    "Next Sentence Prediction"
    ],
-   "n_components": 9,
+   "n_components": 5,
    "gaps": [
     {
-     "question": "What is the exact weight initialization scheme used for the model parameters?",
+     "question": "How are the weights of the model initialized?",
      "severity": "significant"
     },
     {
-     "question": "What is the precise placement of Layer Normalization within the Transformer encoder blocks (pre-norm vs. post-norm)?",
-     "severity": "blocking"
+     "question": "Do the linear projections in the Transformer carry a bias term?",
+     "severity": "significant"
+    },
+    {
+     "question": "What type of normalisation is used in the Transformer layers, where does it sit, and what is its epsilon?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is masked or padded in the input sequences, and with what numerical value?",
+     "severity": "significant"
+    },
+    {
+     "question": "Is gradient clipping used during training?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the final checkpoint chosen for pre-training?",
+     "severity": "significant"
     }
    ],
-   "n_gaps": 2,
-   "stated": 27,
-   "unverified": 4,
-   "quote_accuracy": 0.875,
+   "n_gaps": 6,
+   "gaps_read": true,
+   "stated": 76,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
    "recovered": [],
-   "rejected": [
-    "C"
-   ],
-   "warnings": [
-    "Transformer encoder: giving up after 4 attempts - HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "1907.11692": {
    "id": "1907.11692",
@@ -114,70 +117,52 @@
    "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
    "tex_chars": 48089,
    "sections": 37,
-   "units": 14,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 151.9,
-   "calls": 39,
+   "seconds": 16.0,
+   "calls": 11,
    "components": [
-    "Adam",
-    "span prediction method",
-    "binary classifier",
-    "static masking",
+    "Masked Language Model (MLM)",
+    "Next Sentence Prediction (NSP)",
     "dynamic masking",
-    "NSP loss",
-    "gradient accumulation",
-    "Byte-Pair Encoding (BPE)",
-    "byte-level BPE vocabulary",
-    "QNLI pairwise ranking formulation",
-    "QNLI pure classification approach",
-    "margin ranking loss"
+    "byte-level BPE",
+    "full-sentences",
+    "doc-sentences"
    ],
-   "n_components": 12,
+   "n_components": 6,
    "gaps": [
     {
-     "question": "How are gradients accumulated during gradient accumulation?",
+     "question": "What is the normalisation used, where does it sit, and what is its epsilon?",
      "severity": "blocking"
     },
     {
-     "question": "What is the exact pairwise ranking formulation used for QNLI?",
+     "question": "What is the order of two operations the text does not order?",
+     "severity": "blocking"
+    },
+    {
+     "question": "Whether parameters are shared or separate",
+     "severity": "blocking"
+    },
+    {
+     "question": "Do the query, key and value projections in Multi-Head Attention have bias terms?",
      "severity": "significant"
     },
     {
-     "question": "What is the exact pure classification approach for QNLI?",
-     "severity": "significant"
+     "question": "What happens at a boundary: the first or last element, step or index?",
+     "severity": "minor"
     }
    ],
-   "n_gaps": 3,
-   "stated": 3,
-   "unverified": 3,
-   "quote_accuracy": 0.5,
-   "recovered": [],
-   "rejected": [
-    "fairseq",
-    "BookCorpus",
-    "Wikipedia",
-    "CC-News",
-    "OpenWebText",
-    "Stories",
-    "BERT",
-    "segment-pair",
-    "sentence-pair",
-    "doc-sentences",
+   "n_gaps": 5,
+   "gaps_read": true,
+   "stated": 43,
+   "unverified": 1,
+   "quote_accuracy": 0.9361702127659575,
+   "recovered": [
     "full-sentences",
-    "ourmodel",
-    "bertlarge",
-    "xlnetlarge",
-    "reformatted WNLI data from SuperGLUE",
-    "spaCy",
-    "RoBERTa",
-    "XLNet-large"
+    "doc-sentences"
    ],
-   "warnings": [
-    "gap check: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "gap 'What is the exact pairwise ranking formulation use': answer offered without a locatable quote"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "2310.06825": {
    "id": "2310.06825",
@@ -186,47 +171,43 @@
    "title": "Mistral 7B",
    "tex_chars": 25276,
    "sections": 9,
-   "units": 1,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 63.1,
-   "calls": 13,
+   "seconds": 0.1,
+   "calls": 8,
    "components": [
-    "Sliding Window Attention",
     "Rolling Buffer Cache",
-    "FlashAttention",
-    "xFormers",
-    "pre-fill and chunking"
+    "Sliding Window Attention"
    ],
-   "n_components": 5,
+   "n_components": 2,
    "gaps": [
     {
-     "question": "What is the exact normalisation layer used (e.g., RMSNorm), its parameters like epsilon, and its exact placement in the transformer block?",
-     "severity": "blocking"
+     "question": "What activation function and variant is used in Mistral 7B?",
+     "severity": "significant"
     },
     {
-     "question": "What activation function is used in the feed-forward network (e.g., SwiGLU), and what is the exact layout of the MLP block?",
-     "severity": "blocking"
+     "question": "What normalization type, location, and epsilon are used in Mistral 7B?",
+     "severity": "significant"
     },
     {
-     "question": "What positional encoding scheme is used (e.g., RoPE), and what are its hyperparameters (e.g., base frequency)?",
-     "severity": "blocking"
+     "question": "Do linear projections carry a bias term in Mistral 7B?",
+     "severity": "significant"
     },
     {
-     "question": "What is the exact weight initialization scheme for the model layers?",
+     "question": "How are weights initialized in Mistral 7B?",
      "severity": "significant"
     }
    ],
    "n_gaps": 4,
-   "stated": 5,
+   "gaps_read": true,
+   "stated": 9,
    "unverified": 0,
    "quote_accuracy": 1.0,
-   "recovered": [],
-   "rejected": [
-    "transformer architecture"
+   "recovered": [
+    "Sliding Window Attention"
    ],
-   "warnings": [],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "1910.10683": {
    "id": "1910.10683",
@@ -235,51 +216,60 @@
    "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
    "tex_chars": 215947,
    "sections": 59,
-   "units": 4,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 115.4,
-   "calls": 25,
+   "seconds": 0.9,
+   "calls": 18,
    "components": [
-    "self-attention",
-    "encoder",
-    "blocks",
-    "feed-forward network",
-    "Layer normalization",
-    "Dropout",
-    "decoder",
-    "standard attention mechanism",
-    "dense layer",
-    "relative position embeddings",
-    "langdetect"
+    "Encoder-decoder Transformer",
+    "Span-corruption objective",
+    "AdaFactor optimizer",
+    "Inverse square root learning rate schedule",
+    "Relative position embeddings",
+    "Simplified layer normalization",
+    "Beam search",
+    "SentencePiece tokenizer",
+    "Teacher forcing"
    ],
-   "n_components": 11,
+   "n_components": 9,
    "gaps": [
     {
-     "question": "What is the weight initialization scheme (e.g., Xavier, truncated normal with specific standard deviation)?",
+     "question": "what value is used for padding input sequences",
      "severity": "significant"
     },
     {
-     "question": "What optimizer, learning rate schedule (e.g., inverse square root, linear warmup and decay), peak learning rate, and batch size are used for pre-training and fine-tuning?",
-     "severity": "blocking"
+     "question": "what is the numerical precision used during training",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the optimizer's coefficients and weight decay in AdaFactor?",
+     "severity": "significant"
+    },
+    {
+     "question": "Is gradient clipping used during optimization?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the cross-entropy loss reduced over sequence tokens (sum, mean, or sum over non-masked)?",
+     "severity": "significant"
+    },
+    {
+     "question": "what is the epsilon used for simplified layer normalization",
+     "severity": "minor"
     }
    ],
-   "n_gaps": 2,
-   "stated": 6,
-   "unverified": 0,
-   "quote_accuracy": 1.0,
-   "recovered": [],
-   "rejected": [
-    "Transformer",
-    "residual skip connection",
-    "softmax output",
-    "heads",
-    "task-specific (text) prefix"
+   "n_gaps": 6,
+   "gaps_read": true,
+   "stated": 85,
+   "unverified": 8,
+   "quote_accuracy": 0.9158878504672897,
+   "recovered": [
+    "Teacher forcing"
    ],
+   "rejected": [],
    "warnings": [
-    "gap 'What optimizer, learning rate schedule (e.g., inve': answer offered without a locatable quote"
-   ],
-   "gaps_read": true
+    "long paper: values were read from the first 7 of 11 stretches, so late appendices are not covered"
+   ]
   },
   "2205.14135": {
    "id": "2205.14135",
@@ -288,44 +278,26 @@
    "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
    "tex_chars": 143720,
    "sections": 58,
-   "units": 3,
    "algorithm_blocks": 14,
    "ok": true,
-   "seconds": 68.1,
-   "calls": 11,
+   "seconds": 2.4,
+   "calls": 13,
    "components": [
-    "Standard attention",
-    "FlashAttention"
+    "FlashAttention",
+    "block-sparse FlashAttention"
    ],
    "n_components": 2,
-   "gaps": [
-    {
-     "question": "What is the exact SRAM size $M$ of the A100 GPU used for block size calculations?",
-     "severity": "blocking"
-    },
-    {
-     "question": "What is the exact block size chosen for the block-sparse butterfly mask in downstream experiments?",
-     "severity": "significant"
-    }
-   ],
-   "n_gaps": 2,
-   "stated": 2,
-   "unverified": 0,
-   "quote_accuracy": 1.0,
+   "gaps": [],
+   "n_gaps": 0,
+   "gaps_read": true,
+   "stated": 36,
+   "unverified": 9,
+   "quote_accuracy": 0.78,
    "recovered": [],
-   "rejected": [
-    "matrix multiply",
-    "softmax",
-    "masking",
-    "dropout",
-    "mask matrix",
-    "P",
-    "O"
-   ],
+   "rejected": [],
    "warnings": [
-    "gap 'What is the exact SRAM size $M$ of the A100 GPU us': answer offered without a locatable quote"
-   ],
-   "gaps_read": true
+    "long paper: values were read from the first 7 of 8 stretches, so late appendices are not covered"
+   ]
   },
   "2106.09685": {
    "id": "2106.09685",
@@ -334,44 +306,32 @@
    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
    "tex_chars": 106878,
    "sections": 40,
-   "units": 5,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 113.9,
-   "calls": 17,
+   "seconds": 0.7,
+   "calls": 13,
    "components": [
-    "adapter layers",
-    "LayerNorm",
-    "dense layers",
-    "self-attention module",
-    "MLP module",
-    "LoRA modules",
-    "A",
-    "B"
+    "LoRA"
    ],
-   "n_components": 8,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 4,
-   "unverified": 20,
-   "quote_accuracy": 0.16666666666666666,
-   "recovered": [
-    "A",
-    "B"
+   "n_components": 1,
+   "gaps": [
+    {
+     "question": "What decoding strategy and parameters are used to produce outputs at inference?",
+     "severity": "significant"
+    },
+    {
+     "question": "Is gradient clipping used during training, and if so, what is the threshold?",
+     "severity": "minor"
+    }
    ],
-   "rejected": [
-    "pre-trained autoregressive language model",
-    "Transformer architecture",
-    "pre-trained weight matrix",
-    "low-rank decomposition",
-    "B",
-    "W",
-    "W_k",
-    "W_v",
-    "W_o"
-   ],
-   "warnings": [],
-   "gaps_read": true
+   "n_gaps": 2,
+   "gaps_read": true,
+   "stated": 180,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
+   "recovered": [],
+   "rejected": [],
+   "warnings": []
   },
   "2104.09864": {
    "id": "2104.09864",
@@ -380,46 +340,56 @@
    "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding",
    "tex_chars": 45984,
    "sections": 40,
-   "units": 8,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 72.1,
-   "calls": 17,
+   "seconds": 0.2,
+   "calls": 11,
    "components": [
-    "Attention",
-    "encoding mechanism",
-    "Rotary Position Embedding",
-    "non-negative functions",
-    "rotation matrix"
+    "Rotary Position Embedding"
    ],
-   "n_components": 5,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 9,
-   "unverified": 8,
-   "quote_accuracy": 0.5294117647058824,
+   "n_components": 1,
+   "gaps": [
+    {
+     "question": "Do the query, key and value projections in Multi-Head Attention have bias terms?",
+     "severity": "blocking"
+    },
+    {
+     "question": "What is the normalisation used, where does it sit, and what is its epsilon?",
+     "severity": "blocking"
+    },
+    {
+     "question": "What is the activation function and which variant is used in the feed-forward networks?",
+     "severity": "blocking"
+    },
+    {
+     "question": "Where is dropout or other regularisation applied and what are the rates?",
+     "severity": "significant"
+    },
+    {
+     "question": "What weights initialization scheme is used for the linear projections and embeddings?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the weight decay coefficients for the optimisers?",
+     "severity": "significant"
+    },
+    {
+     "question": "Does the pre-training use gradient clipping and what is the maximum gradient norm?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the input text tokenised and preprocessed for pre-training?",
+     "severity": "significant"
+    }
+   ],
+   "n_gaps": 8,
+   "gaps_read": true,
+   "stated": 43,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
    "recovered": [],
-   "rejected": [
-    "query",
-    "key",
-    "g",
-    "q",
-    "k",
-    "W_{{q, k}}",
-    "theta_i",
-    "q_m",
-    "k_n",
-    "R_q",
-    "Theta_q",
-    "R_k",
-    "Theta_k",
-    "phi",
-    "x"
-   ],
-   "warnings": [
-    "Attention: ComponentDetail validation failed: 1 validation error for ComponentDetail\n  Invalid JSON: EOF while parsing a string at line 17 column 16138 [type=json_invalid, input_value='{\\n  \"assumptions\": {\\n ...\\\\u0074\\\\u0066\\\\u0063\\\\', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "1909.11942": {
    "id": "1909.11942",
@@ -428,59 +398,80 @@
    "title": "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations",
    "tex_chars": 70464,
    "sections": 41,
-   "units": 9,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 66.9,
-   "calls": 26,
+   "seconds": 0.3,
+   "calls": 13,
    "components": [
+    "Sentence-order prediction loss",
+    "Cross-layer parameter sharing",
+    "Factorized embedding parameterization",
     "LAMB optimizer",
-    "transformer encoder",
-    "feed-forward network",
-    "attention",
-    "masked language modeling (MLM) loss",
-    "next-sentence prediction (NSP)",
-    "sentence-order prediction (SOP) loss",
-    "GELU nonlinearities",
-    "factorized embedding parameterization"
+    "SentencePiece tokenization",
+    "n-gram masking"
    ],
-   "n_components": 9,
+   "n_components": 6,
    "gaps": [
     {
-     "question": "What is the exact learning rate schedule used during pretraining?",
+     "question": "Do the linear projections in the transformer encoder carry a bias?",
      "severity": "significant"
     },
     {
-     "question": "What is the exact mathematical formulation and loss function used for the Masked Language Modeling (MLM) task?",
+     "question": "What normalisation is used in the transformer encoder, where does it sit, and what is its epsilon?",
      "severity": "significant"
     },
     {
-     "question": "What is the exact loss function formulation for the Sentence-Order Prediction (SOP) task?",
+     "question": "How are the model weights initialized?",
      "severity": "significant"
     },
     {
-     "question": "What initialization distribution and parameters are used for model weights?",
+     "question": "Where is dropout applied in the ALBERT model?",
      "severity": "significant"
+    },
+    {
+     "question": "What value is used for padding input sequences?",
+     "severity": "significant"
+    },
+    {
+     "question": "Do the optimiser's coefficients and weight decay have specific values, and if so, what are they?",
+     "severity": "significant"
+    },
+    {
+     "question": "What learning rate schedule is used during pretraining?",
+     "severity": "significant"
+    },
+    {
+     "question": "How many warmup steps are used during pretraining?",
+     "severity": "significant"
+    },
+    {
+     "question": "Is gradient clipping used during pretraining, and if so, what is the maximum gradient norm?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the relative weight of the loss terms and how is the loss reduced?",
+     "severity": "significant"
+    },
+    {
+     "question": "What numerical precision is used during pretraining?",
+     "severity": "minor"
+    },
+    {
+     "question": "How is gradient accumulation configured during pretraining?",
+     "severity": "minor"
     }
    ],
-   "n_gaps": 4,
-   "stated": 18,
-   "unverified": 6,
-   "quote_accuracy": 0.75,
+   "n_gaps": 12,
+   "gaps_read": true,
+   "stated": 95,
+   "unverified": 2,
+   "quote_accuracy": 0.9519230769230769,
    "recovered": [
-    "GELU nonlinearities",
-    "factorized embedding parameterization"
+    "SentencePiece tokenization",
+    "n-gram masking"
    ],
-   "rejected": [
-    "SentencePiece tokenizer",
-    "n-gram masking",
-    "development set",
-    "embedding parameters"
-   ],
-   "warnings": [
-    "gap check: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "2004.05150": {
    "id": "2004.05150",
@@ -489,49 +480,58 @@
    "title": "Longformer: The Long-Document Transformer",
    "tex_chars": 70189,
    "sections": 44,
-   "units": 21,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 95.2,
-   "calls": 37,
+   "seconds": 9.0,
+   "calls": 15,
    "components": [
-    "sliding window",
-    "global attention",
-    "banded matrix multiplication",
-    "loop",
-    "chunks",
-    "cuda",
-    "attention patterns",
-    "position embedding",
-    "new position embeddings",
-    "prediction layer",
-    "classification layer",
-    "loss function"
+    "Longformer",
+    "Longformer-Encoder-Decoder (LED)",
+    "Sliding Window Attention",
+    "Dilated Sliding Window",
+    "Global Attention",
+    "Linear Projections for Global Attention",
+    "Staged training procedure"
    ],
-   "n_components": 12,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 10,
-   "unverified": 6,
-   "quote_accuracy": 0.625,
+   "n_components": 7,
+   "gaps": [
+    {
+     "question": "What padding value is used for masked positions in the input sequences?",
+     "severity": "blocking"
+    },
+    {
+     "question": "Do the query, key, and value linear projections carry a bias term in Longformer?",
+     "severity": "significant"
+    },
+    {
+     "question": "Where is dropout applied in the Longformer transformer layers?",
+     "severity": "significant"
+    },
+    {
+     "question": "How are outputs produced at inference for Question Answering?",
+     "severity": "significant"
+    },
+    {
+     "question": "What numerical precision or epsilon is used in the LayerNorm layers?",
+     "severity": "minor"
+    },
+    {
+     "question": "What is the gradient clipping value for the QA tasks?",
+     "severity": "minor"
+    },
+    {
+     "question": "How is the final checkpoint chosen for text classification?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 7,
+   "gaps_read": true,
+   "stated": 85,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
    "recovered": [],
-   "rejected": [
-    "multi-headed attention",
-    "Q, K, V",
-    "base model",
-    "large model",
-    "RoBERTa",
-    "two-stage model",
-    "baseline model",
-    "Longformer"
-   ],
-   "warnings": [
-    "unit 'Sliding Window': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "global attention: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "banded matrix multiplication: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "loop: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "2006.11239": {
    "id": "2006.11239",
@@ -540,51 +540,54 @@
    "title": "Denoising Diffusion Probabilistic Models",
    "tex_chars": 60919,
    "sections": 28,
-   "units": 4,
    "algorithm_blocks": 8,
    "ok": true,
-   "seconds": 63.1,
-   "calls": 18,
+   "seconds": 0.5,
+   "calls": 13,
    "components": [
-    "forward process",
-    "reverse process mean",
-    "function approximator",
-    "reverse process",
+    "U-Net backbone",
+    "group normalization",
+    "Transformer sinusoidal position embedding",
+    "self-attention",
+    "Training",
+    "Sampling",
     "independent discrete decoder",
-    "simple objective"
+    "simplified training objective",
+    "data scaling"
    ],
-   "n_components": 6,
+   "n_components": 9,
    "gaps": [
     {
-     "question": "What is the weight initialization scheme used for the neural network layers?",
+     "question": "What activation function is used in the U-Net backbone, and which variant?",
+     "severity": "blocking"
+    },
+    {
+     "question": "How are the weights of the U-Net backbone initialized?",
      "severity": "significant"
     },
     {
-     "question": "What are the exact channel widths, multipliers, or layer counts for the U-Net architecture across its resolution levels beyond the total parameter count?",
+     "question": "What is the epsilon used for numerical stability in the group normalization layers of the U-Net backbone?",
      "severity": "minor"
     },
     {
-     "question": "What is the exact learning rate schedule (e.g., warmup, cosine decay, or constant)?",
-     "severity": "significant"
+     "question": "Whether linear projections carry a bias in the U-Net backbone?",
+     "severity": "minor"
     },
     {
-     "question": "What are the exact activation functions used within the residual blocks of the U-Net backbone?",
-     "severity": "significant"
+     "question": "Are gradients clipped or accumulated during training?",
+     "severity": "minor"
     }
    ],
-   "n_gaps": 4,
-   "stated": 8,
-   "unverified": 2,
-   "quote_accuracy": 0.8,
-   "recovered": [],
-   "rejected": [
-    "\\bSigma_\\theta(\\bx_t, t)"
+   "n_gaps": 5,
+   "gaps_read": true,
+   "stated": 40,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
+   "recovered": [
+    "data scaling"
    ],
-   "warnings": [
-    "forward process: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "reverse process mean: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "2010.02502": {
    "id": "2010.02502",
@@ -593,34 +596,37 @@
    "title": "Denoising Diffusion Implicit Models",
    "tex_chars": 82040,
    "sections": 30,
-   "units": 5,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 66.6,
-   "calls": 16,
+   "seconds": 0.3,
+   "calls": 12,
    "components": [
-    "inference distributions",
-    "forward process",
+    "denoising objective",
+    "non-Markovian inference process",
+    "denoised observation",
     "generative process",
-    "model",
-    "variational inference objective",
-    "DDIM iterate",
-    "ODE"
+    "denoising diffusion implicit model",
+    "accelerated generation processes"
    ],
-   "n_components": 7,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 0,
-   "unverified": 1,
-   "quote_accuracy": 0.0,
+   "n_components": 6,
+   "gaps": [
+    {
+     "question": "What batch size is used during training of the CelebA model?",
+     "severity": "blocking"
+    },
+    {
+     "question": "What is the learning rate used during training of the CelebA model?",
+     "severity": "blocking"
+    }
+   ],
+   "n_gaps": 2,
+   "gaps_read": true,
+   "stated": 12,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
    "recovered": [],
-   "rejected": [
-    "denoised observation"
-   ],
-   "warnings": [
-    "inference distributions: ComponentDetail validation failed: 1 validation error for ComponentDetail\n  Invalid JSON: EOF while parsing a string at line 10 column 42401 [type=json_invalid, input_value='{\\n  \"assumptions\": {\\n ...gsigma\\\\nothingsigma\\\\n', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "2112.10752": {
    "id": "2112.10752",
@@ -629,49 +635,50 @@
    "title": "High-Resolution Image Synthesis with Latent Diffusion Models",
    "tex_chars": 210132,
    "sections": 47,
-   "units": 3,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 48.2,
-   "calls": 19,
+   "seconds": 0.8,
+   "calls": 13,
    "components": [
-    "autoencoder",
-    "encoder",
-    "decoder",
-    "vector quantization layer",
-    "perceptual compression models",
-    "UNet",
-    "cross-attention layer"
+    "Latent Diffusion Model",
+    "Perceptual Compression Model",
+    "Time-Conditional UNet",
+    "Cross-Attention Layer",
+    "Encoder",
+    "Decoder",
+    "Domain Specific Encoder",
+    "Conditional Denoising Objective",
+    "Autoencoder Objective"
    ],
-   "n_components": 7,
+   "n_components": 9,
    "gaps": [
     {
-     "question": "What is the exact objective function, optimizer, and training schedule used for training the perceptual image compression model (autoencoder)?",
-     "severity": "blocking"
+     "question": "Do the optimiser's coefficients and weight decay have values for training?",
+     "severity": "significant"
     },
     {
-     "question": "What are the exact architectural details, layer configurations, and parameter counts for the autoencoder encoder and decoder?",
-     "severity": "blocking"
+     "question": "What is the learning rate, its warmup and its decay schedule during training?",
+     "severity": "significant"
     },
     {
-     "question": "What are the exact vector quantization layer hyperparameters (such as codebook size, commitment loss coefficient, and embedding dimension)?",
-     "severity": "blocking"
+     "question": "How are outputs produced at inference: sampling, search or thresholds?",
+     "severity": "significant"
     },
     {
-     "question": "What are the exact dimensions, number of heads, and locations within the UNet blocks for the cross-attention layers?",
-     "severity": "blocking"
+     "question": "Is gradient clipping or accumulation used during training?",
+     "severity": "minor"
     }
    ],
    "n_gaps": 4,
-   "stated": 1,
+   "gaps_read": true,
+   "stated": 11,
    "unverified": 0,
    "quote_accuracy": 1.0,
    "recovered": [],
-   "rejected": [
-    "2D convolutional layers"
-   ],
-   "warnings": [],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": [
+    "Latent Diffusion Model, Perceptual Compression Model, Time-Conditional UNet: PartDetails validation failed: Expecting ',' delimiter: line 9 column 8 (char 182)"
+   ]
   },
   "1406.2661": {
    "id": "1406.2661",
@@ -680,49 +687,65 @@
    "title": "Generative Adversarial Networks",
    "tex_chars": 31712,
    "sections": 10,
-   "units": 1,
    "algorithm_blocks": 2,
    "ok": true,
-   "seconds": 39.6,
-   "calls": 12,
+   "seconds": 0.2,
+   "calls": 11,
    "components": [
     "generator",
-    "discriminator"
+    "discriminator",
+    "minibatch stochastic gradient descent training procedure",
+    "value function V(G, D)"
    ],
-   "n_components": 2,
+   "n_components": 4,
    "gaps": [
     {
-     "question": "What is the noise prior distribution $p_{\bm{z}}(\bm{z})$?",
+     "question": "What is the noise prior distribution $p_{\\bm{z}}(\\bm{z})$ used for the generator?",
      "severity": "significant"
-    },
-    {
-     "question": "What are the exact network architectures (number of layers, hidden units per layer, and activation functions) for the multilayer perceptrons $G$ and $D$?",
-     "severity": "blocking"
-    },
-    {
-     "question": "What are the weight initialization schemes for $\theta_g$ and $\theta_d$?",
-     "severity": "significant"
-    },
-    {
-     "question": "What hyperparameters are used for the momentum optimizer (e.g., learning rate, momentum coefficient)?",
-     "severity": "blocking"
     },
     {
      "question": "What is the minibatch size $m$ used in training?",
      "severity": "significant"
+    },
+    {
+     "question": "What are the momentum and learning rate values used for the momentum optimizer?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the batch size $m$ used during minibatch stochastic gradient descent training?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the total number of training iterations or epochs for which the model is trained?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the momentum coefficient and weight decay values for the momentum optimizer?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the initial learning rate, its schedule, and its decay rate during training?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the data preprocessed, normalised, or augmented before being fed into the discriminator?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the final checkpoint chosen at the end of training?",
+     "severity": "minor"
     }
    ],
-   "n_gaps": 5,
-   "stated": 1,
+   "n_gaps": 9,
+   "gaps_read": true,
+   "stated": 6,
    "unverified": 0,
    "quote_accuracy": 1.0,
-   "recovered": [],
-   "rejected": [],
-   "warnings": [
-    "gap check: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "gap check: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
+   "recovered": [
+    "value function V(G, D)"
    ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "1312.6114": {
    "id": "1312.6114",
@@ -731,48 +754,41 @@
    "title": "Auto-Encoding Variational Bayes",
    "tex_chars": 51464,
    "sections": 23,
-   "units": 5,
    "algorithm_blocks": 4,
    "ok": true,
-   "seconds": 63.6,
-   "calls": 23,
+   "seconds": 0.2,
+   "calls": 11,
    "components": [
-    "prior distribution",
-    "conditional distribution",
-    "recognition model",
-    "probabilistic encoder",
-    "variational lower bound",
-    "Monte Carlo gradient estimator",
-    "approximate posterior",
-    "differentiable transformation",
     "SGVB estimator",
-    "second version of the SGVB estimator",
-    "estimator of the marginal likelihood lower bound of the full dataset",
-    "Auto-Encoding VB (AEVB) algorithm"
+    "AEVB algorithm",
+    "probabilistic encoder",
+    "probabilistic decoder",
+    "Bernoulli MLP as decoder",
+    "Gaussian MLP as encoder or decoder"
    ],
-   "n_components": 12,
+   "n_components": 6,
    "gaps": [
     {
-     "question": "What are the exact parameter initialization schemes used for the weights and biases of the MLPs?",
+     "question": "What activation function is used in the hidden layer of the MLP?",
      "severity": "significant"
     },
     {
-     "question": "What is the exact dimensionality of the latent space (J)?",
-     "severity": "blocking"
+     "question": "What are the learning rate, its warmup and its decay for the optimiser?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the final checkpoint chosen or early stopping performed?",
+     "severity": "minor"
     }
    ],
-   "n_gaps": 2,
-   "stated": 8,
+   "n_gaps": 3,
+   "gaps_read": true,
+   "stated": 17,
    "unverified": 1,
-   "quote_accuracy": 0.8888888888888888,
+   "quote_accuracy": 0.9523809523809523,
    "recovered": [],
-   "rejected": [
-    "auxiliary variable"
-   ],
-   "warnings": [
-    "gap check: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "2010.11929": {
    "id": "2010.11929",
@@ -781,41 +797,35 @@
    "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
    "tex_chars": 82059,
    "sections": 34,
-   "units": 3,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 5.0,
-   "calls": 17,
+   "seconds": 72.1,
+   "calls": 12,
    "components": [
-    "MLP",
-    "Self-attention",
-    "Position embeddings",
-    "CNN feature map",
-    "Prediction head",
-    "Feedforward layer",
-    "Layernorm",
-    "Residual connections",
-    "Classification token",
-    "Trainable linear projection"
+    "Multihead Self-attention",
+    "MLP block",
+    "Transformer encoder",
+    "patch embedding projection",
+    "classification head",
+    "position embeddings"
    ],
-   "n_components": 10,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 4,
-   "unverified": 7,
-   "quote_accuracy": 0.45454545454545453,
+   "n_components": 6,
+   "gaps": [
+    {
+     "question": "What is the epsilon value used in LayerNorm in the Transformer encoder?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 1,
+   "gaps_read": true,
+   "stated": 102,
+   "unverified": 5,
+   "quote_accuracy": 0.9487179487179487,
    "recovered": [
-    "Layernorm",
-    "Residual connections",
-    "Classification token",
-    "Trainable linear projection"
+    "position embeddings"
    ],
-   "rejected": [
-    "patch embedding projection E",
-    "classification input embedding"
-   ],
-   "warnings": [],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "1512.03385": {
    "id": "1512.03385",
@@ -824,59 +834,54 @@
    "title": "Deep Residual Learning for Image Recognition",
    "tex_chars": 66184,
    "sections": 14,
-   "units": 4,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 13.4,
-   "calls": 24,
+   "seconds": 6.9,
+   "calls": 14,
    "components": [
-    "stacked layers",
     "building block",
-    "ReLU",
+    "bottleneck building block",
     "shortcut connection",
-    "linear projection",
-    "convolutional layers",
-    "global average pooling layer",
-    "fully-connected layer with softmax",
-    "identity shortcuts",
+    "element-wise addition",
     "projection shortcut",
+    "batch normalization",
+    "global average pooling",
     "scale augmentation",
+    "weight initialization",
+    "learning rate schedule",
     "color augmentation"
    ],
-   "n_components": 12,
+   "n_components": 11,
    "gaps": [
     {
-     "question": "What is the exact formula or design of the building block for the three-layer residual block (used in ResNet-50/101/152), specifically the dimensions and channels of the 1x1 and 3x3 convolutions?",
-     "severity": "blocking"
-    },
-    {
-     "question": "How are the zero entries padded in option (A) for dimension-increasing identity shortcuts?",
-     "severity": "blocking"
-    },
-    {
-     "question": "What is the exact learning rate schedule used for datasets other than ImageNet, such as CIFAR-10 and PASCAL VOC?",
+     "question": "Does batch normalization carry learnable scale and shift parameters?",
      "severity": "significant"
     },
     {
-     "question": "What is the objective function used during training?",
-     "severity": "blocking"
+     "question": "Do the linear projections in the shortcut connections carry a bias term?",
+     "severity": "significant"
+    },
+    {
+     "question": "What padding is applied to the input before 7x7 and 3x3 convolutions to preserve spatial dimensions?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the epsilon constant added to the variance in batch normalization?",
+     "severity": "minor"
     }
    ],
    "n_gaps": 4,
-   "stated": 7,
-   "unverified": 3,
-   "quote_accuracy": 0.75,
-   "recovered": [],
-   "rejected": [
-    "residual mapping",
-    "element-wise addition",
-    "224x224 crop",
-    "per-pixel mean",
-    "weight decay",
-    "momentum"
+   "gaps_read": true,
+   "stated": 43,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
+   "recovered": [
+    "weight initialization",
+    "learning rate schedule",
+    "color augmentation"
    ],
-   "warnings": [],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "1505.04597": {
    "id": "1505.04597",
@@ -885,67 +890,50 @@
    "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
    "tex_chars": 21298,
    "sections": 7,
-   "units": 2,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 73.5,
-   "calls": 23,
+   "seconds": 6.9,
+   "calls": 10,
    "components": [
-    "3x3 convolution",
-    "rectified linear unit (ReLU)",
-    "2x2 max pooling operation",
-    "contracting path",
     "up-convolution",
+    "cross entropy loss",
+    "weight map",
+    "elastic deformations",
+    "contracting path",
     "expansive path",
-    "random elastic deformations",
-    "bicubic interpolation",
-    "Drop-out layers",
-    "pixel-wise soft-max",
-    "cross entropy loss function",
-    "weight map"
+    "soft-max"
    ],
-   "n_components": 12,
+   "n_components": 7,
    "gaps": [
     {
-     "question": "What is the exact learning rate and how does it decay (if at all) during stochastic gradient descent?",
-     "severity": "blocking"
-    },
-    {
-     "question": "What are the dimensions of the input image tiles used during training?",
-     "severity": "blocking"
-    },
-    {
-     "question": "What is the probability or drop rate for the Drop-out layers at the end of the contracting path?",
+     "question": "What is the dropout rate used in the drop-out layers?",
      "severity": "significant"
     },
     {
-     "question": "How is $w_c(\text{x})$ (the weight map to balance class frequencies) calculated exactly?",
+     "question": "What are the learning rate, its warmup and its decay schedule for training the U-Net?",
      "severity": "significant"
     },
     {
-     "question": "What specific morphological operations are used to compute the separation border for touching cells?",
+     "question": "How many steps or epochs is the U-Net trained for?",
      "severity": "significant"
+    },
+    {
+     "question": "Does training use weight decay and what is its coefficient?",
+     "severity": "minor"
     }
    ],
-   "n_gaps": 5,
-   "stated": 10,
-   "unverified": 0,
-   "quote_accuracy": 1.0,
+   "n_gaps": 4,
+   "gaps_read": true,
+   "stated": 11,
+   "unverified": 2,
+   "quote_accuracy": 0.8461538461538461,
    "recovered": [
-    "pixel-wise soft-max",
-    "cross entropy loss function",
-    "weight map"
+    "contracting path",
+    "expansive path",
+    "soft-max"
    ],
-   "rejected": [
-    "concatenation",
-    "random displacement vectors",
-    "coarse 3 by 3 grid"
-   ],
-   "warnings": [
-    "up-convolution: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "expansive path: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "rejected": [],
+   "warnings": []
   },
   "2003.08934": {
    "id": "2003.08934",
@@ -954,39 +942,46 @@
    "title": "NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis",
    "tex_chars": 75503,
    "sections": 34,
-   "units": 5,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 72.2,
-   "calls": 21,
+   "seconds": 44.1,
+   "calls": 12,
    "components": [
-    "MLP network $F_{\\modeltheta}$",
-    "8 fully-connected layers",
-    "one additional fully-connected layer",
-    "accumulated transmittance",
-    "stratified sampling approach",
-    "quadrature rule",
-    "gamma",
-    "F'_Theta",
-    "coarse network",
-    "fine network",
-    "neural continuous volume representation network",
-    "Adam optimizer"
+    "MLP network",
+    "Positional encoding",
+    "Hierarchical volume sampling",
+    "Volume rendering",
+    "Loss"
    ],
-   "n_components": 12,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 26,
-   "unverified": 2,
-   "quote_accuracy": 0.9285714285714286,
-   "recovered": [],
+   "n_components": 5,
+   "gaps": [
+    {
+     "question": "How are the training data images preprocessed, tokenised, normalised or augmented?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the weight decay used by the optimizer?",
+     "severity": "minor"
+    },
+    {
+     "question": "Is gradient clipping used during optimisation, and if so, what is the maximum gradient norm?",
+     "severity": "minor"
+    },
+    {
+     "question": "How is the final model checkpoint chosen at the end of training?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 4,
+   "gaps_read": true,
+   "stated": 22,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
+   "recovered": [
+    "Loss"
+   ],
    "rejected": [],
-   "warnings": [
-    "consolidation: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "missing-components pass: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "training: RawTraining validation failed: 1 validation error for RawTraining\n  Invalid JSON: EOF while parsing a string at line 4 column 33768 [type=json_invalid, input_value='{\\n  \"objective\": \"Our l...\\\\\\epsilon=10^{-7}$)$^{', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid"
-   ],
-   "gaps_read": true
+   "warnings": []
   },
   "1707.06347": {
    "id": "1707.06347",
@@ -1002,33 +997,57 @@
    "title": "Playing Atari with Deep Reinforcement Learning",
    "tex_chars": 37344,
    "sections": 10,
-   "units": 1,
    "algorithm_blocks": 2,
    "ok": true,
-   "seconds": 28.9,
-   "calls": 11,
+   "seconds": 76.6,
+   "calls": 12,
    "components": [
-    "preprocessing step",
-    "first hidden layer",
-    "second hidden layer",
-    "final hidden layer",
-    "output layer"
+    "Deep Q-Networks (DQN)",
+    "First hidden layer",
+    "Second hidden layer",
+    "Final hidden layer",
+    "Output layer",
+    "Preprocessing function \\phi",
+    "Deep Q-learning with Experience Replay",
+    "Q-learning loss"
    ],
-   "n_components": 5,
+   "n_components": 8,
    "gaps": [
     {
-     "question": "What is the exact discount factor gamma used in the Q-learning update?",
+     "question": "How are the weights of the Deep Q-Network initialised?",
+     "severity": "significant"
+    },
+    {
+     "question": "Do the convolutional and linear layers in the Deep Q-Network carry a bias term?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the coefficients (such as decay rate and momentum) and weight decay used for the RMSProp optimiser?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the initial learning rate for the RMSProp optimiser?",
+     "severity": "significant"
+    },
+    {
+     "question": "Is there any gradient clipping applied during stochastic gradient descent updates?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the final model checkpoint chosen for evaluation?",
      "severity": "significant"
     }
    ],
-   "n_gaps": 1,
-   "stated": 12,
+   "n_gaps": 6,
+   "gaps_read": true,
+   "stated": 26,
    "unverified": 0,
    "quote_accuracy": 1.0,
-   "recovered": [],
+   "recovered": [
+    "Q-learning loss"
+   ],
    "rejected": [],
-   "warnings": [],
-   "gaps_read": true
+   "warnings": []
   },
   "1509.02971": {
    "id": "1509.02971",
@@ -1037,37 +1056,60 @@
    "title": "Continuous control with deep reinforcement learning",
    "tex_chars": 47942,
    "sections": 11,
-   "units": 1,
    "algorithm_blocks": 2,
    "ok": true,
-   "seconds": 105.8,
+   "seconds": 22.2,
    "calls": 12,
    "components": [
-    "actor function",
-    "critic",
-    "replay buffer",
-    "target network Q'",
-    "batch normalization",
-    "exploration policy \u0350\u0341\u0272\u0301",
-    "noise process \u2122\u0338"
+    "Actor network",
+    "Critic network",
+    "Target networks",
+    "Replay buffer",
+    "Batch normalization",
+    "Ornstein-Uhlenbeck noise process",
+    "Critic update",
+    "Actor update",
+    "Exploration policy"
    ],
-   "n_components": 7,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 10,
-   "unverified": 0,
-   "quote_accuracy": 1.0,
-   "recovered": [],
+   "n_components": 9,
+   "gaps": [
+    {
+     "question": "Does the Adam optimiser use any weight decay coefficients for the actor network?",
+     "severity": "significant"
+    },
+    {
+     "question": "How many gradient steps are performed per environment step?",
+     "severity": "significant"
+    },
+    {
+     "question": "Are gradients clipped by value or norm during backpropagation?",
+     "severity": "significant"
+    },
+    {
+     "question": "Are there any learning rate warmup or decay schedules applied to the actor or critic optimisers?",
+     "severity": "minor"
+    },
+    {
+     "question": "What parameters or momentum coefficients are used for batch normalization?",
+     "severity": "minor"
+    },
+    {
+     "question": "What is the form of weight averaging or early stopping used to select the final checkpoint?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 6,
+   "gaps_read": true,
+   "stated": 31,
+   "unverified": 1,
+   "quote_accuracy": 0.9696969696969697,
+   "recovered": [
+    "Critic update",
+    "Actor update",
+    "Exploration policy"
+   ],
    "rejected": [],
-   "warnings": [
-    "consolidation: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "missing-components pass: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "actor function: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "critic: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "replay buffer: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "target network Q': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "warnings": []
   },
   "1801.01290": {
    "id": "1801.01290",
@@ -1076,38 +1118,52 @@
    "title": "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor",
    "tex_chars": 61532,
    "sections": 25,
-   "units": 2,
    "algorithm_blocks": 2,
    "ok": true,
-   "seconds": 117.6,
-   "calls": 14,
+   "seconds": 83.0,
+   "calls": 13,
    "components": [
-    "soft Bellman backup operator \u2224^\u0398",
-    "state value function",
-    "partition function Z^{\u0398_\text{old}}(s)",
+    "Soft Actor-Critic",
+    "modified Bellman backup operator",
+    "soft state value function",
     "soft Q-function",
-    "tractable policy",
-    "replay buffer",
-    "target value network",
-    "neural network transformation"
+    "policy",
+    "squashing function",
+    "target value network"
    ],
-   "n_components": 8,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 0,
-   "unverified": 1,
-   "quote_accuracy": 0.0,
-   "recovered": [],
+   "n_components": 7,
+   "gaps": [
+    {
+     "question": "What are the optimizer's beta coefficients and weight decay for Adam?",
+     "severity": "significant"
+    },
+    {
+     "question": "Does the learning rate have a warmup or decay schedule?",
+     "severity": "significant"
+    },
+    {
+     "question": "Is gradient clipping used during training, and if so, what is the maximum norm or value?",
+     "severity": "significant"
+    },
+    {
+     "question": "How are observations preprocessed, normalised, or augmented before being fed into the networks?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is weight averaging performed to choose the final checkpoint for evaluation?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 5,
+   "gaps_read": true,
+   "stated": 22,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
+   "recovered": [
+    "target value network"
+   ],
    "rejected": [],
-   "warnings": [
-    "consolidation: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "missing-components pass: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "soft Bellman backup operator \u2224^\u0398: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "state value function: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "partition function Z^{\u0398_\text{old}}(s): giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "soft Q-function: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "warnings": []
   },
   "1703.03400": {
    "id": "1703.03400",
@@ -1116,32 +1172,52 @@
    "title": "Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks",
    "tex_chars": 69855,
    "sections": 21,
-   "units": 4,
    "algorithm_blocks": 6,
    "ok": true,
-   "seconds": 52.9,
-   "calls": 9,
+   "seconds": 42.3,
+   "calls": 11,
    "components": [
-    "learner"
+    "mean-squared error",
+    "cross-entropy",
+    "reinforcement learning loss"
    ],
-   "n_components": 1,
-   "gaps": [],
-   "n_gaps": null,
-   "stated": 12,
+   "n_components": 3,
+   "gaps": [
+    {
+     "question": "How is input data preprocessed, tokenised, normalised, or augmented for regression, classification, and reinforcement learning?",
+     "severity": "blocking"
+    },
+    {
+     "question": "How are the weights of the model initialized?",
+     "severity": "significant"
+    },
+    {
+     "question": "What optimiser coefficients and weight decay are used for training?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the learning rate schedule, including warmup and decay, for the meta-optimizer and task-level gradient steps?",
+     "severity": "significant"
+    },
+    {
+     "question": "Are gradient clipping or gradient accumulation applied during meta-training or task adaptation?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the final checkpoint chosen for evaluation?",
+     "severity": "significant"
+    }
+   ],
+   "n_gaps": 6,
+   "gaps_read": true,
+   "stated": 62,
    "unverified": 0,
    "quote_accuracy": 1.0,
    "recovered": [],
-   "rejected": [
-    "model"
-   ],
+   "rejected": [],
    "warnings": [
-    "unit 'Supervised Regression and Classification': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "unit 'Reinforcement Learning': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "missing-components pass: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "learner: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "unknowns: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": false
+    "second look: PaperMap validation failed: Unterminated string starting at: line 19 column 16 (char 863)"
+   ]
   },
   "1609.02907": {
    "id": "1609.02907",
@@ -1150,48 +1226,53 @@
    "title": "Semi-Supervised Classification with Graph Convolutional Networks",
    "tex_chars": 47038,
    "sections": 33,
-   "units": 4,
    "algorithm_blocks": 1,
    "ok": true,
-   "seconds": 76.3,
-   "calls": 14,
+   "seconds": 77.3,
+   "calls": 12,
    "components": [
-    "convolution of a signal x with a filter g_{\\theta'}",
-    "convolutional layers",
-    "pre-processing step",
-    "cross-entropy error",
-    "dropout",
-    "softmax"
+    "Graph Convolutional Network",
+    "Cross-Entropy Loss",
+    "Pre-processing",
+    "Softmax",
+    "ReLU",
+    "Residual Graph Convolutional Layer"
    ],
    "n_components": 6,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 9,
+   "gaps": [
+    {
+     "question": "Do the weight matrices W^{(0)} and W^{(1)} in the Graph Convolutional Network have bias terms?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the optimizer's coefficients (beta1, beta2, epsilon) for Adam?",
+     "severity": "minor"
+    },
+    {
+     "question": "What is the weight decay schedule or coefficient for Adam beyond L2 regularization?",
+     "severity": "minor"
+    },
+    {
+     "question": "Is any gradient clipping applied during training?",
+     "severity": "minor"
+    },
+    {
+     "question": "How is weight decay implemented alongside L2 regularization?",
+     "severity": "minor"
+    },
+    {
+     "question": "How is the final checkpoint chosen after early stopping?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 6,
+   "gaps_read": true,
+   "stated": 28,
    "unverified": 0,
    "quote_accuracy": 1.0,
-   "recovered": [
-    "softmax"
-   ],
-   "rejected": [
-    "normalized graph Laplacian",
-    "graph Fourier transform",
-    "Chebyshev polynomials",
-    "rescaled \\tilde{L}",
-    "point-wise non-linearity",
-    "two-layer GCN",
-    "ReLU",
-    "softmax",
-    "TensorFlow"
-   ],
-   "warnings": [
-    "convolution of a signal x with a filter g_{\\theta'}: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "convolutional layers: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "pre-processing step: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "cross-entropy error: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "dropout: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "softmax: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "recovered": [],
+   "rejected": [],
+   "warnings": []
   },
   "1710.10903": {
    "id": "1710.10903",
@@ -1200,35 +1281,56 @@
    "title": "Graph Attention Networks",
    "tex_chars": 43632,
    "sections": 17,
-   "units": 2,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 96.2,
-   "calls": 11,
+   "seconds": 12.0,
+   "calls": 10,
    "components": [
-    "weight matrix",
-    "masked attention",
-    "softmax function",
-    "LeakyReLU",
-    "multi-head attention"
+    "graph attentional layer"
    ],
-   "n_components": 5,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 0,
+   "n_components": 1,
+   "gaps": [
+    {
+     "question": "Do the linear projections defined by weight matrix W in the graph attentional layer carry a bias term?",
+     "severity": "significant"
+    },
+    {
+     "question": "Does the single-layer feedforward neural network parametrized by weight vector a in the attention mechanism carry a bias term?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the optimizer's coefficients and weight decay for training GAT models?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the learning rate decay schedule and warmup strategy during GAT training?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the batch size used during transductive training?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the input data preprocessed, tokenised, normalised, or augmented?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the relative weight of the loss terms and how is the multi-label loss reduced for the PPI dataset?",
+     "severity": "significant"
+    },
+    {
+     "question": "Are gradients clipped or accumulated during training, and if so, with what maximum norm or accumulation steps?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 8,
+   "gaps_read": true,
+   "stated": 25,
    "unverified": 0,
-   "quote_accuracy": null,
+   "quote_accuracy": 1.0,
    "recovered": [],
    "rejected": [],
-   "warnings": [
-    "consolidation: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "missing-components pass: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "weight matrix: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "masked attention: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "softmax function: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "LeakyReLU: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "warnings": []
   },
   "1706.02216": {
    "id": "1706.02216",
@@ -1237,36 +1339,75 @@
    "title": "Inductive Representation Learning on Large Graphs",
    "tex_chars": 79310,
    "sections": 29,
-   "units": 3,
    "algorithm_blocks": 2,
    "ok": true,
-   "seconds": 121.8,
-   "calls": 13,
+   "seconds": 138.4,
+   "calls": 14,
    "components": [
-    "graph-based loss function",
-    "task-specific objective",
+    "GraphSAGE embedding generation algorithm",
+    "GraphSAGE minibatch forward propagation algorithm",
+    "Unsupervised graph-based loss function",
     "Mean aggregator",
-    "convolutional aggregator",
     "LSTM aggregator",
     "Pooling aggregator"
    ],
    "n_components": 6,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 0,
-   "unverified": 0,
-   "quote_accuracy": null,
+   "gaps": [
+    {
+     "question": "What is the epsilon added for numerical stability inside the L2 normalisation?",
+     "severity": "significant"
+    },
+    {
+     "question": "How are the weights in weight matrices W^k initialized?",
+     "severity": "significant"
+    },
+    {
+     "question": "Do the linear projections in the GraphSAGE forward propagation carry a bias term?",
+     "severity": "significant"
+    },
+    {
+     "question": "Where is dropout regularization applied in the GraphSAGE architecture?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the optimiser's coefficients and weight decay for training the model?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the learning rate decay schedule and rate decay factor for training the model?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the number of steps or epochs for training unsupervised models?",
+     "severity": "significant"
+    },
+    {
+     "question": "How are raw input features normalised or augmented before being fed into the base case of the embedding generation?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the relative weight of the loss terms and how is the multi-task or combined loss reduced across the batch?",
+     "severity": "significant"
+    },
+    {
+     "question": "Is gradient clipping or gradient accumulation used during training?",
+     "severity": "minor"
+    },
+    {
+     "question": "How is weight averaging, early stopping, or the final checkpoint chosen during training?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 11,
+   "gaps_read": true,
+   "stated": 28,
+   "unverified": 4,
+   "quote_accuracy": 0.8823529411764706,
    "recovered": [],
    "rejected": [],
    "warnings": [
-    "unit 'Embedding generation (i.e., forward propagation) algorithm': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "consolidation: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "missing-components pass: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "graph-based loss function: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "task-specific objective: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "Mean aggregator: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+    "values: Settings validation failed: Unterminated string starting at: line 6 column 16 (char 108)"
+   ]
   },
   "1412.6980": {
    "id": "1412.6980",
@@ -1282,32 +1423,44 @@
    "title": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
    "tex_chars": 48594,
    "sections": 16,
-   "units": 5,
    "algorithm_blocks": 4,
    "ok": true,
-   "seconds": 97.8,
-   "calls": 11,
+   "seconds": 13.3,
+   "calls": 10,
    "components": [
-    "Batch Normalization",
-    "Dropout"
+    "Batch Normalizing Transform"
    ],
-   "n_components": 2,
-   "gaps": [],
-   "n_gaps": 0,
-   "stated": 5,
-   "unverified": 3,
-   "quote_accuracy": 0.625,
+   "n_components": 1,
+   "gaps": [
+    {
+     "question": "What is masked or padded, and with what value?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the momentum coefficient and weight decay values for the optimizer in Stochastic Gradient Descent with momentum?",
+     "severity": "significant"
+    },
+    {
+     "question": "What is the total number of training steps or epochs used when training the ImageNet Inception models?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the specific data augmentation, photometric distortion, and preprocessing operations applied to input images?",
+     "severity": "significant"
+    },
+    {
+     "question": "How is the final model checkpoint chosen: by taking the last step, best validation performance, or averaging weights?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 5,
+   "gaps_read": true,
+   "stated": 13,
+   "unverified": 0,
+   "quote_accuracy": 1.0,
    "recovered": [],
    "rejected": [],
-   "warnings": [
-    "unit 'Towards Reducing Internal Covariate Shift': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "unit 'Training and Inference with Batch-Normalized Networks': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "unit 'Batch-Normalized Convolutional Networks': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "unit 'Batch Normalization enables higher learning rates': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "consolidation: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "missing-components pass: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
-   ],
-   "gaps_read": true
+   "warnings": []
   },
   "1607.06450": {
    "id": "1607.06450",
@@ -1316,25 +1469,48 @@
    "title": "Layer Normalization",
    "tex_chars": 56999,
    "sections": 29,
-   "units": 1,
    "algorithm_blocks": 0,
    "ok": true,
-   "seconds": 20.7,
-   "calls": 3,
-   "components": [],
-   "n_components": 0,
-   "gaps": [],
-   "n_gaps": null,
-   "stated": 5,
+   "seconds": 74.6,
+   "calls": 11,
+   "components": [
+    "Layer normalization",
+    "Layer normalized recurrent layer",
+    "Standard RNN recurrent layer"
+   ],
+   "n_components": 3,
+   "gaps": [
+    {
+     "question": "Is there an epsilon added inside the square root for numerical stability in layer normalization?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the learning rate, its warmup and its decay for training the models?",
+     "severity": "significant"
+    },
+    {
+     "question": "Are gradients clipped by norm or value during training, and what is the threshold?",
+     "severity": "significant"
+    },
+    {
+     "question": "What are the optimiser's coefficients and weight decay values?",
+     "severity": "minor"
+    },
+    {
+     "question": "How are outputs produced at inference for generation tasks like handwriting or binarized MNIST?",
+     "severity": "minor"
+    }
+   ],
+   "n_gaps": 5,
+   "gaps_read": true,
+   "stated": 30,
    "unverified": 0,
    "quote_accuracy": 1.0,
-   "recovered": [],
-   "rejected": [],
-   "warnings": [
-    "unit 'Layer normalized recurrent neural networks': giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex",
-    "unknowns: giving up after 4 attempts - HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota ex"
+   "recovered": [
+    "Standard RNN recurrent layer"
    ],
-   "gaps_read": false
+   "rejected": [],
+   "warnings": []
   }
  },
  "stability": {}

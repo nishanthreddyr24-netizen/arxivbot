@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import pytest
 
-from arxivbot.extract import Report, _convert_hyperparameters, locate
-from arxivbot.extract import RawHyperparameter
+from arxivbot.extract import Report, locate
+from arxivbot.ingest.fetch import PaperMeta
+from arxivbot.ingest.latex import Document, segment
+from arxivbot.pipeline import RawSetting, _setting, supports
 from arxivbot.spec import Confidence
 
 SOURCE = r"""
@@ -70,73 +72,149 @@ class TestRejectingInventedQuotes:
         assert locate(SOURCE, "h=8") is None
 
 
+def doc_of(tex: str) -> Document:
+    meta = PaperMeta(arxiv_id="0000.00000", title="T", authors=[], abstract="")
+    return Document(meta=meta, tex=tex, sections=segment(tex))
+
+
+def setting(name: str, value: str, quote: str) -> RawSetting:
+    return RawSetting(name=name, value=value, quote=quote, phase="architecture")
+
+
 class TestDemotion:
-    def test_unverifiable_stated_claim_is_demoted(self):
+    def test_unverifiable_claim_is_demoted(self):
         report = Report()
-        raw = [
-            RawHyperparameter(
-                name="warmup_steps",
-                value="4000",
-                confidence=Confidence.STATED,
-                quote="we warmed up over the first 4000 steps of training",
-            )
-        ]
-        out = _convert_hyperparameters(raw, SOURCE, "Training", report)
-        # The quote is not in SOURCE, so the claim about the paper is dropped.
-        assert out[0].confidence is Confidence.GUESS
-        assert out[0].value == "4000"  # the value itself is kept
-        assert "warmup_steps" in report.demoted
-        assert report.rejected_quotes == 1
-
-    def test_verifiable_stated_claim_survives(self):
-        report = Report()
-        raw = [
-            RawHyperparameter(
-                name="h",
-                value="8",
-                confidence=Confidence.STATED,
-                quote="we employ h = 8 parallel attention layers",
-            )
-        ]
-        out = _convert_hyperparameters(raw, SOURCE, "Model Architecture", report)
-        assert out[0].confidence is Confidence.STATED
-        assert out[0].provenance is not None
-        assert report.verified_quotes == 1
-        assert report.demoted == []
-
-    def test_conventional_claim_needs_no_quote(self):
-        report = Report()
-        raw = [
-            RawHyperparameter(
-                name="init", value="xavier", confidence=Confidence.CONVENTIONAL
-            )
-        ]
-        out = _convert_hyperparameters(raw, SOURCE, "Model", report)
-        assert out[0].confidence is Confidence.CONVENTIONAL
-        assert report.rejected_quotes == 0
-
-    def test_accuracy_is_reported(self):
-        report = Report()
-        _convert_hyperparameters(
-            [
-                RawHyperparameter(
-                    name="good",
-                    value="8",
-                    confidence=Confidence.STATED,
-                    quote="we employ h = 8 parallel attention layers",
-                ),
-                RawHyperparameter(
-                    name="bad",
-                    value="1",
-                    confidence=Confidence.STATED,
-                    quote="a sentence that is absolutely not in the paper at all",
-                ),
-            ],
-            SOURCE,
-            "Model",
+        hp = _setting(
+            setting("warmup_steps", "4000", "we warmed up over the first 4000 steps"),
+            doc_of(SOURCE),
             report,
         )
-        assert report.quote_accuracy == 0.5
+        # The quote is not in SOURCE, so the claim about the paper is dropped
+        # and the value is kept.
+        assert hp.confidence is Confidence.GUESS
+        assert hp.provenance is None
+        assert hp.value == "4000"
+        assert report.demoted == ["warmup_steps"]
+
+    def test_verifiable_claim_survives(self):
+        report = Report()
+        hp = _setting(
+            setting("heads", "8", "we employ h = 8 parallel attention layers"),
+            doc_of(SOURCE),
+            report,
+        )
+        assert hp.confidence is Confidence.STATED
+        assert hp.provenance.section == "Model Architecture"
+        assert report.quote_accuracy == 1.0
+
+    def test_a_real_sentence_cited_for_the_wrong_number_is_not_stated(self):
+        """The sentence exists; it just does not say sixteen."""
+        hp = _setting(
+            setting("heads", "16", "we employ h = 8 parallel attention layers"),
+            doc_of(SOURCE),
+            Report(),
+        )
+        assert hp.confidence is Confidence.DERIVED
+
+    def test_the_stored_quote_is_the_papers_text(self):
+        hp = _setting(
+            setting("d_ff", "2048", "the inner-layer has dimensionality d_ff = 2048"),
+            doc_of(SOURCE),
+            Report(),
+        )
+        assert "$d_{ff}=2048" in hp.provenance.quote
 
     def test_accuracy_is_none_when_nothing_was_checked(self):
         assert Report().quote_accuracy is None
+
+
+class TestSupports:
+    @pytest.mark.parametrize(
+        "quote,value",
+        [
+            ("dropout of $P_{drop}=0.1$", "0.1"),
+            ("a vocabulary of 32{,}000 tokens", "32,000"),
+            ("we use the Adam optimizer", "Adam"),
+            (r"$\epsilon=10^{-9}$", "10^{-9}"),
+        ],
+    )
+    def test_value_in_quote(self, quote, value):
+        assert supports(quote, value)
+
+    @pytest.mark.parametrize(
+        "quote,value",
+        [("dropout of 0.1", "0.3"), ("we use SGD", "Adam"), ("8 heads", "64")],
+    )
+    def test_value_not_in_quote(self, quote, value):
+        assert not supports(quote, value)
+
+
+TABLE = r"""
+\begin{tabular}{lr}
+\toprule
+\texttt{dim} & $4096$ \\
+\texttt{n\_layers} & $32$ \\
+\bottomrule
+\end{tabular}
+We set dim 4096 in passing, and the model has h=8 heads.
+"""
+
+
+class TestTableRows:
+    """Hyperparameter tables are short rows, and short quotes are refused by
+    default. A complete row is an address; a fragment is a coincidence."""
+
+    @pytest.mark.parametrize("quote", ["dim 4096", r"\texttt{dim} & $4096$ \\", "n_layers 32"])
+    def test_a_whole_row_is_located(self, quote):
+        start, end = locate(TABLE, quote)
+        assert "&" in TABLE[start:end]
+
+    @pytest.mark.parametrize("quote", ["dim 409", "layers 32", "h=8", "32", "dim 32"])
+    def test_a_fragment_is_not(self, quote):
+        assert locate(TABLE, quote) is None
+
+
+class TestPieces:
+    """A quote stitched from two real sentences is still evidence, one at a time."""
+
+    TEX = (
+        r"\section{Data} We trained on the standard WMT 2014 English-German dataset. "
+        r"Sentences were encoded using byte-pair encoding \citep{bpe}, which has a shared "
+        r"vocabulary of about 37000 tokens. We use eight heads and a width of 128."
+    )
+
+    def _cite(self, quote, **kwargs):
+        from arxivbot.ingest.fetch import PaperMeta
+        from arxivbot.ingest.latex import Document, segment
+        from arxivbot.pipeline import _cite
+
+        meta = PaperMeta("1", "T", [], "")
+        doc = Document(meta=meta, tex=self.TEX, sections=segment(self.TEX), files={})
+        return _cite(doc, quote, **kwargs)
+
+    def test_an_ellipsis_does_not_lose_the_sentence(self):
+        found = self._cite(
+            "We trained on the standard WMT 2014 English-German dataset. ... It was made up here entirely."
+        )
+        assert found.quote == "We trained on the standard WMT 2014 English-German dataset."
+
+    def test_a_rewritten_citation_does_not_lose_the_value(self):
+        found = self._cite(
+            "Sentences were encoded using byte-pair encoding [38], which has a shared "
+            "vocabulary of about 37000 tokens.",
+            prefer="37000",
+        )
+        assert "37000" in found.quote and "Sentences" not in found.quote
+
+    def test_an_invented_quote_is_still_refused(self):
+        assert self._cite("We trained for six weeks. On a large pod of accelerators in a barn.") is None
+
+    def test_a_short_piece_is_not_enough(self):
+        assert self._cite("We trained on ... a completely different set of sentences than those") is None
+
+    def test_a_number_inside_another_number_does_not_count(self):
+        from arxivbot.pipeline import supports
+
+        assert not supports("a width of 128", "8")
+        assert supports("We use eight heads", "8")
+        assert supports("heads & $8$ & 64", "64")

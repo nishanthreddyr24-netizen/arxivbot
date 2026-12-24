@@ -1,8 +1,11 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 
-import { Tool } from "./Tool";
+import { Bar, Foot } from "@/components/Bar";
 
-export const dynamic = "force-dynamic";
+import { Library } from "./Library";
+import { Workspace } from "./Workspace";
+
+export const metadata: Metadata = { title: "Papers" };
 
 /** `searchParams` is a Promise in Next 16. */
 export default async function AppPage({
@@ -11,24 +14,17 @@ export default async function AppPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const read = (key: string) =>
-    typeof params[key] === "string" ? (params[key] as string) : "";
-
+  const one = (key: string) => {
+    const value = params[key];
+    return (Array.isArray(value) ? value[0] : value) ?? "";
+  };
+  const paper = one("paper");
+  if (paper) return <Workspace key={paper} paper={paper} />;
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center gap-5 border-b border-hairline px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 font-mono text-sm text-ink">
-          <span aria-hidden className="size-1.5 bg-red-fill" />
-          arxiv&rarr;code
-        </Link>
-        <Link
-          href="/"
-          className="ml-auto font-mono text-sm text-muted underline-offset-4 hover:text-red-ink hover:underline"
-        >
-          New paper
-        </Link>
-      </header>
-      <Tool paper={read("paper")} query={read("q")} />
+      <Bar />
+      <Library key={one("find")} find={one("find")} />
+      <Foot />
     </>
   );
 }

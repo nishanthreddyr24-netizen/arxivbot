@@ -1,0 +1,127 @@
+{
+ "model": "gemini/gemini-3.1-flash-lite",
+ "total": 17,
+ "first": 15,
+ "repaired": 16,
+ "rows": [
+  {
+   "paper": "1706.03762v7",
+   "part": "Scaled Dot-Product Attention",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "1706.03762v7",
+   "part": "Multi-Head Attention",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "1706.03762v7",
+   "part": "Position-wise Feed-Forward Networks",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "1706.03762v7",
+   "part": "Encoder",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "1512.03385v1",
+   "part": "building block",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "1512.03385v1",
+   "part": "bottleneck building block",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "1512.03385v1",
+   "part": "shortcut connection",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "2010.11929v2",
+   "part": "Multihead Self-attention",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "2010.11929v2",
+   "part": "MLP block",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "2010.11929v2",
+   "part": "Transformer encoder",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "2104.09864v5",
+   "part": "Rotary Position Embedding",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "2106.09685v2",
+   "part": "LoRA",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "2310.06825v1",
+   "part": "Sliding Window Attention",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "2112.10752v2",
+   "part": "Latent Diffusion Model",
+   "first": false,
+   "repaired": true,
+   "error": "RuntimeError: mat1 and mat2 shapes cannot be multiplied (4096x4 and 320x320)"
+  },
+  {
+   "paper": "2112.10752v2",
+   "part": "Perceptual Compression Model",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  },
+  {
+   "paper": "2006.11239v2",
+   "part": "U-Net backbone",
+   "first": false,
+   "repaired": false,
+   "error": "RuntimeError: mat1 and mat2 shapes cannot be multiplied (2x1 and 64x256)"
+  },
+  {
+   "paper": "2006.11239v2",
+   "part": "group normalization",
+   "first": true,
+   "repaired": false,
+   "error": ""
+  }
+ ]
+}

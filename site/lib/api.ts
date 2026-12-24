@@ -26,8 +26,9 @@ export type Provenance = {
 
 export type Hyperparameter = {
   name: string;
+  symbol?: string | null;
   value: string | null;
-  confidence: string;
+  confidence: "stated" | "derived" | "conventional" | "guess";
   applies_to?: string | null;
   provenance?: Provenance | null;
 };
@@ -39,24 +40,33 @@ export type Equation = {
   provenance?: Provenance | null;
 };
 
+export type Step = { text: string; provenance?: Provenance | null };
+
 export type Component = {
   name: string;
+  kind?: string;
   role: string;
+  procedure?: Step[];
   depends_on?: string[];
   hyperparameters?: Hyperparameter[];
   equations?: Equation[];
   provenance?: Provenance | null;
 };
 
+export type Severity = "blocking" | "significant" | "minor";
+
 export type Unknown = {
   question: string;
   why_it_matters: string;
-  severity: "blocking" | "significant" | "minor";
+  severity: Severity;
   conventional_default?: string | null;
   searched?: string[];
+  applies_to?: string | null;
+  phase?: string | null;
 };
 
 export type Training = {
+  objective?: string | null;
   optimizer?: string | null;
   schedule?: string | null;
   hyperparameters?: Hyperparameter[];
@@ -71,6 +81,8 @@ export type Spec = {
   hyperparameters?: Hyperparameter[];
   training?: Training | null;
   unknowns: Unknown[];
+  /** False when the search for gaps was cut short. */
+  gaps_checked?: boolean;
   extractor: { model: string; schema_version: string; extracted_at: string };
 };
 
@@ -78,13 +90,24 @@ export type SpecResult = {
   spec: Spec;
   counts: Record<string, number>;
   cached: boolean;
+  stale: boolean;
   report: {
     calls: number;
     quote_accuracy: number | null;
-    recovered: string[];
-    rejected: string[];
+    refuted: unknown[];
+    gaps_read: boolean;
     warnings: string[];
   };
+};
+
+export type PaperCard = {
+  arxiv_id: string;
+  title: string;
+  authors: string[];
+  categories: string[];
+  abstract: string;
+  published: string;
+  pdf_url: string;
 };
 
 export type RecentPaper = {
@@ -93,8 +116,93 @@ export type RecentPaper = {
   components: string[];
   gaps: number;
   stated: number;
-  model: string;
+  /** Where its evidence sits, from 0 at the first to 1 at the last. */
+  at?: number[];
+  stale: boolean;
   extracted_at: string;
+};
+
+export type Job = {
+  state: "running" | "done" | "error";
+  stage: string;
+  error: string | null;
+  title: string;
+  arxiv_id: string;
+  parts: { name: string; role?: string; done: boolean }[];
+  values: number;
+  gaps: { question: string; stands: boolean }[];
+  seconds: number;
+} & Partial<SpecResult>;
+
+// ----------------------------------------------------------- the paper ---
+
+/** `s` and `e` are offsets into the authors' LaTeX, the same ones a quote has. */
+export type Token = {
+  t: "x" | "r" | "m" | "cite" | "ref" | "url";
+  v: string | string[];
+  s: number;
+  e: number;
+  f?: string;
+  p?: 1;
+};
+
+export type Block = { s: number; e: number } & (
+  | { t: "h"; level: number; title: string; n?: string }
+  | { t: "p"; c: Token[] }
+  | { t: "math"; v: string; n: string }
+  | { t: "list"; ordered: boolean; items: Block[][] }
+  | { t: "float"; kind: string; n: string; caption: Token[]; c: Block[] }
+  | { t: "table"; rows: { c: Token[]; span?: number }[][] }
+  | { t: "pre"; v: string }
+);
+
+export type Source = {
+  blocks: Block[];
+  labels: Record<string, string>;
+  bib: Record<string, string>;
+  macros: Record<string, string>;
+};
+
+// ------------------------------------------------------------- answers ---
+
+export type Choice = { question: string; choice: string; why?: string };
+
+export type Answer = {
+  question: string;
+  stated: boolean;
+  points: { text: string; provenance: Provenance }[];
+  silent_on: string | null;
+  usual_choice: string | null;
+};
+
+export type Verdict = {
+  parses: boolean;
+  error: string | null;
+  error_line: number | null;
+  undefined: { name: string; line: number }[];
+  traced: { line: number; name: string; value: string; section: string; quote: string }[];
+  loose: { line: number; value: string; text: string }[];
+  gaps: number[];
+  choices: number[];
+  unused: { name: string; value: string; section: string; applies_to?: string | null }[];
+};
+
+export type Finding = {
+  part: string;
+  claim: string;
+  kind: "value" | "equation" | "step";
+  provenance: Provenance;
+  verdict: "matches" | "contradicts" | "absent" | "unchecked";
+  note: string;
+  lacking?: string | null;
+  line?: number | null;
+  code?: string | null;
+};
+
+export type Audit = {
+  findings: Finding[];
+  silent: { question: string; choice: string | null; line: number; code: string }[];
+  counts: Record<Finding["verdict"], number>;
 };
 
 export class ApiError extends Error {
@@ -107,89 +215,115 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    const detail = (body as { detail?: unknown } | null)?.detail;
-    throw new ApiError(
-      typeof detail === "string" ? detail : `request failed (${response.status})`,
-      response.status,
-      detail,
-    );
-  }
-  return (await response.json()) as T;
+async function failure(response: Response): Promise<ApiError> {
+  const body = await response.json().catch(() => null);
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  const message =
+    typeof detail === "string"
+      ? detail
+      : ((detail as { error?: string } | null)?.error ??
+        (response.status >= 500
+          ? "The reading service is not answering. Check that it is running."
+          : `The request failed (${response.status}).`));
+  return new ApiError(message, response.status, detail);
 }
 
-export const health = () =>
-  get<{ ok: boolean; model: string | null; key: boolean; store: string }>(
-    "/api/health",
-  );
-
-export const paper = (id: string) =>
-  get<{
-    arxiv_id: string;
-    title: string;
-    authors: string[];
-    categories: string[];
-    abstract: string;
-    pdf_url: string;
-  }>(`/api/paper?id=${encodeURIComponent(id)}`);
-
-export const recent = (limit = 12) =>
-  get<{ papers: RecentPaper[] }>(`/api/recent?limit=${limit}`);
-
-export const spec = (id: string) =>
-  get<SpecResult>(`/api/spec?id=${encodeURIComponent(id)}`);
-
-export const startExtract = (paperId: string, refresh = false) =>
-  get<{ job: string; cached: boolean }>("/api/extract", {
-    method: "POST",
-    body: JSON.stringify({ paper: paperId, refresh }),
-  });
-
-export const job = (id: string) =>
-  get<
-    {
-      state: "running" | "done" | "error";
-      stage: string;
-      done: string[];
-      error: string | null;
-    } & Partial<SpecResult>
-  >(`/api/job?id=${encodeURIComponent(id)}`);
-
-export const ask = (id: string, query: string) =>
-  get<{
-    banner?: string;
-    conflict?: boolean;
-    matched: { name: string; role: string; reason: string }[];
-    dependencies?: string[];
-    unknowns?: { question: string; severity: string }[];
-    did_you_mean?: string[];
-    available?: string[];
-  }>(`/api/ask?id=${encodeURIComponent(id)}&q=${encodeURIComponent(query)}`);
-
-/** Streams a skeleton. The caller reads chunks as the model produces them. */
-export async function generate(
-  id: string,
-  query: string,
-): Promise<ReadableStreamDefaultReader<Uint8Array>> {
+async function call(path: string, body?: unknown): Promise<Response> {
   const response = await fetch(
-    `${BASE}/api/generate?id=${encodeURIComponent(id)}&q=${encodeURIComponent(query)}`,
+    `${BASE}${path}`,
+    body === undefined
+      ? undefined
+      : {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
   );
-  if (!response.ok || !response.body) {
-    const body = await response.json().catch(() => null);
-    const detail = (body as { detail?: unknown } | null)?.detail;
-    throw new ApiError(
-      typeof detail === "string" ? detail : "generation failed",
-      response.status,
-      detail,
-    );
+  if (!response.ok) throw await failure(response);
+  return response;
+}
+
+const json = async <T>(path: string, body?: unknown) =>
+  (await (await call(path, body)).json()) as T;
+
+const q = encodeURIComponent;
+
+export const search = (text: string) =>
+  json<{ papers: PaperCard[]; exact: boolean }>(`/api/search?q=${q(text)}`);
+export const recent = (limit = 60) =>
+  json<{ papers: RecentPaper[] }>(`/api/recent?limit=${limit}`);
+export const spec = (id: string) => json<SpecResult>(`/api/spec?id=${q(id)}`);
+export const source = (id: string) => json<Source>(`/api/source?id=${q(id)}`);
+export const startExtract = (paper: string, refresh = false) =>
+  json<{ job: string; cached: boolean }>("/api/extract", { paper, refresh });
+export const job = (id: string) => json<Job>(`/api/job?id=${q(id)}`);
+export const question = (
+  id: string,
+  text: string,
+  history: { question: string; answer: string }[],
+) => json<Answer>("/api/question", { id, question: text, history });
+export const verify = (id: string, code: string, parts: string[]) =>
+  json<Verdict>("/api/verify", { id, code, parts });
+export const audit = (id: string, code: string, parts: string[]) =>
+  json<Audit>("/api/audit", { id, code, parts });
+
+async function follow(
+  path: string,
+  body: unknown,
+  onText: (whole: string) => void,
+): Promise<string> {
+  const reader = (await call(path, body)).body!.getReader();
+  const decoder = new TextDecoder();
+  let whole = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    whole += decoder.decode(value, { stream: true });
+    onText(whole);
   }
-  return response.body.getReader();
+  return whole;
+}
+
+/** Streams a module, handing back everything so far on each chunk. */
+export const generate = (
+  body: {
+    id: string;
+    parts: string[];
+    request?: string;
+    alone?: boolean;
+    decisions: Choice[];
+    framework: string;
+    /** A file written earlier and the error it gave, to have it mended. */
+    code?: string;
+    error?: string;
+  },
+  onText: (whole: string) => void,
+) => follow("/api/generate", body, onText);
+
+export const generateMerge = (
+  body: { host: string; donor: string; component: string; replaces?: string; framework?: string },
+  onText: (whole: string) => void,
+) => follow("/api/merge/generate", body, onText);
+
+/** Downloads the project. */
+export async function exportProject(
+  id: string,
+  files: Record<string, string>,
+  decisions: Choice[],
+) {
+  const response = await call("/api/export", { id, files, decisions });
+  const name = response.headers.get("x-project-name") ?? "project.zip";
+  const data = await response.arrayBuffer();
+  // Better to say so than to save an empty file.
+  if (!data.byteLength) {
+    throw new Error("The export came back empty. A download manager in your browser may have taken it.");
+  }
+  const url = URL.createObjectURL(new Blob([data], { type: "application/zip" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 // ------------------------------------------------------------- composing ---
@@ -215,7 +349,7 @@ export type MergeResult = {
 };
 
 export const componentsOf = (id: string) =>
-  get<{
+  json<{
     arxiv_id: string;
     title: string;
     components: {
@@ -234,7 +368,7 @@ export const mergePapers = (
   component: string,
   replaces?: string,
 ) =>
-  get<MergeResult>(
+  json<MergeResult>(
     `/api/merge?host=${encodeURIComponent(host)}&donor=${encodeURIComponent(
       donor,
     )}&component=${encodeURIComponent(component)}` +

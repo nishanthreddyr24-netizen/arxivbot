@@ -1,0 +1,26 @@
+{
+  "1706.03762": {
+    "parts": ["scaled dot.product attention", "multi.head", "feed.?forward", "positional encoding", "residual|add.*norm|layer norm", "encoder", "decoder", "label smoothing|learning rate|schedule|warmup|embedding"],
+    "values": [["heads|^h$", "^8$"], ["d_k|d_{k}|key", "64"], ["d_?\\{?ff|inner|feed", "2048"], ["d_?\\{?model|model dim|output dim|dimension", "512"], ["layers|^N$|stack", "^6$"], ["warmup", "4000"], ["beta.?_?2|β", "0.98"], ["label smoothing|epsilon_\\{?ls", "0.1"], ["dropout|drop", "0.1"]]
+  },
+  "1512.03385": {
+    "parts": ["residual (learning|block|building|function|unit)|building block", "bottleneck", "shortcut|identity mapping", "projection"],
+    "values": [["batch", "256"], ["learning rate|lr", "0.1"], ["weight decay", "0.0001|10\\^"], ["momentum", "0.9"], ["iteration", "60"], ["crop", "224"]]
+  },
+  "2006.11239": {
+    "parts": ["forward (process|diffusion)|diffusion process", "reverse process", "simpl|training objective|loss", "sampling", "schedule|variance"],
+    "values": [["^T$|timestep|steps", "1000"], ["beta_1|β|beta", "10\\^\\{?-4"], ["beta_T|β|beta", "0.02"], ["learning rate|lr", "2 ?.?(times|×|\\\\times)? ?10\\^\\{?-4|2e-4"], ["ema|decay", "0.9999"], ["dropout", "0.1"], ["batch", "128"]]
+  },
+  "2106.09685": {
+    "parts": ["lora|low.rank", "merg|scal|initiali|reparam|linear"],
+    "values": [["rank|^r$", "4|8|16"], ["alpha", "32|128|r"], ["learning rate|lr", "\\d"], ["init", "zero|gauss|0"]]
+  },
+  "2310.06825": {
+    "parts": ["sliding.window", "rolling|cache", "group"],
+    "values": [["^dim|dim$|dimension", "4096"], ["layers", "32"], ["head_dim|head dim", "128"], ["hidden", "14336"], ["heads", "32"], ["kv", "8"], ["window", "4096"], ["vocab", "32000"], ["context", "8192"]]
+  },
+  "2010.11929": {
+    "parts": ["patch", "position", "class|\\[class|cls|token", "encoder|transformer", "mlp|head", "attention|msa"],
+    "values": [["patch|^P$", "16"], ["layers", "12"], ["hidden|^D$", "768"], ["mlp", "3072"], ["heads", "12"], ["weight decay", "0.1"], ["batch", "4096"], ["beta|adam", "0.999"], ["dropout", "0.1"]]
+  }
+}

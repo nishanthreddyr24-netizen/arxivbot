@@ -1,67 +1,72 @@
 {
- "generated": "2026-10-19",
- "commit": "b75205e",
+ "generated": "2026-12-24",
+ "commit": "f5012ed",
+ "model": "Gemini 3.5 Flash-Lite, on the free tier",
+ "corpus_outdated": false,
+ "runs": {
+  "model": "gemini/gemini-3.1-flash-lite",
+  "total": 17,
+  "first": 15,
+  "repaired": 16
+ },
  "corpus": {
   "papers": 30,
   "extracted": 28,
   "refused": 2,
-  "components": 7.3,
-  "gaps": 1.7,
-  "quotes": 0.763,
-  "gaps_unread": [
-   "MAML",
-   "LayerNorm"
-  ]
+  "components": 5.5,
+  "gaps": 5.3,
+  "quotes": 0.967,
+  "gaps_unread": []
  },
  "areas": [
   {
    "area": "efficiency",
    "papers": 5,
-   "components": 7.2,
-   "gaps": 1.2,
-   "quotes": 0.614
+   "components": 3.4,
+   "gaps": 5.8,
+   "quotes": 0.946
   },
   {
    "area": "generative",
    "papers": 5,
    "components": 6.8,
-   "gaps": 3.0,
-   "quotes": 0.738
+   "gaps": 4.6,
+   "quotes": 0.99
   },
   {
    "area": "graph",
    "papers": 3,
-   "components": 5.7,
-   "gaps": 0.0,
-   "quotes": 1.0
+   "components": 4.3,
+   "gaps": 8.3,
+   "quotes": 0.961
   },
   {
    "area": "optimisation",
    "papers": 2,
-   "components": 1.0,
-   "gaps": 0.0,
-   "quotes": 0.812
+   "components": 2.0,
+   "gaps": 5.0,
+   "quotes": 1.0
   },
   {
    "area": "rl",
    "papers": 4,
-   "components": 5.2,
-   "gaps": 0.3,
-   "quotes": 0.75
+   "components": 6.8,
+   "gaps": 5.8,
+   "quotes": 0.992
   },
   {
    "area": "transformer",
    "papers": 5,
-   "components": 9.8,
-   "gaps": 2.8,
-   "quotes": 0.864
+   "components": 6.0,
+   "gaps": 5.2,
+   "quotes": 0.95
   },
   {
    "area": "vision",
    "papers": 4,
-   "components": 11.5,
-   "gaps": 2.2,
-   "quotes": 0.783
+   "components": 7.2,
+   "gaps": 3.2,
+   "quotes": 0.949
   }
  ],
  "refused": [
@@ -79,13 +84,13 @@
  "algorithm_blocks": {
   "with": {
    "papers": 11,
-   "components": 5.2,
-   "quotes": 0.831
+   "components": 5.5,
+   "quotes": 0.962
   },
   "without": {
    "papers": 17,
-   "components": 8.7,
-   "quotes": 0.72
+   "components": 5.5,
+   "quotes": 0.97
   }
  },
  "audit": {
@@ -113,5 +118,18 @@
    7
   ],
   "note": "A candidate gap is now challenged against the whole paper and withdrawn if the answer is found. Errors fall the safe way: a gap wrongly kept changes nothing, a gap wrongly dropped would hide a real hole."
+ },
+ "recall": {
+  "papers": 6,
+  "parts": {
+   "total": 28,
+   "before": 20,
+   "after": 23
+  },
+  "values": {
+   "total": 44,
+   "before": 19,
+   "after": 42
+  }
  }
 }

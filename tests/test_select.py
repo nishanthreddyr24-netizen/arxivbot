@@ -240,3 +240,21 @@ class TestPromptDiscipline:
         text = self._prompt(transformer, "attention")
         assert "SECTIONS YOU MAY CITE" in text
         assert "Model Architecture" in text
+
+
+def test_a_building_step_called_a_procedure_is_not_mistaken_for_training():
+    from arxivbot.select import pick
+
+    rule = component("Discretization", "Turns continuous parameters into discrete ones")
+    loop = component("Optimisation", "The training loop")
+    rule.kind = loop.kind = "procedure"
+    spec = ImplementationSpec(
+        arxiv_id="1", title="T", extractor=Extractor(model="t", arxivbot_version="0"),
+        components=[rule, loop],
+        unknowns=[
+            Unknown(question="How does the learning rate decay?", why_it_matters="",
+                    severity=Severity.SIGNIFICANT, phase="run")
+        ],
+    )
+    assert not pick(spec, ["Discretization"]).unknowns
+    assert pick(spec, ["Optimisation"]).unknowns

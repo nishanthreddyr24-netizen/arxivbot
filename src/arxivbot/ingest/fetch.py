@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -36,6 +37,7 @@ _ID_PATTERNS = (
 )
 
 _last_request = 0.0
+_gate = threading.Lock()
 
 
 class FetchError(RuntimeError):
@@ -144,17 +146,91 @@ def cache_size() -> int:
 
 
 def _throttle() -> None:
+    # Held while waiting: two requests arriving together have to queue, or
+    # both read the same clock and go out at once.
     global _last_request
-    elapsed = time.monotonic() - _last_request
-    if elapsed < MIN_INTERVAL:
-        time.sleep(MIN_INTERVAL - elapsed)
-    _last_request = time.monotonic()
+    with _gate:
+        elapsed = time.monotonic() - _last_request
+        if elapsed < MIN_INTERVAL:
+            time.sleep(MIN_INTERVAL - elapsed)
+        _last_request = time.monotonic()
 
 
 def _text(node: ET.Element | None) -> str:
     if node is None or node.text is None:
         return ""
     return " ".join(node.text.split())
+
+
+def _entry(entry: ET.Element) -> PaperMeta:
+    """One result of the arXiv API."""
+
+    def text(name: str, space: str = ATOM) -> str:
+        return _text(entry.find(f"{{{space}}}{name}"))
+
+    pdf_url = next(
+        (
+            link.get("href", "")
+            for link in entry.findall(f"{{{ATOM}}}link")
+            if link.get("title") == "pdf"
+        ),
+        "",
+    )
+    return PaperMeta(
+        arxiv_id=text("id").rsplit("/abs/", 1)[-1],
+        title=text("title"),
+        authors=[
+            _text(a.find(f"{{{ATOM}}}name")) for a in entry.findall(f"{{{ATOM}}}author")
+        ],
+        abstract=text("summary"),
+        categories=[c.get("term", "") for c in entry.findall(f"{{{ATOM}}}category")],
+        published=text("published"),
+        updated=text("updated"),
+        pdf_url=pdf_url,
+        comment=text("comment", ARXIV_NS) or None,
+        doi=text("doi", ARXIV_NS) or None,
+        journal_ref=text("journal_ref", ARXIV_NS) or None,
+    )
+
+
+_SEARCH_STOP = frozenset("a an the of for in on with and or to is are by via from".split())
+
+
+def search(query: str, *, limit: int = 8, timeout: float = 20.0) -> list[PaperMeta]:
+    """Find papers by title or topic. People know titles, not identifiers."""
+    words = [w for w in re.findall(r"[A-Za-z0-9]+", query) if w.lower() not in _SEARCH_STOP]
+    if not words:
+        return []
+    phrase = " ".join(re.findall(r"[A-Za-z0-9\-]+", query))
+    every = " AND ".join(f"all:{w}" for w in words[:8])
+    _throttle()
+    try:
+        response = httpx.get(
+            API,
+            params={
+                "search_query": f'ti:"{phrase}" OR ({every})',
+                "max_results": min(limit * 3, 30),
+                "sortBy": "relevance",
+            },
+            headers={"User-Agent": USER_AGENT},
+            timeout=timeout,
+            follow_redirects=True,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise FetchError(f"arXiv search is not answering: {exc}") from exc
+
+    found = [_entry(e) for e in ET.fromstring(response.text).findall(f"{{{ATOM}}}entry")]
+    wanted = {w.lower() for w in words}
+
+    def closeness(meta: PaperMeta) -> float:
+        # arXiv's own relevance puts papers citing a title above the paper
+        # with the title. Overlap with the title itself puts that right.
+        title = {w.lower() for w in re.findall(r"[A-Za-z0-9]+", meta.title)} - _SEARCH_STOP
+        shared = len(wanted & title)
+        return shared / len(wanted) + shared / max(len(title), 1)
+
+    return sorted(found, key=closeness, reverse=True)[:limit]
 
 
 def fetch_metadata(
@@ -193,41 +269,14 @@ def fetch_metadata(
     except httpx.HTTPError as exc:
         raise FetchError(f"arXiv API request failed for {ident}: {exc}") from exc
 
-    root = ET.fromstring(response.text)
-    entry = root.find(f"{{{ATOM}}}entry")
+    entry = ET.fromstring(response.text).find(f"{{{ATOM}}}entry")
     if entry is None:
         raise FetchError(f"no arXiv entry found for {ident}")
-
+    meta = _entry(entry)
     # A deleted or nonexistent id still returns an entry, but with this title.
-    title = _text(entry.find(f"{{{ATOM}}}title"))
-    if title.lower() == "error":
+    if meta.title.lower() == "error":
         raise FetchError(f"arXiv reports no such paper: {ident}")
-
-    pdf_url = ""
-    for link in entry.findall(f"{{{ATOM}}}link"):
-        if link.get("title") == "pdf":
-            pdf_url = link.get("href", "")
-
-    canonical = _text(entry.find(f"{{{ATOM}}}id")).rsplit("/abs/", 1)[-1]
-
-    meta = PaperMeta(
-        arxiv_id=canonical or ident,
-        title=title,
-        authors=[
-            _text(a.find(f"{{{ATOM}}}name"))
-            for a in entry.findall(f"{{{ATOM}}}author")
-        ],
-        abstract=_text(entry.find(f"{{{ATOM}}}summary")),
-        categories=[
-            c.get("term", "") for c in entry.findall(f"{{{ATOM}}}category")
-        ],
-        published=_text(entry.find(f"{{{ATOM}}}published")),
-        updated=_text(entry.find(f"{{{ATOM}}}updated")),
-        pdf_url=pdf_url,
-        comment=_text(entry.find(f"{{{ARXIV_NS}}}comment")) or None,
-        doi=_text(entry.find(f"{{{ARXIV_NS}}}doi")) or None,
-        journal_ref=_text(entry.find(f"{{{ARXIV_NS}}}journal_ref")) or None,
-    )
+    meta.arxiv_id = meta.arxiv_id or ident
     # Stored under the id as asked for, so the next lookup of the bare id
     # hits without needing to know the version arXiv resolved it to.
     store().put_text(META_BUCKET, ident, json.dumps(asdict(meta)))
