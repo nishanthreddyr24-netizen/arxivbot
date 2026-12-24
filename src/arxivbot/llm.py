@@ -26,6 +26,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import logging
 import os
 import random
 import re
@@ -47,6 +48,8 @@ GEMINI_STREAM = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}"
     ":streamGenerateContent?alt=sse"
 )
+
+log = logging.getLogger(__name__)
 
 # Chosen by measurement: fast enough to iterate on (~30s per call against
 # a paper section) and reliably available, where the larger flash models
@@ -622,7 +625,8 @@ def complete_json(
             return model_type.model_validate(_repair(_whole_or_torn(raw)))
         except ValueError as exc:
             problem = str(exc)[:400]
-    raise LLMError(f"{model_type.__name__} validation failed: {problem}")
+    log.warning("%s could not be read: %s", model_type.__name__, problem)
+    raise LLMError("The model's reply could not be read, twice over. Try asking it another way.")
 
 
 def _whole_or_torn(raw: str) -> Any:

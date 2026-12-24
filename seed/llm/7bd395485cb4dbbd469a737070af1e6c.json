@@ -1,0 +1,1 @@
+{"model": "gemini/gemini-flash-lite-latest", "text": "{\n  \"stated\": false,\n  \"points\": [],\n  \"silent_on\": \"The paper does not contain any ablation studies or discuss which choices were shown to matter in ablations.\",\n  \"usual_choice\": null\n}"}

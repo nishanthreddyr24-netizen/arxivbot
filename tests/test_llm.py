@@ -260,5 +260,5 @@ def test_a_reply_that_never_ends_is_asked_for_again_with_some_chance_in_it(monke
     assert asked[0] == 0 < asked[1] and config.temperature == 0
 
     monkeypatch.setattr(llm, "complete", lambda *a, **k: "not json")
-    with pytest.raises(llm.LLMError, match="Reply validation failed"):
+    with pytest.raises(llm.LLMError, match="could not be read"):
         llm.complete_json("q", Reply, config=config)

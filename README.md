@@ -1,5 +1,7 @@
 # Lacuna
 
+**Live: [lacuna-hazel.vercel.app](https://lacuna-hazel.vercel.app)**
+
 Implement papers without guessing.
 
 Give it an arXiv paper. It reads the authors' LaTeX, records every value,
@@ -298,7 +300,7 @@ with a key, anyone can use up your quota.
 
 To change what ships, read the papers and pack them again:
 
-    python eval/seed_demo.py
+    python eval/seed_demo.py --warm-all
 
 None of this needs Vercel. The API is an ordinary FastAPI app and runs
 anywhere Python does. Combining two papers never calls a model.
