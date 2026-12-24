@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from arxivbot.extract import extract  # noqa: E402
+from arxivbot.pipeline import read  # noqa: E402
 from arxivbot.ingest import build_document, load  # noqa: E402
 from arxivbot.llm import LLMConfig  # noqa: E402
 from arxivbot.spec import ImplementationSpec  # noqa: E402
@@ -25,7 +25,7 @@ def spec_for(arxiv_id: str, *, refresh: bool = False) -> ImplementationSpec:
     config = LLMConfig.from_env()
     config.timeout = 300
     meta, raw = load(arxiv_id)
-    spec, report = extract(build_document(meta, raw), config=config, max_components=12)
+    spec, report = read(build_document(meta, raw), config=config, max_components=12)
     path.write_text(spec.model_dump_json(indent=1), encoding="utf-8")
     print(
         f"  {arxiv_id}: {len(spec.components)} components, "

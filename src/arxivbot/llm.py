@@ -6,10 +6,10 @@ Two backends cover nearly everything anyone would want to point this at:
     Google's Generative Language API. The default, because its free tier is
     the only one whose context window comfortably fits a whole paper.
 
-``openai``
-    Any OpenAI-compatible ``/chat/completions`` endpoint - which is Groq,
-    OpenRouter, Cerebras, Together, vLLM and Ollama, among others. One adapter,
-    most of the ecosystem.
+everything else
+    Any OpenAI-compatible ``/chat/completions`` endpoint. xAI, OpenAI, Groq,
+    OpenRouter and Ollama are named in :data:`PRESETS`; anything else works
+    through ``ARXIVBOT_BASE_URL``. One adapter, most of the ecosystem.
 
 This replaces an earlier plan to depend on ``litellm``. Two well-documented
 HTTP APIs are about a hundred lines against ``httpx``, which is already a
@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -52,6 +53,33 @@ GEMINI_STREAM = (
 # were returning 503 under load.
 DEFAULT_MODEL = "gemini-flash-lite-latest"
 
+@dataclass(frozen=True, slots=True)
+class Preset:
+    """Where a named provider lives and which environment variable holds its key."""
+
+    base_url: str
+    env: str
+    model: str
+    strict_schema: bool = False
+    """Whether it accepts `response_format: json_schema`. The rest get JSON
+    mode, with the schema written into the prompt."""
+
+
+# Everything here speaks the same chat-completions protocol. `openai` with
+# ARXIVBOT_BASE_URL still reaches anything not listed - vLLM, Together, a
+# proxy - so this is a convenience and not a limit.
+PRESETS: dict[str, Preset] = {
+    "xai": Preset("https://api.x.ai/v1", "XAI_API_KEY", "grok-4.6", True),
+    "openai": Preset("https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-4.1-mini", True),
+    "groq": Preset("https://api.groq.com/openai/v1", "GROQ_API_KEY", "llama-3.3-70b-versatile"),
+    "openrouter": Preset(
+        "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "google/gemini-2.5-flash"
+    ),
+    "ollama": Preset("http://localhost:11434/v1", "OLLAMA_API_KEY", "qwen2.5-coder"),
+}
+_GEMINI_KEYS = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
+
+
 # Keys the Gemini schema dialect rejects. JSON Schema produced by pydantic
 # carries plenty that it will not accept.
 _SCHEMA_ALLOWED = {
@@ -64,6 +92,13 @@ _SCHEMA_ALLOWED = {
     "required",
     "nullable",
 }
+
+
+NO_KEY = (
+    "no API key found. Set GEMINI_API_KEY in your environment or a .env file "
+    "(get a free one at https://aistudio.google.com/apikey), or one of "
+    + ", ".join(p.env for n, p in PRESETS.items() if n != "ollama")
+)
 
 
 class LLMError(RuntimeError):
@@ -79,6 +114,16 @@ class CacheMiss(LLMError):
     """
 
 
+class QuotaSpent(LLMError):
+    """The provider will not answer for minutes or hours, however often asked.
+
+    Separate from an ordinary rate limit because the right response is the
+    opposite: stop at once and say when to come back. Retrying made someone
+    watch a progress screen for two minutes to be told "HTTP 429", and
+    carrying on stored a paper with half its values missing.
+    """
+
+
 @dataclass(slots=True)
 class LLMConfig:
     """Which model to call and how."""
@@ -90,7 +135,10 @@ class LLMConfig:
     temperature: float = 0.0
     max_output_tokens: int = 16384
     max_retries: int = 4
-    timeout: float = 300.0
+    timeout: float = 90.0
+    """A call normally answers in a few seconds. At five minutes, one request
+    the provider had dropped held the whole paper up; retrying is quicker."""
+
     use_cache: bool = True
     cache_only: bool = False
     """Serve from the cache or raise. Never call the provider."""
@@ -100,25 +148,39 @@ class LLMConfig:
     def from_env(cls, **overrides: Any) -> LLMConfig:
         """Build a config from environment variables.
 
-        Reads ``ARXIVBOT_PROVIDER``, ``ARXIVBOT_MODEL``, ``ARXIVBOT_BASE_URL``
-        and the first key found among ``GEMINI_API_KEY``, ``GOOGLE_API_KEY``
-        and ``OPENAI_API_KEY``.
+        ``ARXIVBOT_PROVIDER`` names a provider outright. Left unset, the first
+        provider whose key is present is used, Gemini first because its free
+        tier is the only one that fits a whole paper. ``ARXIVBOT_MODEL`` and
+        ``ARXIVBOT_BASE_URL`` override the provider's defaults.
         """
         _load_dotenv()
-        provider = overrides.pop("provider", None) or os.environ.get(
-            "ARXIVBOT_PROVIDER", "gemini"
-        )
-        key = ""
-        for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"):
-            if value := os.environ.get(name):
-                key = value
-                break
+
+        def key_for(name: str) -> str:
+            names = _GEMINI_KEYS if name == "gemini" else (
+                PRESETS[name].env if name in PRESETS else "OPENAI_API_KEY",
+            )
+            return next((v for n in names if (v := os.environ.get(n))), "")
+
+        provider = overrides.pop("provider", None) or os.environ.get("ARXIVBOT_PROVIDER")
+        if not provider:
+            provider = next(
+                (p for p in ("gemini", *PRESETS) if key_for(p)), "gemini"
+            )
+        provider = provider.lower()
+        preset = PRESETS.get(provider)
+        key = key_for(provider)
+        if provider == "ollama":
+            key = key or "local"  # it checks nothing, but an empty key reads as unset
         config = cls(
             provider=provider,
-            model=os.environ.get("ARXIVBOT_MODEL", DEFAULT_MODEL),
+            model=os.environ.get("ARXIVBOT_MODEL")
+            or (preset.model if preset else DEFAULT_MODEL),
             api_key=key,
-            base_url=os.environ.get("ARXIVBOT_BASE_URL"),
+            base_url=os.environ.get("ARXIVBOT_BASE_URL")
+            or (preset.base_url if preset else None),
         )
+        if provider == "ollama":
+            config.timeout = 900.0  # a laptop is slow, and is not dropping requests
         for name, value in overrides.items():
             setattr(config, name, value)
         return config
@@ -204,27 +266,103 @@ def _retryable(status: int) -> bool:
     return status == 429 or status >= 500
 
 
+def _explain(status: int, body: str) -> str:
+    """A provider's refusal, in a sentence someone can act on.
+
+    The raw body is a page of JSON. What the reader needs is which of the
+    four ordinary things went wrong, because each has a different fix.
+    """
+    try:
+        data = json.loads(body)
+        data = data[0] if isinstance(data, list) and data else data
+        error = data.get("error", data) if isinstance(data, dict) else {}
+        said = error.get("message", "") if isinstance(error, dict) else str(error)
+    except (ValueError, AttributeError):
+        said = body
+    said = " ".join(str(said).split())[:220]
+    lead = {
+        401: "the provider rejected the API key",
+        402: "the provider account has no credit",
+        403: "the provider refused this key",
+        404: "the provider does not know this model",
+        413: "the request was too large for this model",
+        429: "the provider's rate limit or daily quota is used up",
+    }.get(status) or (
+        "the provider is overloaded" if status >= 500 else f"the provider answered {status}"
+    )
+    return f"{lead} (HTTP {status}): {said}" if said else f"{lead} (HTTP {status})"
+
+
+_RETRY_IN = re.compile(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"')
+_PATIENCE = 120
+"""The longest wait, in seconds, still worth sitting through."""
+
+
+def _asked_to_wait(response: httpx.Response | None) -> float | None:
+    """Seconds the provider said to hold off, if it said."""
+    if response is None:
+        return None
+    said = response.headers.get("retry-after", "")
+    if not said and (match := _RETRY_IN.search(response.text)):
+        said = match.group(1)
+    try:
+        return float(said)
+    except ValueError:
+        return None
+
+
+def _check_quota(response: httpx.Response) -> None:
+    """Raise if this refusal is one that waiting a moment will not fix."""
+    if response.status_code != 429:
+        return
+    seconds = _asked_to_wait(response)
+    # A daily limit sometimes comes with a retry delay of a few seconds, which
+    # is not true: the per-day marker outranks it.
+    daily = "PerDay" in response.text or "per day" in response.text.lower()
+    if not daily and (seconds is None or seconds <= _PATIENCE):
+        return
+    if seconds is None or seconds <= _PATIENCE:
+        when = "It resets once a day."
+    elif seconds < 5400:
+        when = f"It resets in about {round(seconds / 60)} minutes."
+    else:
+        when = f"It resets in about {seconds / 3600:.1f} hours."
+    raise QuotaSpent(
+        f"The model provider's allowance for this key is used up. {when} "
+        "What was already read is kept, so trying again later carries on from here."
+    )
+
+
+def _wait(response: httpx.Response | None, attempt: int) -> float:
+    """How long to hold off. The provider's own figure beats a guess."""
+    seconds = _asked_to_wait(response)
+    if seconds is not None:
+        return min(seconds + random.random(), 60)
+    # Jittered: a synchronised retry storm makes a rate limit worse.
+    return min(2**attempt + random.random(), 30)
+
+
 def _request(url: str, payload: dict, headers: dict, config: LLMConfig) -> dict:
-    """POST with exponential backoff on rate limits and server errors."""
+    """POST with backoff on rate limits and server errors."""
     last = ""
     for attempt in range(config.max_retries):
+        response = None
         try:
-            response = httpx.post(
-                url, json=payload, headers=headers, timeout=config.timeout
-            )
+            # A dropped request looks the same as a slow one. The first try is
+            # cut short, since a second usually answers in seconds.
+            patience = config.timeout / 3 if attempt == 0 else config.timeout
+            response = httpx.post(url, json=payload, headers=headers, timeout=patience)
         except httpx.HTTPError as exc:
-            last = f"transport: {exc}"
+            last = f"could not reach the provider: {exc}"
         else:
             if response.status_code == 200:
                 return response.json()
-            last = f"HTTP {response.status_code}: {response.text[:300]}"
+            _check_quota(response)
+            last = _explain(response.status_code, response.text)
             if not _retryable(response.status_code):
                 raise LLMError(last)
-
         if attempt < config.max_retries - 1:
-            # Jittered backoff: free tiers rate limit aggressively, and a
-            # synchronised retry storm makes it worse.
-            time.sleep(min(2**attempt + random.random(), 30))
+            time.sleep(_wait(response, attempt))
     raise LLMError(f"giving up after {config.max_retries} attempts - {last}")
 
 
@@ -264,32 +402,68 @@ def _call_gemini(prompt: str, system: str | None, schema: dict | None, config: L
     return text
 
 
-def _call_openai(prompt: str, system: str | None, schema: dict | None, config: LLMConfig) -> str:
-    base = (config.base_url or "https://api.openai.com/v1").rstrip("/")
-    messages = []
-    if system:
-        messages.append({"role": "system", "content": system})
-    messages.append({"role": "user", "content": prompt})
+def _speaks_openai(provider: str) -> bool:
+    return provider in PRESETS or provider == "openai-compatible"
 
+
+def _openai_payload(
+    prompt: str, system: str | None, schema: dict | None, config: LLMConfig
+) -> dict[str, Any]:
+    preset = PRESETS.get(config.provider)
+    strict = bool(schema and preset and preset.strict_schema)
+    if schema and not strict:
+        # JSON mode promises JSON, not this JSON. Without the schema in front
+        # of it the model invents its own field names and every reply fails
+        # validation, so where it cannot be enforced it is at least stated.
+        system = (
+            f"{system or ''}\n\nReply with one JSON object matching this JSON "
+            f"Schema, and nothing else:\n{json.dumps(schema)}"
+        ).strip()
+
+    messages = [{"role": "system", "content": system}] if system else []
+    messages.append({"role": "user", "content": prompt})
     payload: dict[str, Any] = {
         "model": config.model,
         "messages": messages,
         "temperature": config.temperature,
         "max_tokens": config.max_output_tokens,
     }
-    if schema:
+    if strict:
+        payload["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "reply", "schema": schema, "strict": False},
+        }
+    elif schema:
         payload["response_format"] = {"type": "json_object"}
+    return payload
 
+
+def _openai_url(config: LLMConfig) -> str:
+    base = config.base_url or PRESETS["openai"].base_url
+    return f"{base.rstrip('/')}/chat/completions"
+
+
+def _openai_headers(config: LLMConfig) -> dict[str, str]:
+    return {
+        "Authorization": f"Bearer {config.api_key}",
+        "Content-Type": "application/json",
+    }
+
+
+def _call_openai(prompt: str, system: str | None, schema: dict | None, config: LLMConfig) -> str:
     data = _request(
-        f"{base}/chat/completions",
-        payload,
-        {"Authorization": f"Bearer {config.api_key}", "Content-Type": "application/json"},
+        _openai_url(config),
+        _openai_payload(prompt, system, schema, config),
+        _openai_headers(config),
         config,
     )
     try:
-        return data["choices"][0]["message"]["content"]
-    except (KeyError, IndexError) as exc:
+        text = data["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError) as exc:
         raise LLMError(f"unexpected response shape: {str(data)[:200]}") from exc
+    if not text:
+        raise LLMError("the model returned an empty reply")
+    return text
 
 
 def complete(
@@ -306,10 +480,7 @@ def complete(
     """
     config = config or LLMConfig.from_env()
     if not config.api_key:
-        raise LLMError(
-            "no API key found. Set GEMINI_API_KEY in your environment or a .env file "
-            "(get a free one at https://aistudio.google.com/apikey)"
-        )
+        raise LLMError(NO_KEY)
 
     fingerprint = json.dumps(
         {
@@ -334,10 +505,13 @@ def complete(
 
     if config.provider == "gemini":
         text = _call_gemini(prompt, system, schema, config)
-    elif config.provider in ("openai", "openai-compatible"):
+    elif _speaks_openai(config.provider):
         text = _call_openai(prompt, system, schema, config)
     else:
-        raise LLMError(f"unknown provider {config.provider!r}; expected gemini or openai")
+        raise LLMError(
+            f"unknown provider {config.provider!r}; expected gemini, "
+            f"{', '.join(PRESETS)}"
+        )
 
     if config.use_cache:
         _remember(key, config.identity, text)
@@ -400,6 +574,28 @@ def _repair(value):
     return value
 
 
+_BAD_ESCAPE = re.compile(r'\\\\|\\(?!["\\/bfnrtu])')
+
+
+def parse_json(raw: str) -> Any:
+    """Parse a model's JSON, forgiving the two ways LaTeX and habit break it.
+
+    A markdown fence around the object, and a lone backslash before a letter
+    JSON has no escape for: "$\\sigma$" written with one backslash is not
+    valid JSON at all, and the whole reply was being thrown away for it.
+    """
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", text)
+    try:
+        return json.loads(text)
+    except ValueError:
+        fixed = _BAD_ESCAPE.sub(
+            lambda m: m.group(0) if len(m.group(0)) == 2 else "\\\\", text
+        )
+        return json.loads(fixed)
+
+
 def complete_json(
     prompt: str,
     model_type: type,
@@ -408,10 +604,22 @@ def complete_json(
     config: LLMConfig | None = None,
 ):
     """Call the model and validate its reply against a pydantic model."""
-    schema = gemini_schema(model_type)
+    config = config or LLMConfig.from_env()
+    schema = (
+        gemini_schema(model_type)
+        if config.provider == "gemini"
+        else model_type.model_json_schema()
+    )
     raw = complete(prompt, system=system, schema=schema, config=config)
     try:
-        return model_type.model_validate(_repair(json.loads(raw)))
+        try:
+            data = parse_json(raw)
+        except ValueError:
+            # A long list cut off at the output limit is a good list with a
+            # torn last entry. Losing forty values over the forty-first is the
+            # worse outcome, so the whole entries are kept.
+            data = parse_json(raw[: raw.rindex("},") + 1] + "]}")
+        return model_type.model_validate(_repair(data))
     except ValueError as exc:
         raise LLMError(
             f"{model_type.__name__} validation failed: {str(exc)[:400]}"
@@ -435,10 +643,7 @@ def stream(
     """
     config = config or LLMConfig.from_env()
     if not config.api_key:
-        raise LLMError(
-            "no API key found. Set GEMINI_API_KEY in your environment or a .env file "
-            "(get a free one at https://aistudio.google.com/apikey)"
-        )
+        raise LLMError(NO_KEY)
 
     fingerprint = json.dumps(
         {
@@ -463,50 +668,80 @@ def stream(
             "is not in it"
         )
 
-    if config.provider != "gemini":
-        # One non-streaming call, handed over whole. Better than failing.
-        yield complete(prompt, system=system, config=config)
-        return
-
-    payload: dict[str, Any] = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": config.temperature,
-            "maxOutputTokens": config.max_output_tokens,
-        },
-    }
-    if system:
-        payload["systemInstruction"] = {"parts": [{"text": system}]}
+    if config.provider == "gemini":
+        url = GEMINI_STREAM.format(model=config.model)
+        headers = {"x-goog-api-key": config.api_key, "Content-Type": "application/json"}
+        payload: dict[str, Any] = {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": config.temperature,
+                "maxOutputTokens": config.max_output_tokens,
+            },
+        }
+        if system:
+            payload["systemInstruction"] = {"parts": [{"text": system}]}
+        pieces = _gemini_pieces
+    elif _speaks_openai(config.provider):
+        url = _openai_url(config)
+        headers = _openai_headers(config)
+        payload = {**_openai_payload(prompt, system, None, config), "stream": True}
+        pieces = _openai_pieces
+    else:
+        raise LLMError(f"unknown provider {config.provider!r}")
 
     collected: list[str] = []
-    try:
-        with httpx.stream(
-            "POST",
-            GEMINI_STREAM.format(model=config.model),
-            json=payload,
-            headers={"x-goog-api-key": config.api_key, "Content-Type": "application/json"},
-            timeout=config.timeout,
-        ) as response:
-            if response.status_code != 200:
-                response.read()
-                raise LLMError(f"HTTP {response.status_code}: {response.text[:300]}")
-            for line in response.iter_lines():
-                if not line.startswith("data:"):
-                    continue
-                blob = line[5:].strip()
-                if not blob or blob == "[DONE]":
-                    continue
-                try:
-                    event = json.loads(blob)
-                except ValueError:
-                    continue
-                for candidate in event.get("candidates") or []:
-                    for part in candidate.get("content", {}).get("parts") or []:
-                        if piece := part.get("text"):
+    for attempt in range(config.max_retries):
+        refused: httpx.Response | None = None
+        # As in `_request`: a first try that has gone quiet is dropped early.
+        patience = config.timeout / 3 if attempt == 0 else config.timeout
+        try:
+            with httpx.stream(
+                "POST", url, json=payload, headers=headers, timeout=patience
+            ) as response:
+                if response.status_code != 200:
+                    response.read()
+                    refused = response
+                else:
+                    for line in response.iter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        blob = line[5:].strip()
+                        if not blob or blob == "[DONE]":
+                            continue
+                        try:
+                            event = json.loads(blob)
+                        except ValueError:
+                            continue
+                        for piece in pieces(event):
                             collected.append(piece)
                             yield piece
-    except httpx.HTTPError as exc:
-        raise LLMError(f"stream failed: {exc}") from exc
+        except httpx.HTTPError as exc:
+            if collected or attempt == config.max_retries - 1:
+                raise LLMError(f"the stream broke: {exc}") from exc
+            continue  # nothing was sent yet, so starting over repeats nothing
+
+        if refused is None:
+            break
+        # Nothing has been sent yet, so an overloaded provider can be retried
+        # without the reader seeing a sentence twice.
+        _check_quota(refused)
+        why = _explain(refused.status_code, refused.text)
+        if not _retryable(refused.status_code) or attempt == config.max_retries - 1:
+            raise LLMError(why)
+        time.sleep(_wait(refused, attempt))
 
     if config.use_cache and collected:
         _remember(key, config.identity, "".join(collected))
+
+
+def _gemini_pieces(event: dict):
+    for candidate in event.get("candidates") or []:
+        for part in candidate.get("content", {}).get("parts") or []:
+            if piece := part.get("text"):
+                yield piece
+
+
+def _openai_pieces(event: dict):
+    for choice in event.get("choices") or []:
+        if piece := (choice.get("delta") or {}).get("content"):
+            yield piece

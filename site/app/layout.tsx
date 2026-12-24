@@ -1,31 +1,32 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Source_Serif_4 } from "next/font/google";
+import { Archivo, Spline_Sans_Mono } from "next/font/google";
+
+import { NAME } from "@/lib/brand";
 
 import "./globals.css";
 
-const sourceSerif = Source_Serif_4({
+const archivo = Archivo({
   subsets: ["latin"],
-  variable: "--font-source-serif",
+  axes: ["wdth"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const spline = Spline_Sans_Mono({
   subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-spline",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "arxiv→code",
+  title: { default: `${NAME}: implement papers without guessing`, template: `%s | ${NAME}` },
   description:
-    "Paste an arXiv id. Reads the authors' own LaTeX source and returns every component, hyperparameter and equation with the verbatim sentence that supports it — and a list of what the paper never specifies.",
+    "Reads a paper's own LaTeX, shows the sentence behind every value, marks what the paper never says, and writes code with your decisions in it.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sourceSerif.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${spline.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The site
 
-## Getting Started
-
-First, run the development server:
+Next.js 16. It talks to the Python service in `../api`, which has to be running
+(see the README one level up).
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+In development `/api/*` is forwarded to `API_ORIGIN`, by default
+`http://127.0.0.1:8777`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| | |
+|---|---|
+| `app/page.tsx` | landing page |
+| `app/app/` | the library, a paper being read, and the workspace: read, build, audit |
+| `app/merge/` | combining two papers |
+| `app/evidence/` | the accuracy page, from `lib/evidence.json` (`python eval/publish.py`) |
+| `components/Paper.tsx` | the typeset paper, with evidence and gaps marked in it |
+| `lib/brand.ts` | the product name and repository link |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Red always means "the paper doesn't say" or "this disagrees with it". What was
+found stays black and white. Don't use red to decorate a page.

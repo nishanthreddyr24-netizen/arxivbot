@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 from arxivbot import store
 from arxivbot.deviation import banner as deviation_banner
 from arxivbot.deviation import check as deviation_check
-from arxivbot.extract import extract
+from arxivbot.pipeline import read
 from arxivbot.ingest import build_document, load
 from arxivbot.ingest.fetch import FetchError, fetch_pdf
 from arxivbot.ingest.latex import UnpackError
@@ -85,7 +85,7 @@ def _work(job_id: str, arxiv_id: str, max_components: int) -> None:
         timer.daemon = True
         timer.start()
 
-        spec, report = extract(doc, config=config, max_components=max_components)
+        spec, report = read(doc, config=config, max_components=max_components)
         timer.cancel()
 
         job.advance("unknowns")

@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
     if (process.env.VERCEL) return [];
     return [{ source: "/api/:path*", destination: `${API}/api/:path*` }];
   },
+  // The proxy gives up after 30 quiet seconds. An audit, or a model that is
+  // slow to start, can take longer than that and still succeed.
+  experimental: { proxyTimeout: 180_000 },
 };
 
 export default nextConfig;

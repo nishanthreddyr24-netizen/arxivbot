@@ -9,19 +9,22 @@ Two constraints come from the host and are visible throughout:
 :mod:`arxivbot.storage`, pointed at a database here. Set ARXIVBOT_STORE=sqlite
 with ARXIVBOT_STORE_PATH on a mounted volume, or point it at a hosted database.
 
-*A request cannot run forever.* Extraction of a cold paper is twenty-odd model
-calls and can exceed the 300s a function gets, so it is a job: a POST starts
-it, the client polls, and the work survives in the store rather than in the
-memory of one invocation.
+*A request cannot run forever.* Reading a new paper is a dozen model calls and
+a rate limit away from a minute or more, so it is a job: a POST starts it, the
+client polls and is told what has been found so far, and the work survives in
+the store rather than in the memory of one invocation.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 # Importable both as a Vercel function and from a checkout.
@@ -29,112 +32,207 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from fastapi import FastAPI, HTTPException, Query, Request  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-from fastapi.responses import JSONResponse, StreamingResponse  # noqa: E402
-from pydantic import BaseModel  # noqa: E402
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse, Response, StreamingResponse  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
 
 from arxivbot import store  # noqa: E402
 from arxivbot.deviation import banner as deviation_banner  # noqa: E402
 from arxivbot.deviation import check as deviation_check  # noqa: E402
-from arxivbot.extract import extract  # noqa: E402
+from arxivbot.export import bundle  # noqa: E402
 from arxivbot.ingest import build_document, load  # noqa: E402
-from arxivbot.ingest.fetch import BadId, FetchError, fetch_metadata  # noqa: E402
-from arxivbot.ingest.latex import UnpackError  # noqa: E402
-from arxivbot.llm import CacheMiss, LLMConfig, LLMError  # noqa: E402
-from arxivbot.select import did_you_mean, select, suggest  # noqa: E402
-from arxivbot.synthesize import generate  # noqa: E402
+from arxivbot.ingest.fetch import (  # noqa: E402
+    BadId,
+    FetchError,
+    fetch_metadata,
+    parse_id,
+    search,
+)
+from arxivbot.ingest.latex import Document, UnpackError  # noqa: E402
+from arxivbot.inquire import MAX_CODE  # noqa: E402
+from arxivbot.inquire import ask as ask_paper  # noqa: E402
+from arxivbot.inquire import audit as audit_code  # noqa: E402
+from arxivbot.llm import CacheMiss, LLMConfig, LLMError, QuotaSpent  # noqa: E402
+from arxivbot.pipeline import read  # noqa: E402
+from arxivbot.select import Selection, did_you_mean, pick, select, suggest  # noqa: E402
+from arxivbot.spec import ImplementationSpec  # noqa: E402
+from arxivbot.synthesize import FRAMEWORKS, Broken, Decision, generate  # noqa: E402
+from arxivbot.typeset import typeset  # noqa: E402
+from arxivbot.verify import verify  # noqa: E402
 
-app = FastAPI(title="arxiv→code", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app = FastAPI(title="arxivbot", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
-# The frontend may be served from a different origin than the function.
 # A deployment that must not spend the operator's quota. Extraction is
-# limited to papers already in the store and generation to replies already
-# cached, so a public demo costs nothing and cannot be drained. Enforced in
-# the model layer by `cache_only`, not by asking endpoints to behave.
+# limited to papers already in the store and every other model call to replies
+# already cached, so a public demo costs nothing and cannot be drained.
+# Enforced in the model layer by `cache_only`, not by asking endpoints to
+# behave.
 DEMO = os.environ.get("ARXIVBOT_DEMO", "").lower() in ("1", "true", "yes", "on")
 
-
+app.add_middleware(GZipMiddleware, minimum_size=2000)
+# The frontend may be served from a different origin than the function.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get("ALLOWED_ORIGINS", "*").split(","),
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
+    expose_headers=["X-Project-Name"],
 )
+
+
+def model_config() -> LLMConfig:
+    """The model to use here, tied to its cache when this is a demo."""
+    config = LLMConfig.from_env()
+    config.cache_only = DEMO
+    return config
+
+
+# ---------------------------------------------------------------- failures ---
+
 
 @app.exception_handler(BadId)
 def _unparseable_id(request: Request, exc: BadId) -> JSONResponse:
     """A typo in the id is the caller's mistake, so say so with a 400.
 
-    Four endpoints were answering 500 for `not-a-real-id`, which told the
-    reader the server was broken when the id simply was not one. The handler
-    is registered once rather than wrapped around each endpoint, so an
-    endpoint added later cannot forget it.
+    Registered once rather than wrapped around each endpoint, so an endpoint
+    added later cannot forget it and answer 500 for a mistyped id.
     """
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
-STAGES = ("fetch", "parse", "read", "consolidate", "gaps")
+@app.exception_handler(CacheMiss)
+def _not_in_the_demo(request: Request, exc: CacheMiss) -> JSONResponse:
+    return JSONResponse(
+        status_code=403,
+        content={
+            "detail": "This is a read-only demo and has not answered that before. "
+            "Run it yourself with a free API key to ask anything."
+        },
+    )
+
+
+@app.exception_handler(QuotaSpent)
+def _allowance_used_up(request: Request, exc: QuotaSpent) -> JSONResponse:
+    return JSONResponse(status_code=429, content={"detail": str(exc)})
+
+
+@app.exception_handler(LLMError)
+def _model_failed(request: Request, exc: LLMError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+
+@app.exception_handler(FetchError)
+def _arxiv_failed(request: Request, exc: FetchError) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+
+@app.exception_handler(UnpackError)
+def _no_source(request: Request, exc: UnpackError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+def stored(arxiv_id: str) -> ImplementationSpec:
+    """A paper that has been read here. Local only: a miss is an answer, and
+    looking further would put a request to arXiv inside every one of these."""
+    parse_id(arxiv_id)
+    hit = store.get_local(arxiv_id)
+    if hit is None:
+        raise HTTPException(status_code=404, detail="This paper has not been read yet.")
+    return hit.spec
+
+
+@lru_cache(maxsize=16)
+def _document(arxiv_id: str) -> Document:
+    return build_document(*load(arxiv_id))
+
+
+def document(arxiv_id: str) -> Document:
+    """The paper's source, by the exact version its spec was read from."""
+    return _document(parse_id(arxiv_id))
+
+
+# -------------------------------------------------------------------- jobs ---
 
 
 @dataclass
 class Job:
+    """A paper being read, and everything found in it so far."""
+
+    paper: str = ""
     state: str = "running"
     stage: str = "fetch"
-    done: list[str] = field(default_factory=list)
+    title: str = ""
+    arxiv_id: str = ""
+    parts: list[dict] = field(default_factory=list)
+    values: int = 0
+    sweeps: int = 0
+    gaps: list[dict] = field(default_factory=list)
     error: str | None = None
     payload: dict | None = None
+    started: float = field(default_factory=time.time)
 
-    def advance(self, stage: str) -> None:
-        if self.stage and self.stage not in self.done:
-            self.done.append(self.stage)
-        self.stage = stage
+    def heard(self, event: str, what: dict) -> None:
+        """Progress from the pipeline, in the order it happens."""
+        if event == "stage":
+            self.stage = what["stage"]
+        elif event == "parts":
+            self.parts = [{**p, "done": False} for p in what["parts"]]
+        elif event == "filled":
+            for part in self.parts:
+                if part["name"] in what["names"]:
+                    part["done"] = True
+        elif event == "swept":
+            self.values += what["found"]
+            self.sweeps += 1
+        elif event == "challenged":
+            self.gaps.append({"question": what["question"], "stands": what["stands"]})
 
 
 # In-process only. A function instance may be recycled between polls, so a
 # lost job is a normal outcome: the client re-POSTs and the store means the
 # work already done is not repeated.
 JOBS: dict[str, Job] = {}
+_jobs = threading.Lock()
+JOB_TTL = 3600
+MAX_RUNNING = int(os.environ.get("ARXIVBOT_MAX_JOBS", "4"))
 
 
 class ExtractRequest(BaseModel):
     paper: str
     refresh: bool = False
-    max_components: int = 10
+    max_components: int = Field(12, ge=1, le=20)
 
 
-def _spec_payload(spec, report=None, cached: bool = False) -> dict:
-    import json as _json
+def _spec_payload(spec: ImplementationSpec, report=None, cached: bool = False) -> dict:
+    from arxivbot.spec import SCHEMA_VERSION
 
     return {
-        "spec": _json.loads(spec.to_json()),
+        "spec": json.loads(spec.to_json()),
         "counts": spec.confidence_breakdown(),
         "cached": cached,
+        "stale": spec.extractor.schema_version != SCHEMA_VERSION,
         "report": {
             "calls": getattr(report, "calls", 0),
             "quote_accuracy": getattr(report, "quote_accuracy", None),
-            "recovered": getattr(report, "recovered", []),
-            "rejected": getattr(report, "rejected", []),
+            "refuted": getattr(report, "refuted_gaps", []),
+            "gaps_read": getattr(report, "gaps_read", True),
             "warnings": getattr(report, "warnings", []),
         },
     }
 
 
-def _work(job_id: str, request: ExtractRequest) -> None:
-    job = JOBS[job_id]
+def _work(job: Job, request: ExtractRequest) -> None:
     try:
         meta, raw = load(request.paper, refresh=request.refresh)
-        job.advance("parse")
+        job.title, job.arxiv_id = meta.title, meta.arxiv_id
         doc = build_document(meta, raw)
-
-        job.advance("read")
-        spec, report = extract(
-            doc, config=LLMConfig.from_env(), max_components=request.max_components
+        config = LLMConfig.from_env()
+        spec, report = read(
+            doc, config=config, max_components=request.max_components, listen=job.heard
         )
-
-        job.advance("gaps")
         store.put(spec)
         job.payload = _spec_payload(spec, report)
-        job.advance("done")
-        job.state = "done"
+        job.stage = job.state = "done"
     except (FetchError, UnpackError, LLMError, ValueError) as exc:
         job.state, job.error = "error", str(exc)
     except Exception as exc:  # noqa: BLE001 - the browser should see anything
@@ -150,40 +248,51 @@ def health() -> dict:
         "key": bool(config.api_key),
         "store": os.environ.get("ARXIVBOT_STORE", "disk"),
         "demo": DEMO,
+        "frameworks": list(FRAMEWORKS),
     }
 
 
-@app.get("/api/paper")
-def paper(id: str = Query(..., description="arXiv id or URL")) -> dict:
-    """Title, authors and categories. Cheap, and enough to render a header."""
-    try:
-        meta = fetch_metadata(id)
-    except (FetchError, ValueError) as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+def _card(meta) -> dict:
     return {
         "arxiv_id": meta.arxiv_id,
         "title": meta.title,
         "authors": meta.authors,
         "categories": meta.categories,
         "abstract": meta.abstract,
+        "published": meta.published,
         "pdf_url": meta.pdf_url,
     }
 
 
+@app.get("/api/paper")
+def paper(id: str = Query(..., description="arXiv id or URL")) -> dict:
+    """Title, authors and categories. Cheap, and enough to render a header."""
+    return _card(fetch_metadata(id))
+
+
+@app.get("/api/search")
+def find(q: str = Query(..., min_length=2, max_length=300)) -> dict:
+    """Papers for what someone typed: an id, a link, a title or a topic."""
+    try:
+        return {"papers": [_card(fetch_metadata(q))], "exact": True}
+    except BadId:
+        return {"papers": [_card(m) for m in search(q)], "exact": False}
+
+
 @app.get("/api/recent")
-def recent(limit: int = Query(12, ge=1, le=50)) -> dict:
-    """Papers already extracted, for the homepage listing.
+def recent(limit: int = Query(24, ge=1, le=100)) -> dict:
+    """Papers already read, newest first.
 
     Read from the same store the pipeline writes to. A second cache in the
     frontend would be a second answer to the same question, free to disagree
     with this one.
     """
-    from arxivbot.spec import ImplementationSpec
+    from arxivbot.spec import SCHEMA_VERSION
     from arxivbot.storage import SPEC
     from arxivbot.storage import store as backend
 
     papers = []
-    for name in backend().keys(SPEC)[:limit]:
+    for name in backend().keys(SPEC):
         raw = backend().get_text(SPEC, name)
         if raw is None:
             continue
@@ -199,60 +308,92 @@ def recent(limit: int = Query(12, ge=1, le=50)) -> dict:
                 "components": [c.name for c in spec.components],
                 "gaps": len(spec.unknowns),
                 "stated": counts["stated"],
+                "stale": spec.extractor.schema_version != SCHEMA_VERSION,
                 "model": spec.extractor.model,
                 "extracted_at": spec.extractor.extracted_at.isoformat(),
             }
         )
-    return {"papers": papers}
+    papers.sort(key=lambda p: p["extracted_at"], reverse=True)
+    return {"papers": papers[:limit]}
 
 
 @app.get("/api/spec")
 def read_spec(id: str = Query(...)) -> dict:
-    hit = store.get(id)
-    if hit is None:
-        raise HTTPException(status_code=404, detail="no spec for that paper yet")
-    return _spec_payload(hit.spec, cached=True)
+    return _spec_payload(stored(id), cached=True)
+
+
+@app.get("/api/source")
+def source(id: str = Query(...)) -> dict:
+    """The paper itself, laid out, with source offsets on every token."""
+    return typeset(document(id))
+
+
+def _already_read(ident: str):
+    """A reading from here, or a current one from the shared index.
+
+    An older one from the index is passed over when it can be bettered: the
+    person asking has not seen this paper yet and should not start with less.
+    """
+    from arxivbot.spec import SCHEMA_VERSION
+
+    if hit := store.get_local(ident):
+        return hit
+    hit = store.get(ident)
+    old = hit and hit.spec.extractor.schema_version != SCHEMA_VERSION
+    return None if old and not DEMO and LLMConfig.from_env().api_key else hit
 
 
 @app.post("/api/extract")
 def start_extract(request: ExtractRequest) -> dict:
-    config = LLMConfig.from_env()
-    if not config.api_key:
-        raise HTTPException(
-            status_code=400,
-            detail="no API key configured on the server (set GEMINI_API_KEY)",
-        )
-
-    if DEMO and request.refresh:
-        raise HTTPException(
-            status_code=403,
-            detail="this is a read-only demo; it cannot re-extract a paper",
-        )
-
-    if not request.refresh and (hit := store.get(request.paper)):
-        job_id = uuid.uuid4().hex
-        JOBS[job_id] = Job(
-            state="done",
-            stage="done",
-            done=list(STAGES),
-            payload=_spec_payload(hit.spec, cached=True),
-        )
-        return {"job": job_id, "cached": True}
+    ident = parse_id(request.paper)
+    if not request.refresh and (hit := _already_read(ident)):
+        job = Job(paper=ident, state="done", stage="done", payload=_spec_payload(hit.spec, cached=True))
+        return {"job": _track(job), "cached": True}
 
     if DEMO:
         raise HTTPException(
             status_code=403,
-            detail=(
-                "this is a read-only demo and holds a fixed set of papers, so "
-                "it will not read a new one. Run it yourself with your own "
-                "free API key to extract any paper on arXiv."
-            ),
+            detail="This is a read-only demo with a fixed set of papers. Run it "
+            "yourself with a free API key to read any paper on arXiv.",
+        )
+    if not LLMConfig.from_env().api_key:
+        raise HTTPException(
+            status_code=400,
+            detail="No model key is configured on the server. Set GEMINI_API_KEY, "
+            "or the key of another supported provider.",
         )
 
-    job_id = uuid.uuid4().hex
-    JOBS[job_id] = Job()
-    threading.Thread(target=_work, args=(job_id, request), daemon=True).start()
+    with _jobs:
+        running = [(i, j) for i, j in JOBS.items() if j.state == "running"]
+        # Two people opening the same paper, or one person reloading, join the
+        # reading already under way instead of paying for a second.
+        for job_id, job in running:
+            if job.paper == ident:
+                return {"job": job_id, "cached": False}
+        if len(running) >= MAX_RUNNING:
+            raise HTTPException(
+                status_code=429,
+                detail="Several papers are being read right now. Try again in a minute.",
+            )
+        job = Job(paper=ident)
+        job_id = _track(job, locked=True)
+    threading.Thread(target=_work, args=(job, request), daemon=True).start()
     return {"job": job_id, "cached": False}
+
+
+def _track(job: Job, *, locked: bool = False) -> str:
+    def add() -> str:
+        old = [i for i, j in JOBS.items() if j.state != "running" and time.time() - j.started > JOB_TTL]
+        for each in old:
+            del JOBS[each]
+        job_id = uuid.uuid4().hex
+        JOBS[job_id] = job
+        return job_id
+
+    if locked:
+        return add()
+    with _jobs:
+        return add()
 
 
 @app.get("/api/job")
@@ -262,48 +403,54 @@ def read_job(id: str = Query(...)) -> dict:
         # An instance was recycled, or the id is wrong. Either way the caller
         # should start again; the store makes that cheap.
         raise HTTPException(status_code=404, detail="unknown job")
-    body = {"state": job.state, "stage": job.stage, "done": job.done, "error": job.error}
-    if job.payload:
-        body.update(job.payload)
-    return body
+    return {
+        "state": job.state,
+        "stage": job.stage,
+        "error": job.error,
+        "title": job.title,
+        "arxiv_id": job.arxiv_id,
+        "parts": job.parts,
+        "values": job.values,
+        "gaps": job.gaps,
+        "seconds": round(time.time() - job.started, 1),
+        **(job.payload or {}),
+    }
 
 
-@app.get("/api/generate")
-def generate_code(id: str = Query(...), q: str = Query(...)) -> StreamingResponse:
-    hit = store.get(id)
-    if hit is None:
-        raise HTTPException(status_code=404, detail="extract this paper first")
+# ----------------------------------------------------------------- writing ---
 
-    selection = select(hit.spec, q)
-    if selection.empty:
-        raise HTTPException(
-            status_code=404,
-            detail={
-                "error": "no component in the extracted spec matches that",
-                "did_you_mean": did_you_mean(hit.spec, q),
-                "available": suggest(hit.spec),
-            },
-        )
 
-    deviations = deviation_check(hit.spec, q, selection.components)
+class Choice(BaseModel):
+    question: str = Field(max_length=600)
+    choice: str = Field(max_length=600)
+    why: str = Field("", max_length=600)
 
-    # In demo mode the header is still derived from the spec - honest work
-    # the model had no part in - but the body must already be paid for.
-    config = LLMConfig.from_env()
-    config.cache_only = DEMO
+    def decision(self) -> Decision:
+        return Decision(self.question, self.choice, self.why)
 
+
+class GenerateRequest(BaseModel):
+    id: str
+    request: str = Field("", max_length=600)
+    parts: list[str] = Field(default_factory=list, max_length=20)
+    alone: bool = False
+    """Leave out what the chosen parts are built from."""
+    decisions: list[Choice] = Field(default_factory=list, max_length=40)
+    framework: str = "pytorch"
+    code: str = Field("", max_length=MAX_CODE)
+    error: str = Field("", max_length=20_000)
+    """Both together: this file, written earlier, failed like this. Mend it."""
+
+
+def _stream(chunks) -> StreamingResponse:
     def body():
         try:
-            yield from generate(hit.spec, selection, deviations, q, config=config)
+            yield from chunks
         except CacheMiss:
             yield (
-                "\n\n# This demo streams only skeletons it has generated before,\n"
-                "# and this request is not one of them. Everything above was\n"
-                "# derived from the spec rather than written by a model, so it\n"
-                "# still holds.\n"
-                "#\n"
-                "# Run it yourself with a free API key to generate any component\n"
-                "# of any paper on arXiv.\n"
+                "\n\n# This demo only replays code it has written before, and this\n"
+                "# request is not among it. Everything above came from the spec\n"
+                "# and not from a model, so it still holds.\n"
             )
         except LLMError as exc:
             # Mid-stream, the failure has to arrive as part of the document.
@@ -312,25 +459,132 @@ def generate_code(id: str = Query(...), q: str = Query(...)) -> StreamingRespons
     return StreamingResponse(
         body(),
         media_type="text/plain; charset=utf-8",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers={
+            # no-transform: a proxy that compressed this would also buffer it.
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+            "Content-Encoding": "identity",
+        },
+    )
+
+
+def _select(spec: ImplementationSpec, body: GenerateRequest) -> Selection:
+    if body.parts:
+        chosen = pick(spec, body.parts, closure=not body.alone)
+    else:
+        chosen = select(spec, body.request)
+    if chosen.empty:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "error": "Nothing in this paper matches that.",
+                "did_you_mean": did_you_mean(spec, body.request),
+                "available": suggest(spec),
+            },
+        )
+    return chosen
+
+
+@app.post("/api/generate")
+def write_code(body: GenerateRequest) -> StreamingResponse:
+    spec = stored(body.id)
+    chosen = _select(spec, body)
+    wanted = body.request or ", ".join(body.parts)
+    deviations = deviation_check(spec, body.request, chosen.components) if body.request else []
+    return _stream(
+        generate(
+            spec, chosen, deviations, wanted,
+            config=model_config(),
+            decisions=[c.decision() for c in body.decisions],
+            framework=body.framework,
+            broken=Broken(body.code, body.error) if body.code and body.error.strip() else None,
+        )
+    )
+
+
+@app.get("/api/generate")
+def write_code_from_link(id: str = Query(...), q: str = Query(...)) -> StreamingResponse:
+    """The same thing by GET, so it works from a link or curl."""
+    return write_code(GenerateRequest(id=id, request=q))
+
+
+class VerifyRequest(BaseModel):
+    id: str
+    code: str = Field(max_length=MAX_CODE)
+    parts: list[str] = Field(default_factory=list)
+
+
+@app.post("/api/verify")
+def verify_code(body: VerifyRequest) -> dict:
+    """Trace a file's values to the paper. No model, so the same every time."""
+    return verify(body.code, stored(body.id), body.parts).as_dict()
+
+
+class AuditRequest(BaseModel):
+    id: str
+    code: str = Field(min_length=20, max_length=MAX_CODE)
+    parts: list[str] = Field(default_factory=list)
+
+
+@app.post("/api/audit")
+def audit(body: AuditRequest) -> dict:
+    """Hold code someone already has against what the paper states."""
+    return audit_code(stored(body.id), body.code, parts=body.parts, config=model_config())
+
+
+class ExportRequest(BaseModel):
+    id: str
+    files: dict[str, str] = Field(default_factory=dict)
+    decisions: list[Choice] = Field(default_factory=list)
+
+
+@app.post("/api/export")
+def export(body: ExportRequest) -> Response:
+    if len(body.files) > 30 or sum(map(len, body.files.values())) > 1_000_000:
+        raise HTTPException(status_code=413, detail="That is too much to export at once.")
+    name, data = bundle(stored(body.id), body.files, [c.decision() for c in body.decisions])
+    # Not labelled a zip. Download managers watch for that type and take the
+    # response, so the page gets an empty 204 and saves an empty file. The page
+    # knows what this is and names the file itself.
+    return Response(
+        data,
+        media_type="application/vnd.arxivbot.project",
+        headers={"X-Project-Name": name},
+    )
+
+
+# ------------------------------------------------------------------ asking ---
+
+
+class Question(BaseModel):
+    id: str
+    question: str = Field(min_length=3, max_length=800)
+    history: list[dict] = Field(default_factory=list, max_length=12)
+
+
+@app.post("/api/question")
+def question(body: Question) -> dict:
+    """An answer whose every sentence was found in the paper, or none."""
+    return ask_paper(
+        document(stored(body.id).arxiv_id),
+        body.question,
+        history=body.history,
+        config=model_config(),
     )
 
 
 @app.get("/api/ask")
 def ask(id: str = Query(...), q: str = Query(...)) -> dict:
-    hit = store.get(id)
-    if hit is None:
-        raise HTTPException(status_code=404, detail="extract this paper first")
-
-    selection = select(hit.spec, q)
+    spec = stored(id)
+    selection = select(spec, q)
     if selection.empty:
         return {
             "matched": [],
-            "did_you_mean": did_you_mean(hit.spec, q),
-            "available": suggest(hit.spec),
+            "did_you_mean": did_you_mean(spec, q),
+            "available": suggest(spec),
         }
 
-    deviations = deviation_check(hit.spec, q, selection.components)
+    deviations = deviation_check(spec, q, selection.components)
     return {
         "banner": deviation_banner(deviations),
         "conflict": any(d.is_conflict for d in deviations),
@@ -354,12 +608,10 @@ def components_of(id: str = Query(...)) -> dict:
     what a given paper calls its parts is the hard bit. This lets the page
     offer them instead of asking.
     """
-    hit = store.get(id)
-    if hit is None:
-        raise HTTPException(status_code=404, detail="extract this paper first")
+    spec = stored(id)
     return {
-        "arxiv_id": hit.spec.arxiv_id,
-        "title": hit.spec.title,
+        "arxiv_id": spec.arxiv_id,
+        "title": spec.title,
         "components": [
             {
                 "name": c.name,
@@ -369,9 +621,28 @@ def components_of(id: str = Query(...)) -> dict:
                 "regime": c.assumptions.regime.value,
                 "norm_position": c.assumptions.norm_position.value,
             }
-            for c in hit.spec.components
+            for c in spec.components
         ],
     }
+
+
+def _compose(host: str, donor: str, component: str, replaces: str | None):
+    from arxivbot.merge import merge
+    from arxivbot.storage import SPEC
+    from arxivbot.storage import store as backend
+
+    first, second = stored(host), stored(donor)
+    known = []
+    for name in backend().keys(SPEC):
+        raw = backend().get_text(SPEC, name)
+        try:
+            known.append(ImplementationSpec.model_validate_json(raw or ""))
+        except ValueError:
+            continue  # precedents are a nicety, not the answer
+    try:
+        return first, merge(first, second, component, replaces=replaces, known=known)
+    except LookupError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/merge")
@@ -387,38 +658,7 @@ def merge_papers(
     the two sets of assumptions, not out of a model, so this endpoint costs
     nothing and returns the same answer every time.
     """
-    from arxivbot.merge import merge as compose
-
-    specs = {}
-    for arxiv_id in (host, donor):
-        hit = store.get(arxiv_id)
-        if hit is None:
-            raise HTTPException(
-                status_code=404, detail=f"extract {arxiv_id} first"
-            )
-        specs[arxiv_id] = hit.spec
-
-    known = []
-    try:
-        from arxivbot.storage import SPEC
-        from arxivbot.storage import store as backend
-        from arxivbot.spec import ImplementationSpec
-
-        for name in backend().keys(SPEC):
-            if name in (host, donor):
-                continue
-            raw = backend().get_text(SPEC, name)
-            if raw:
-                known.append(ImplementationSpec.model_validate_json(raw))
-    except Exception:  # noqa: BLE001 - precedents are a nicety, not the answer
-        known = []
-
-    try:
-        hybrid = compose(
-            specs[host], specs[donor], component, replaces=replaces, known=known
-        )
-    except LookupError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _, hybrid = _compose(host, donor, component, replaces)
 
     return {
         "host": {"id": hybrid.host_id, "title": hybrid.host_title},
@@ -450,3 +690,48 @@ def merge_papers(
             for u in hybrid.unknowns
         ],
     }
+
+
+class ComposeRequest(BaseModel):
+    host: str
+    donor: str
+    component: str
+    replaces: str | None = None
+    decisions: list[Choice] = Field(default_factory=list)
+    framework: str = "pytorch"
+
+
+@app.post("/api/merge/generate")
+def write_hybrid(body: ComposeRequest) -> StreamingResponse:
+    """Code for the donated part, with every conflict bridged where it bites."""
+    first, hybrid = _compose(body.host, body.donor, body.component, body.replaces)
+    spec = first.model_copy(
+        update={
+            "title": f"{hybrid.donated} ({hybrid.donor_title}) in {hybrid.host_title}",
+            "arxiv_id": f"{hybrid.host_id} + {hybrid.donor_id}",
+            "components": hybrid.components,
+            "unknowns": hybrid.unknowns,
+        }
+    )
+    # The part itself, and whatever in the host was built on what it replaces.
+    gone = (hybrid.replaced or "").lower()
+    around = [
+        c.name for c in first.components if gone and gone in [d.lower() for d in c.depends_on]
+    ]
+    chosen = pick(spec, [hybrid.donated, *around[:2]], closure=False)
+    notes = [
+        f"{c.axis}: the host has {c.host}, the donated part assumes {c.donor}. {c.detail}. "
+        f"Write what bridges this and mark it `# BRIDGE({c.axis}):`"
+        for c in hybrid.conflicts
+    ] + hybrid.notes
+    return _stream(
+        generate(
+            spec, chosen, [],
+            f"{hybrid.donated} working inside {hybrid.host_title}"
+            + (f" in place of {hybrid.replaced}" if hybrid.replaced else ""),
+            config=model_config(),
+            decisions=[c.decision() for c in body.decisions],
+            framework=body.framework,
+            notes=notes,
+        )
+    )

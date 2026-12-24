@@ -34,11 +34,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from arxivbot.extract import Report, _inventory_units, extract, units  # noqa: E402
+from arxivbot.pipeline import _map, read  # noqa: E402
 from arxivbot.ingest import build_document, load  # noqa: E402
 from arxivbot.ingest.fetch import FetchError  # noqa: E402
 from arxivbot.ingest.latex import ALGORITHM_ENVS, UnpackError, extract_environments  # noqa: E402
-from arxivbot.llm import LLMConfig, LLMError  # noqa: E402
+from arxivbot.llm import LLMConfig, LLMError, QuotaSpent  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 PAPERS = json.loads((HERE / "papers.json").read_text(encoding="utf-8"))
@@ -70,7 +70,7 @@ def fresh_config() -> LLMConfig:
 
 def quota_exhausted(error: Exception) -> bool:
     text = str(error).lower()
-    return "429" in text or "quota" in text or "resource_exhausted" in text
+    return isinstance(error, QuotaSpent) or "429" in text or "quota" in text or "resource_exhausted" in text
 
 
 def with_retries(work, label: str):
@@ -78,6 +78,8 @@ def with_retries(work, label: str):
     for attempt, pause in enumerate([*BACKOFF, None]):
         try:
             return work()
+        except QuotaSpent:
+            raise  # no backoff outlasts a daily limit
         except LLMError as exc:
             if not quota_exhausted(exc) or pause is None:
                 raise
@@ -112,15 +114,17 @@ def run_breadth(results: dict, limit: int | None) -> None:
             title=meta.title,
             tex_chars=len(doc.tex),
             sections=len(doc.sections),
-            units=len(units(doc, doc.methodology() or doc.sections[:6])),
             algorithm_blocks=len(extract_environments(doc.tex, ALGORITHM_ENVS)),
         )
 
         try:
             spec, report = with_retries(
-                lambda: extract(doc, config=fresh_config(), max_components=12),
+                lambda: read(doc, config=fresh_config(), max_components=12),
                 paper["id"],
             )
+        except QuotaSpent as exc:
+            print(f"\n{exc}\nstopping; run again to continue.", flush=True)
+            return
         except Exception as exc:  # noqa: BLE001 - a failed paper is a result
             entry.update(ok=False, error=f"extract: {type(exc).__name__}: {exc}")
             done[paper["id"]] = entry
@@ -185,7 +189,7 @@ def run_stability(results: dict, repeats: int, limit: int | None) -> None:
                 config = fresh_config()
                 config.use_cache = False  # a cached reply is not a second reading
                 found = with_retries(
-                    lambda: _inventory_units(doc, config, Report()).components,
+                    lambda: _map(doc, config, 12).parts,
                     paper["id"],
                 )
             except Exception as exc:  # noqa: BLE001
